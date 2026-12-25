@@ -1,18 +1,13 @@
 // The hanko table: players, the board, and a panel over the board for questions.
 import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
-import { button, el, fill } from '/ui.js';
+import { play, soundButton } from '/sound.js';
+import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
-import { play, setSound, soundOn } from './page/sound.js';
 
 const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Anki deck'] };
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
-
-const styles = () => new Promise((done) => {
-  if (document.querySelector('#hanko-css')) return done();
-  document.head.append(el('link', { id: 'hanko-css', rel: 'stylesheet', href: '/games/hanko/page/style.css', onload: done, onerror: done }));
-});
 
 function hear(kana) {
   try {
@@ -24,8 +19,6 @@ function hear(kana) {
 
 export function mount(root, { act }) {
   const roundText = el('span', { className: 'hk-round' });
-  const sound = button('', () => { setSound(!soundOn()); drawSound(); play('tap'); }, 'hk-small');
-  const drawSound = () => { sound.textContent = soundOn() ? 'Sound on' : 'Sound off'; sound.ariaPressed = String(soundOn()); };
   const say = el('p', { className: 'hk-say', role: 'status' });
   const hint = el('p', { className: 'hk-hint' });
   const again = button('', () => send({ arm: !now.view.armed }), 'hk-again');
@@ -36,14 +29,13 @@ export function mount(root, { act }) {
   const players = el('ol', { className: 'hk-players' });
   const below = el('section', { className: 'hk-below' });
   const table = el('div', { className: 'hk', hidden: true },
-    el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, sound),
+    el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, soundButton('hk-small')),
     el('div', { className: 'hk-main' },
       el('div', { className: 'hk-play' }, el('div', { className: 'hk-status' }, el('div', {}, say, hint), again), bar, problem, el('div', { className: 'hk-stage' }, board, panel)),
       players),
     below);
   fill(root, table);
-  drawSound();
-  styles().then(() => { table.hidden = false; focus(); });
+  stylesheet('/games/hanko/page/style.css').then(() => { table.hidden = false; focus(); });
 
   let now = null; // the latest from the server
   let cells = [];

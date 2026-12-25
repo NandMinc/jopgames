@@ -29,6 +29,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   Bots of equal skill, first round won by turn order, with steals and now: two players 55/45 and 57/43, three 37/36/27 and 36/39/25, four
   27/28/25/20 and 25/35/24/16. A round takes about a quarter longer. Rejected: "Go again" for everyone but the starter, and a stamp for the
   last of four (the last then won half of all rounds). Test first and later rounds apart: mixed together, they hid that.
+- 2026-12-25: Shiritori's table is its logo: the chain is a caterpillar, and the head says the next kana. Each word plays a note one step higher.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

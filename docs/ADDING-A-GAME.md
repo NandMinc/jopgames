@@ -37,5 +37,7 @@ export function mount(root, { act }) {            // called when a game starts; 
 `page/logo.svg` is required: the game's picture on the menu and in its lobby, 320 × 150 and filled to the edges. Give it its own color and idea,
 so games are easy to tell apart. Draw any characters as paths: a picture can't use the site's fonts.
 
+`/ui.js` has `stylesheet(href)` to load your styles and `picture(svg)` for drawings; `/sound.js` has `play(name)` and `soundButton()`.
+
 A game's own styles, fonts and extra scripts go in `games/<id>/page/` (small letters, digits, dashes; `.js`, `.css`, `.svg`, `.woff2`), served at
 `/games/<id>/page/…`. Everything there is public, so no answers. `games/hanko/` is the example.
