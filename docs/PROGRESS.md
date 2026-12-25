@@ -7,6 +7,7 @@
 | Hanko battle | #3 | Matt's Claude | `games/hanko/`, `tests/hanko.test.js` | done |
 | Brighter look, logos | #5 | Matt's Claude | `site/`, `games/*/page/logo.svg` | done |
 | Anki decks | #7 | Matt's Claude | `site/deck.js`, `server/`, both games | done |
+| Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 
 ## Next
 1. More games. Matt picks. Ideas: reading race, picture or audio quiz, kanji-sharing word chains.
@@ -17,6 +18,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: Crossword, a co-op game (#9). `games/crossword/grid.js` lays it out.
 - 2026-12-25 [Matt's Claude]: Avatars for lobbies: 20 drawings in 10 colors (`site/avatars.js`), chosen in the header.
 - 2026-12-25 [Matt's Claude]: Tidier lobby: Players, You and Settings cards, and Start always in view. Your name and Anki deck are in the header of every page.
 - 2026-12-25 [Matt's Claude]: Five Japanese levels by JLPT, chosen in the lobby. Hanko is typed at every level but Beginner.

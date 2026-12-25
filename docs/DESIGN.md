@@ -31,6 +31,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   27/28/25/20 and 25/35/24/16. A round takes about a quarter longer. Rejected: "Go again" for everyone but the starter, and a stamp for the
   last of four (the last then won half of all rounds). Test first and later rounds apart: mixed together, they hid that.
 - 2026-12-25: Shiritori's table is its logo: the chain is a caterpillar, and the head says the next kana. Each word plays a note one step higher.
+- 2026-12-25: Crossword is for doing together: no winner, no timer, no wrong-answer penalty. Each player's level or deck supplies an equal share of the
+  words, and anyone can answer any of them. Every other word, if one fits, is clued by its kanji (readings of 3 or 4 kana); the rest by meaning. A hint
+  shows the other half. Small kana are written big, as in Japanese crosswords, so きょう can cross よる.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
