@@ -48,22 +48,25 @@ describe('hanko words', () => {
     assert.equal(alsoRead(word('辛い')), 'つらい');
     for (const w of WORDS) assert.equal(mark(w, romaji(w.kana), dictionary), true, `${w.word} ${romaji(w.kana)}`);
   });
-  it('come at the player’s level, and everyone types except beginners', () => {
+  it('come from the player’s deck, and everyone types except Gaijin and beginners', () => {
     const make = (level, attack = false) => makeQuestion({ theme: 'food', level, attack, used: [], random: dice(level), dictionary });
     for (let seed = 1; seed < 40; seed++) {
-      const q = makeQuestion({ theme: 'food', level: 1, attack: false, used: [], random: dice(seed), dictionary });
-      assert.ok(q.options.length === 4 && q.options[q.right] && [1, 2].includes(WORDS[q.word].level));
+      for (const [level, attack, words] of [[1, false, [1]], [1, true, [2]], [2, false, [2, 3]]]) {
+        const q = makeQuestion({ theme: 'food', level, attack, used: [], random: dice(seed), dictionary });
+        assert.ok(q.options.length === 4 && q.options[q.right] && words.includes(WORDS[q.word].level));
+        if (level === 1) assert.equal(q.ask, 'mean'); // they can't pick between Japanese words
+      }
     }
-    for (const [level, words] of [[2, 3], [3, 4], [4, 5]]) assert.deepEqual([make(level).ask, WORDS[make(level).word].level], ['type', words]);
-    for (const [level, words] of [[1, 3], [2, 4], [3, 5], [4, 5]]) assert.deepEqual([make(level, true).ask, WORDS[make(level, true).word].level], ['type', words]); // a challenge is a level up
-    assert.deepEqual([1, 2, 3, 4, 5].map(harder), [[3], [4], [5], null, null]);
+    for (const [level, words] of [[3, [4, 5]], [4, [6]], [5, [6, 7]]]) assert.ok(make(level).ask === 'type' && words.includes(WORDS[make(level).word].level), level);
+    for (const [level, words] of [[2, 4], [3, 6], [4, 7]]) assert.deepEqual([make(level, true).ask, WORDS[make(level, true).word].level], ['type', words]); // a challenge is a deck up
+    assert.deepEqual([1, 2, 3, 4, 5, 6].map(harder), [[2], [4], [6], [7], null, null]);
   });
 });
 
 const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
 const tools = (now = 0, random = dice()) => ({ now, random, dictionary });
 function begin(ids = ['a', 'b', 'c', 'd'], extra = {}) {
-  const state = game.start({ players: ids, settings: { ...settings, ...extra }, levels: Object.fromEntries(ids.map((id) => [id, 1])), ...tools() });
+  const state = game.start({ players: ids, settings: { ...settings, ...extra }, levels: Object.fromEntries(ids.map((id) => [id, 2])), ...tools() });
   // A plain start: nobody's stamps, everyone's "Go again", and a to go
   state.own.fill(null);
   for (const id of ids) state.again[id] = true;
@@ -88,7 +91,7 @@ describe('hanko battle', () => {
   it('knows its lines', () => assert.deepEqual([lines(5, 4).length, lines(6, 4).length, lines(5, 3).length], [28, 54, 48]));
 
   it('starts at once, at each player’s level', () => {
-    const state = game.start({ players: ['a', 'b', 'c'], settings, levels: { a: 4, b: 5, c: 99 }, ...tools() });
+    const state = game.start({ players: ['a', 'b', 'c'], settings, levels: { a: 4, b: 6, c: 99 }, ...tools() });
     assert.deepEqual([state.phase, state.round, state.own.length, state.levels], ['pick', 1, 25, { a: 4, b: 2, c: 2 }]); // b has no deck
   });
 
@@ -123,7 +126,7 @@ describe('hanko battle', () => {
       state.own[7] = 'b';
       game.act(state, 'a', { pick: 7 }, tools());
       const seen = game.view(state, 'a').question;
-      assert.deepEqual([seen.kind, seen.ask, WORDS[state.question.word].level, Boolean(seen.prompt.english)], ['attack', 'type', 3, true]); // a beginner sees what it means
+      assert.deepEqual([seen.kind, seen.ask, WORDS[state.question.word].level, Boolean(seen.prompt.english)], ['attack', 'type', 4, true]); // a beginner sees what it means
       reply(state, true);
       assert.deepEqual([state.own[7], state.locked[7], game.view(state, 'a').question.defender], ['b', false, 'b']);
       carryOn(state);
@@ -172,17 +175,17 @@ describe('hanko battle', () => {
     }
   });
 
-  it('gives an Expert’s challenge less time, as there’s nothing harder', () => {
+  it('gives Kanji Man’s challenge less time, as there’s nothing harder', () => {
     const state = begin();
     state.own[7] = 'b';
-    state.levels.a = 4;
+    state.levels.a = 5;
     game.act(state, 'a', { pick: 7 }, tools());
     assert.deepEqual([state.question.ms, game.view(state, 'a').question.rush], [13_000, true]);
   });
 
   it('challenges by typing', () => {
     const state = begin();
-    state.levels.a = 2;
+    state.levels.a = 3;
     state.own[7] = 'b';
     game.act(state, 'a', { pick: 7 }, tools());
     assert.equal(state.question.ask, 'type');

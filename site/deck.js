@@ -1,7 +1,9 @@
-// Your own words, from Anki. They're read by this page and kept in this browser: no account, and nothing is stored on the server.
+// Your deck: one of the presets in levels.js, with your own Anki cards mixed in if you add any.
+// Your cards are read by this page and kept in this browser: no account, and nothing is stored on the server.
 // A lobby is sent only words and readings, and forgets them when it closes.
 import { button, el, fill } from './ui.js';
 import { isKana } from './kana.js';
+import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
 
 const ANKI = 'http://127.0.0.1:8765'; // the AnkiConnect add-on, on the player's own computer
 const KEY = 'deck';
@@ -57,6 +59,14 @@ export function savedDeck() {
   } catch { return null; }
 }
 
+/** The preset you chose: its place in LEVELS. */
+export function savedLevel() {
+  // Until 2026-12-25 it was kept as `japanese`, in a list without Gaijin at the front
+  const level = Number(localStorage.getItem('preset') ?? Number(localStorage.getItem('japanese') ?? NaN) + 1);
+  return isLevel(level) && (level !== DECK_LEVEL || canPlayAlone()) ? level : DEFAULT_LEVEL;
+}
+const canPlayAlone = () => (savedDeck()?.words.length ?? 0) >= LEAST_DECK;
+
 /** What a lobby gets: at most MOST_SENT words, a different mix each time if the deck is bigger. */
 export function wordsToSend(deck, random = Math.random) {
   if (!deck) return [];
@@ -94,15 +104,18 @@ async function readDecks(names, studied, progress) {
   return unique(words);
 }
 
-const count = (n) => `${n.toLocaleString('en')} ${n === 1 ? 'word' : 'words'}`;
+const count = (n) => `${n.toLocaleString('en')} ${n === 1 ? 'card' : 'cards'}`;
+/** A deck in a few words: "Beginner + 812 cards". */
+export const deckLabel = (level, cards) => (level === DECK_LEVEL || !cards ? LEVELS[level - 1].name : `${LEVELS[level - 1].name} + ${count(cards)}`);
 
-/** Which deck is in use, with a button to set it up. */
+/** Which deck is in use, with a button to change it or add cards. */
 export function deckBar(changed) {
   const bar = el('div', { className: 'deck' });
   const draw = () => {
-    const deck = savedDeck();
-    fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: 'Your Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.name}` : 'Play with your own words' })),
-      button(deck ? 'Change' : 'Connect', () => setup(() => { draw(); changed(); })));
+    const level = savedLevel();
+    const cards = savedDeck()?.words.length ?? 0;
+    fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: `Deck: ${LEVELS[level - 1].name}` }), el('small', { textContent: cards ? `${level === DECK_LEVEL ? '' : 'plus '}${count(cards)} of yours` : LEVELS[level - 1].about })),
+      button('Change', () => setup(() => { draw(); changed(); })));
   };
   draw();
   return bar;
@@ -111,7 +124,7 @@ export function deckBar(changed) {
 function setup(changed) {
   const body = el('div');
   const problem = el('p', { className: 'problem', role: 'alert' });
-  const dialog = el('dialog', { className: 'setup', ariaLabel: 'Your Anki deck', onclose: () => dialog.remove() }, problem, body, el('div', { className: 'row' }, button('Close', () => dialog.close())));
+  const dialog = el('dialog', { className: 'setup', ariaLabel: 'Your deck', onclose: () => dialog.remove() }, problem, body, el('div', { className: 'row' }, button('Done', () => dialog.close(), 'primary')));
   const working = (text) => { problem.textContent = ''; fill(body, el('h2', { textContent: text }), el('p', { className: 'quiet', role: 'status', textContent: ' ' })); return body.lastChild; };
 
   function save(name, words, decks = null) {
@@ -120,17 +133,21 @@ function setup(changed) {
     try { localStorage.setItem(KEY, JSON.stringify({ name, decks, at: Date.now(), words })); } catch { start(); problem.textContent = 'This browser wouldn’t save it. Private windows and full storage can cause that.'; return; }
     changed();
     problem.textContent = '';
-    fill(body, el('h2', { textContent: 'You’re set' }), el('p', { textContent: `${count(words.length)} from ${name}, kept in this browser.` }),
-      el('p', { className: 'quiet', textContent: 'Learned more since? Come back here to read the deck again.' }));
+    fill(body, el('h2', { textContent: 'You’re set' }), el('p', { textContent: `${count(words.length)} from ${name}, ${savedLevel() === DECK_LEVEL ? 'and you play with only those' : `mixed into ${LEVELS[savedLevel() - 1].name}`}.` }),
+      el('p', { className: 'quiet', textContent: 'Learned more since? Come back here to read the deck again.' }), button('Back to decks', start));
   }
 
   function start() {
     const deck = savedDeck();
     const list = el('textarea', { id: 'deck-list', rows: 4, lang: 'ja', placeholder: '食べる\n猫' });
     const file = el('input', { id: 'deck-file', type: 'file', accept: '.txt,.csv,.tsv,text/plain', onchange: async () => { if (file.files[0]) save(file.files[0].name, wordsFromText(await file.files[0].text())); } });
-    fill(body, el('h2', { textContent: 'Your Anki deck' }),
-      el('p', { textContent: 'On the computer with your Anki, open Anki first. Your browser may ask to reach apps on this device, then Anki asks if this site is allowed.' }),
-      el('div', { className: 'row' }, button('Connect to Anki', choose, 'primary'), deck && button('Stop using my deck', () => { localStorage.removeItem(KEY); changed(); dialog.close(); })),
+    const presets = LEVELS.map(({ name, about }, i) => (i + 1 !== DECK_LEVEL || canPlayAlone()) && el('label', {},
+      el('input', { type: 'radio', name: 'preset', value: i + 1, checked: i + 1 === savedLevel(), onchange: () => { localStorage.setItem('preset', i + 1); changed(); } }), el('span', {}, el('strong', { textContent: name }), el('small', { textContent: about }))));
+    fill(body, el('h2', { textContent: 'Your deck' }), el('div', { className: 'decks presets', role: 'radiogroup', ariaLabel: 'Decks' }, presets),
+      el('h3', { textContent: deck ? `Your Anki cards: ${count(deck.words.length)} from ${deck.name}` : 'Add your Anki cards' }),
+      el('p', { textContent: deck ? 'They’re mixed into the deck you choose above.' : 'Optional. They get mixed into the deck you choose above.' }),
+      el('p', { className: 'quiet', textContent: 'On the computer with your Anki, open Anki first. Your browser may ask to reach apps on this device, then Anki asks if this site is allowed.' }),
+      el('div', { className: 'row' }, button(deck ? 'Read from Anki again' : 'Connect to Anki', choose), deck && button('Remove my cards', () => { localStorage.removeItem(KEY); changed(); start(); })),
       el('p', { className: 'quiet', textContent: 'This site only reads. Your words stay in this browser, and a lobby you join gets just the words and readings until it closes.' }),
       el('details', { open: Boolean(problem.dataset.help) }, el('summary', { textContent: 'On a phone, or no AnkiConnect?' }),
         el('p', { textContent: 'In Anki on a computer: File, Export, “Notes in Plain Text”. Then choose that file here, on any device.' }),

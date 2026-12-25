@@ -1,6 +1,7 @@
 // The drawing table: the word, the paper, the guesses and the scores.
 import { avatarSvg } from '/avatars.js';
-import { LEVELS } from '/levels.js';
+import { romaji } from '/kana.js';
+import { LEVELS, needsRomaji } from '/levels.js';
 import { play, soundButton } from '/sound.js';
 import { button, el, fill, picture, stylesheet } from '/ui.js';
 
@@ -9,7 +10,6 @@ const SHARP = 2;
 const COLORS = [['Black', '#22202a'], ['Gray', '#9a97a3'], ['White (rubs out)', '#ffffff'], ['Red', '#e5383b'], ['Orange', '#ff8a1f'], ['Yellow', '#ffd21f'], ['Green', '#2f9e44'], ['Blue', '#1f6feb'], ['Sky blue', '#74c7f7'], ['Purple', '#8a4fd8'], ['Pink', '#ff8fb8'], ['Brown', '#8a5a34']];
 const SIZES = [['Thin', 6], ['Medium', 16], ['Thick', 44]];
 const ja = (text) => el('span', { lang: 'ja', textContent: text });
-const ruby = ({ word, kana }) => (word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
 
 function paintOn(canvas) {
   const pen = canvas.getContext('2d');
@@ -139,6 +139,9 @@ export function mount(root, { act }) {
     sizes.forEach((it, i) => it.setAttribute('aria-pressed', i === size));
   }
 
+  /** With romaji for someone who can't read kana. */
+  const latin = () => needsRomaji(now.view.levels[now.you]);
+  const ruby = ({ word, kana }) => (word === kana && !latin() ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: latin() ? romaji(kana) : kana })));
   function drawWord() {
     const { view, you } = now;
     const from = view.owner && el('small', { textContent: `Turn ${view.turn + 1} of ${view.turns} · from ${whose(view.owner)} words` });
@@ -147,7 +150,7 @@ export function mount(root, { act }) {
       const title = view.phase === 'shown' ? { right: 'It was', time: 'Time’s up. It was', passed: 'Nobody got it. It was', left: `${name(view.drawer)} left. It was` }[view.why] : mine ? 'Draw' : 'You got it!';
       fill(word, from, el('p', {}, el('span', { textContent: title }), el('strong', {}, ruby(view.word)), el('span', { textContent: view.word.english + (view.word.note ? ` (${view.word.note})` : '') })));
     } else if (view.phase === 'draw') {
-      const slots = el('span', { className: 'oe-slots', role: 'img', ariaLabel: `${view.letters.length} kana: ${view.letters.map((c) => c ?? 'blank').join(' ')}` }, view.letters.map((c) => el('i', { lang: 'ja', textContent: c ?? '' })));
+      const slots = el('span', { className: 'oe-slots', role: 'img', ariaLabel: `${view.letters.length} kana: ${view.letters.map((c) => c ?? 'blank').join(' ')}` }, view.letters.map((c) => el('i', { className: latin() ? 'latin' : '', lang: latin() ? 'en' : 'ja', textContent: c && latin() && c !== 'ー' ? romaji(c) : c ?? '' })));
       fill(word, from, el('p', {}, el('span', { textContent: `${name(view.drawer)} is drawing` }), slots));
     } else fill(word, from, el('p', {}, el('strong', { textContent: mine ? 'Your turn to draw' : `${name(view.drawer)} is picking a word` })));
   }

@@ -9,11 +9,11 @@ after(() => dictionary.close());
 const dice = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 const tools = (now = 0, seed = 7) => ({ now, random: dice(seed), dictionary });
 const DECK = [...'あいうえおかきくけこさしすせそたちつてと'].flatMap((k) => dictionary.starting(k).slice(0, 40)).map((w) => w.id);
-const begin = ({ ids = ['a', 'b'], size = 16, seed = 7, ...more } = {}) => game.start({ players: ids, settings: { size }, levels: { a: 1, b: 3 }, ...more, ...tools(1000, seed) });
+const begin = ({ ids = ['a', 'b'], size = 16, seed = 7, ...more } = {}) => game.start({ players: ids, settings: { size }, levels: { a: 2, b: 4 }, ...more, ...tools(1000, seed) });
 
 describe('crossword', () => {
   it('makes a proper crossword with an equal share of words for everyone, at any level', () => {
-    const mixes = [[1, 1], [1, 4], [2, 3], [4, 4], [5, 1], [5, 5], [1, 2, 3], [4, 5, 2], [1, 2, 3, 4], [4, 4, 4, 4]];
+    const mixes = [[1, 1], [1, 4], [2, 3], [4, 4], [6, 1], [6, 6], [1, 2, 3], [4, 5, 2], [1, 2, 3, 4], [4, 4, 4, 4]];
     for (const size of [10, 16, 24]) mixes.forEach((mix, m) => {
       const ids = ['a', 'b', 'c', 'd'].slice(0, mix.length);
       const state = begin({ ids, size, seed: 31 + m * 97 + size, levels: Object.fromEntries(ids.map((id, i) => [id, mix[i]])), decks: Object.fromEntries(ids.map((id) => [id, DECK])) });
@@ -53,6 +53,10 @@ describe('crossword', () => {
       game.act(state, 'a', { clue: i, hint: 'more' }, tools());
       assert.equal(game.view(state, 'a').clues[i].english, state.clues[i].english);
     }
+  });
+
+  it('never asks Gaijin to read kanji', () => {
+    for (let seed = 1; seed <= 10; seed++) assert.ok(begin({ seed: seed * 991, levels: { a: 1, b: 1 }, decks: { a: DECK } }).clues.every((c) => !c.read));
   });
 
   it('is filled in together, and shows no answer early', () => {

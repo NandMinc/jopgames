@@ -8,7 +8,7 @@
 // while someone behind gets a head start stamp.
 import { problem as refuse } from '../../server/rooms.js';
 import { romaji } from '../../site/kana.js';
-import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
+import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji } from '../../site/levels.js';
 import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, shuffle } from './questions.js';
 import { LIST } from './words.js';
 
@@ -165,9 +165,9 @@ function showQuestion(state) {
   const done = state.phase === 'shown';
   const prompt = how === 'word' ? { english: w.english } : {
     word: w.word,
-    kana: how === 'mean' && w.level === 2 ? w.kana : null,
-    romaji: how === 'mean' && w.level === 1 ? romaji(w.kana) : null,
-    english: how === 'type' && (w.level <= 2 || LEVELS[state.levels[by]].choose) ? w.english : null,
+    kana: how === 'mean' && !needsRomaji(state.levels[by]) ? w.kana : null,
+    romaji: how === 'mean' && needsRomaji(state.levels[by]) ? romaji(w.kana) : null,
+    english: how === 'type' && LEVELS[state.levels[by]].choose ? w.english : null,
   };
   return {
     n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
@@ -180,12 +180,12 @@ export default {
   name: 'Hanko battle',
   about: 'Answer words to stamp squares. Four in a row wins, and rivals can challenge yours.',
   rules: [
-    'On your turn, pick a square. Its kanji is the theme of the word you’ll get, at your own level. Beginners choose an answer, and everyone else types how it’s read. Get it right and you stamp the square.',
+    'On your turn, pick a square. Its kanji is the theme of the word you’ll get, from your own deck. With the Gaijin and Beginner decks you choose an answer, and with the others you type how it’s read. Get it right and you stamp the square.',
     'Four in a row wins the round. If the board fills up, the most stamps wins, and a tie goes to whoever missed fewer words.',
-    'You can challenge a rival’s stamp. You get one word from a level above yours, and always type how it’s read. If you’re an Expert or use your own deck, you get less time instead.',
-    'Get it right and the owner has one chance to defend, with a word at their own level. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
+    'You can challenge a rival’s stamp. You get one word from a harder deck, and type how it’s read (Gaijin still choose). Kanji Man and “Only my cards” have nothing harder, so you get less time instead.',
+    'Get it right and the owner has one chance to defend, with a word from their own deck. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
     'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
-    'Everyone chooses their own level in the lobby, or their own Anki deck. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
+    'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Those come up about half the time. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
   ],
   players: [2, 4],
   levels: true,

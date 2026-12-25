@@ -41,7 +41,7 @@ describe('oekaki', () => {
     const mine = DECK.slice(0, 200);
     const text = (ids) => new Set(dictionary.byIds(ids).map((w) => w.word));
     for (let seed = 1; seed < 8; seed++) {
-      const state = begin({ ids: ['a', 'b'], rounds: 4, seed: seed * 991, levels: { a: 5, b: 5 }, decks: { a: mine, b: DECK } });
+      const state = begin({ ids: ['a', 'b'], rounds: 4, seed: seed * 991, levels: { a: 6, b: 6 }, decks: { a: mine, b: DECK } });
       const seen = [];
       while (!state.over) {
         if (state.phase === 'pick') {
@@ -56,9 +56,17 @@ describe('oekaki', () => {
       }
       assert.equal(new Set(seen).size, seen.length);
     }
-    const state = begin({ ids: ['a', 'b'], levels: { a: 1, b: 4 } });
-    const level = { a: [1, 2], b: [5] }[state.owner];
+    const state = begin({ ids: ['a', 'b'], levels: { a: 2, b: 5 } });
+    const level = { a: [2, 3], b: [6, 7] }[state.owner];
     assert.ok(state.options.every((o) => level.includes(WORDS.find((w) => w.word === o.word).level)));
+  });
+
+  it('mixes someone’s cards into their preset', () => {
+    const cards = new Set(dictionary.byIds(DECK).map((w) => w.word));
+    const [pool] = Object.values(begin({ levels: { a: 3 }, decks: { a: DECK } }).pools).filter((words) => words.some((w) => cards.has(w.word) && !WORDS.some((x) => x.word === w.word)));
+    const own = pool.filter((w) => cards.has(w.word)).length;
+    assert.ok(own >= 60 && pool.length - own >= 40, `${own} of ${pool.length}`);
+    assert.equal(new Set(pool.map((w) => w.word)).size, pool.length);
   });
 
   it('scores 3, 2, 1, and the drawer for each', () => {

@@ -9,6 +9,7 @@
 | Anki decks | #7 | Matt's Claude | `site/deck.js`, `server/`, both games | done |
 | Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
+| Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
 1. More games. Matt picks. Ideas: reading race, picture or audio quiz, kanji-sharing word chains.
@@ -19,6 +20,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: Preset decks instead of levels, Gaijin to Kanji Man, with Anki cards mixed in (#17).
 - 2026-12-25 [Matt's Claude]: Hanko: harder challenges, and the owner can defend (#15).
 - 2026-12-25 [Matt's Claude]: Grown-up tiles, and tables to match (#13). The drawing game is now called アート・イミテーツ・ライフ.
 - 2026-12-25 [Matt's Claude]: Oekaki, a drawing game (#11). `act` can now return a small change to send by itself (docs/ADDING-A-GAME.md).
@@ -28,4 +30,3 @@
 - 2026-12-25 [Matt's Claude]: Five Japanese levels by JLPT, chosen in the lobby. Hanko is typed at every level but Beginner.
 - 2026-12-25 [Matt's Claude]: Smaller header on the menu, and one bar for your name and level.
 - 2026-12-25 [Matt's Claude]: Shiritori's caterpillar table and sounds. Sounds are shared in `site/sound.js`.
-- 2026-12-25 [Matt's Claude]: `npm run solo` for working on a game alone, with test players.

@@ -25,3 +25,4 @@
 }
 @container (min-width: 30rem) and (max-width: 44rem) { .cw-lists { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (max-width: 40rem) { .cw { padding: .75rem; } }
+.cw .cw-board .cw-latin { font-size: calc(32cqw / var(--wide)); }

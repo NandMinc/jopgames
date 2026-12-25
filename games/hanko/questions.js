@@ -1,12 +1,18 @@
 // Questions: picks a word, makes wrong answers that give nothing away, and marks what someone types.
 import { isKana, normalize, romaji, toHiragana } from '../../site/kana.js';
+import { needsRomaji } from '../../site/levels.js';
 import { ALSO, LIST } from './words.js';
 
-/** What each level in site/levels.js gets: `words` are levels in words.js, `deck` is the player's own. Everyone types except those who `choose`. */
-export const LEVELS = Object.fromEntries([{ words: [1, 2], choose: true }, { words: [3] }, { words: [4] }, { words: [5] }, { deck: true }].map((level, i) => [i + 1, level]));
+/**
+ * What each preset deck in site/levels.js gets: `words` are levels in words.js, `harder` the ones a challenge asks, and `deck` is only the player's own.
+ * Everyone types except those who `choose`. Gaijin can't read Japanese at all, so they choose in challenges too.
+ */
+export const LEVELS = Object.fromEntries([
+  { words: [1], harder: [2], choose: true }, { words: [2, 3], harder: [4], choose: true }, { words: [4, 5], harder: [6] }, { words: [6], harder: [7] }, { words: [6, 7] }, { deck: true },
+].map((level, i) => [i + 1, level]));
 
-/** What a challenge asks: the next level's words. Above Expert, and for someone's own deck, there's no harder list, so they get less time (null). */
-export const harder = (level) => (LEVELS[level + 1]?.words && LEVELS[level].words ? LEVELS[level + 1].words : null);
+/** What a challenge asks. For Kanji Man, and someone with only their own cards, there's no harder list, so they get less time (null). */
+export const harder = (level) => LEVELS[level].harder ?? null;
 
 const KANA = /[ぁ-んァ-ヶー]+/;
 
@@ -30,13 +36,14 @@ export function goodReadings(word, dictionary) {
   return new Set([word.kana, ALSO[word.word], ...known].filter(Boolean).map(toHiragana));
 }
 
+const senses = (english) => english.replace(/\([^)]*\)/g, '').split(/[,;]/).map((x) => x.trim().replace(/^to /, '')).filter(Boolean);
 /** Three words with other meanings, all the same kind of word, so "to …" doesn't give it away. */
 export function wrongMeanings(word, random) {
-  const seen = new Set([word.english, word.word]);
+  const seen = new Set(senses(word.english));
   const far = (x) => (x.level === word.level ? 0 : 2) + (x.theme === word.theme ? 0 : 3);
   return shuffle(WORDS.filter((x) => x.kind === word.kind && (x.level === word.level || (word.level > 1 && x.level > 1))), random)
     .sort((a, b) => far(a) - far(b))
-    .filter((x) => !seen.has(x.english) && seen.add(x.english)).slice(0, 3);
+    .filter((x) => x.word !== word.word && !senses(x.english).some((s) => seen.has(s)) && senses(x.english).forEach((s) => seen.add(s)) === undefined).slice(0, 3);
 }
 
 /** A word nobody has had this match. Once a theme runs out, the ones seen longest ago come back. */
@@ -44,7 +51,11 @@ export function pickWord(theme, levels, used, random, seen = new Set()) {
   const pool = WORDS.filter((w) => w.theme === theme && levels.includes(w.level));
   const fresh = pool.filter((w) => !used.includes(w.id) && !seen.has(w.word));
   const from = fresh.length ? fresh : pool.sort((a, b) => used.indexOf(a.id) - used.indexOf(b.id)).slice(0, Math.ceil(pool.length / 4));
-  return from[upTo(from.length, random)];
+  // Each level as often as the others: there are more N1 words than obscure ones
+  const has = levels.filter((level) => from.some((w) => w.level === level));
+  const level = has[upTo(has.length, random)];
+  const of = from.filter((w) => w.level === level);
+  return of[upTo(of.length, random)];
 }
 
 /** A word from someone's own deck, from its dictionary row. The meaning is cut short, to keep the answer short. */
@@ -52,6 +63,13 @@ export function deckWord({ id, word, reading, meaning }) {
   const kana = toHiragana(word) === toHiragana(reading) ? word : reading;
   const english = meaning.split('; ')[0].split(', ').slice(0, 2).join(', ');
   return { id: `deck${id}`, theme: 'deck', level: 3, word, kana, english, note: null, ...shape(word, kana === word ? '' : kana, english) };
+}
+
+/** Up to `most` words for one player: their preset (words from WORDS), with their own cards (`own`) as half of it if they have enough. */
+export function mix(preset, own, most, random) {
+  const cards = shuffle(own, random).slice(0, Math.max(Math.floor(most / 2), most - preset.length));
+  const has = new Set(cards.map((w) => w.word));
+  return shuffle([...cards, ...shuffle(preset.filter((w) => !has.has(w.word)), random).slice(0, most - cards.length)], random);
 }
 
 const some = (list, n, random) => (list.length <= n ? shuffle(list, random) : Array.from({ length: n }, () => list[upTo(list.length, random)]));
@@ -64,18 +82,25 @@ function deckQuestion({ deck, used, seen, random, dictionary }) {
   return choices.find((w) => w.word !== w.kana) ?? choices[0]; // typing a word already in kana is no test
 }
 
-/** An attack is always typed, and harder. `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
+/** Three wrong meanings and the right one. */
+function meanings(word, random) {
+  const options = shuffle([word, ...wrongMeanings(word, random)].map((w) => ({ text: w.english, right: w === word })), random);
+  return { ask: 'mean', right: options.findIndex((o) => o.right), options: options.map(({ text }) => ({ text })) };
+}
+
+/** An attack is harder, and typed by everyone who can read. Otherwise half the questions are the player's own cards, each once. `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
 export function makeQuestion({ theme, level, attack, used, seen = new Set(), random, dictionary, deck = [] }) {
   const { words, choose, deck: own } = LEVELS[level];
-  if (own) {
-    const word = deckQuestion({ deck, used, seen, random, dictionary });
-    return { word: word.id, own: word, ask: 'type', options: [], right: null };
+  const fresh = own || attack || !deck.length ? [] : deck.filter((id) => !used.includes(`deck${id}`));
+  if (own || (fresh.length && random() < 0.5)) {
+    const word = deckQuestion({ deck: own ? deck : fresh, used, seen, random, dictionary });
+    return { word: word.id, own: word, ...(choose ? meanings(word, random) : { ask: 'type', options: [], right: null }) };
   }
   const word = pickWord(theme, (attack && harder(level)) || words, used, random, seen);
-  if (!choose || attack) return { word: word.id, ask: 'type', options: [], right: null };
-  const ask = word.level === 2 && random() < 0.4 ? 'word' : 'mean';
-  const options = shuffle([word, ...wrongMeanings(word, random)].map((w) => ({ ...(ask === 'mean' ? { text: w.english } : { text: w.word, kana: w.kana }), right: w === word })), random);
-  return { word: word.id, ask, right: options.findIndex((o) => o.right), options: options.map(({ right, ...o }) => o) };
+  if (!choose || (attack && !needsRomaji(level))) return { word: word.id, ask: 'type', options: [], right: null };
+  if (needsRomaji(level) || random() >= 0.4) return { word: word.id, ...meanings(word, random) };
+  const options = shuffle([word, ...wrongMeanings(word, random)].map((w) => ({ text: w.word, kana: w.kana, right: w === word })), random);
+  return { word: word.id, ask: 'word', right: options.findIndex((o) => o.right), options: options.map(({ right, ...o }) => o) };
 }
 
 // ー counts as the vowel before it, so suweeden is スウェーデン

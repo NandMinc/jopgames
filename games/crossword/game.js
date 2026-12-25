@@ -1,18 +1,18 @@
-// Crossword: everyone fills in one grid together. Each player's level, or Anki deck, supplies an equal share of the words.
+// Crossword: everyone fills in one grid together. Each player's preset deck and Anki cards supply an equal share of the words.
 // A clue is a definition, or a word in kanji to read. Nobody wins. It ends when the grid is full, or when everyone agrees to see the answers.
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, romaji } from '../../site/kana.js';
-import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
-import { LEVELS, WORDS, deckWord, goodReadings, shuffle } from '../hanko/questions.js';
+import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji } from '../../site/levels.js';
+import { LEVELS, WORDS, deckWord, goodReadings, mix, shuffle } from '../hanko/questions.js';
 import { layOut, squares } from './grid.js';
 
 const WIDEST = { 10: 9, 16: 11, 24: 13 };
 const POOL = 90; // words to choose from for each player
 
 function pool(level, deck, { random, dictionary }) {
-  const words = LEVELS[level].deck ? dictionary.byIds(shuffle(deck, random).slice(0, POOL)).map(deckWord) : shuffle(WORDS.filter((w) => LEVELS[level].words.includes(w.level)), random).slice(0, POOL);
+  const words = mix(WORDS.filter((w) => LEVELS[level].words?.includes(w.level)), dictionary.byIds(shuffle(deck, random).slice(0, POOL)).map(deckWord), POOL, random);
   return words.map(({ word, kana, english, note }) => ({ word, kana, english, note: note ?? null, letters: squares(kana) }))
-    .map((w) => ({ ...w, readable: /\p{Script=Han}/u.test(w.word) && [3, 4].includes(w.letters.length) }))
+    .map((w) => ({ ...w, readable: !needsRomaji(level) && /\p{Script=Han}/u.test(w.word) && [3, 4].includes(w.letters.length) }))
     .filter((w) => w.english && isKana(w.kana) && w.letters.length >= 2 && w.letters.length <= 8);
 }
 
@@ -65,10 +65,10 @@ function checkVotes(state, now) {
 export default {
   id: 'crossword',
   name: 'Crossword',
-  about: 'Fill in one crossword together. Half the words are at your level, half at your friend’s.',
+  about: 'Fill in one crossword together. Half the words are from your deck, half from your friend’s.',
   rules: [
     'Everyone works on the same grid, and nobody wins or loses. Anyone can answer any clue.',
-    'The words are shared out evenly: each player’s level, or Anki deck, supplies the same number. Colors show whose word is whose.',
+    'The words are shared out evenly: each player’s deck, with any Anki cards they added, supplies the same number. Colors show whose word is whose.',
     'Pick a clue or a square and type how the word is read, in kana or romaji. Each square is one kana.',
     'Small kana take a square of their own and are written big, so きょう is き, よ, う. ー gets a square too.',
     'Some clues are definitions. Others are a word in kanji, and you work out how it’s read.',

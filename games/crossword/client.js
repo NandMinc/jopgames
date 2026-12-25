@@ -1,14 +1,13 @@
 // The crossword table: the grid, the clue you're on, and both lists of clues.
 import { avatarSvg } from '/avatars.js';
-import { romajiToKana, toHiragana } from '/kana.js';
-import { LEVELS } from '/levels.js';
+import { romaji, romajiToKana, toHiragana } from '/kana.js';
+import { LEVELS, needsRomaji } from '/levels.js';
 import { play, soundButton } from '/sound.js';
 import { button, el, fill, picture, stylesheet } from '/ui.js';
 
 const COLORS = ['#a9cdff', '#ffc2ab', '#a8e6bf', '#ffe48a']; // by seat: whose words they are
 const BIG = { ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ' };
 const ja = (text) => el('span', { lang: 'ja', textContent: text });
-const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
 const tint = (node, color) => { node.style.setProperty('--who', color); return node; };
 
 export function mount(root, { act }) {
@@ -40,6 +39,11 @@ export function mount(root, { act }) {
 
   const amIn = () => now.playing && now.view.seats.includes(now.you) && !now.view.gone.includes(now.you);
   const color = (id) => COLORS[now.view.seats.indexOf(id)];
+  /** Kana, or romaji for someone who can't read it. */
+  const latin = () => needsRomaji(now.view.levels[now.you]);
+  const say = (kana) => (latin() ? el('span', { textContent: romaji(kana) }) : ja(kana));
+  const inSquare = (letter) => (latin() ? el('span', { className: 'cw-latin', textContent: letter === 'ー' ? '–' : romaji(letter) }) : ja(letter));
+  const ruby = (word, kana) => (!kana || (word === kana && !latin()) ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', {}, say(kana))));
   const name = (id) => now.names[id] ?? 'Someone';
   const label = (clue) => `${clue.n} ${clue.across ? 'across' : 'down'}`;
 
@@ -88,7 +92,7 @@ export function mount(root, { act }) {
       const ghost = !letter && i >= 0 ? typed[i] : null;
       const near = others.filter(([, clue]) => view.clues[clue].cells.includes(cell));
       const it = el('button', { type: 'button', tabIndex: -1, className: `${i >= 0 ? 'on' : ''} ${ghost ? 'ghost' : ''} ${near.length ? 'near' : ''}`, ariaLabel: `${clues.map(label).join(', ')}: ${letter ?? 'empty'}`, onclick: () => pickSquare(cell) },
-        numbers.has(cell) && el('small', { textContent: numbers.get(cell) }), (letter ?? ghost) && ja(letter ?? ghost));
+        numbers.has(cell) && el('small', { textContent: numbers.get(cell) }), (letter ?? ghost) && inSquare(letter ?? ghost));
       it.style.gridArea = `${Math.floor(cell / view.width) + 1} / ${(cell % view.width) + 1}`;
       const from = color(clues[0].owner);
       const to = color(clues.at(-1).owner);
@@ -118,7 +122,7 @@ export function mount(root, { act }) {
     const { view } = now;
     fill(lists, [true, false].map((across) => el('section', {}, el('h3', { textContent: across ? 'Across' : 'Down' }), el('ol', {}, view.clues.map((clue, i) => clue.across === across && el('li', {},
       tint(el('button', { type: 'button', className: `${i === at && now.playing ? 'on' : ''} ${clue.done ? 'done' : ''}`, onclick: () => choose(i) },
-        el('b', { textContent: clue.n }), el('span', {}, clue.read ? ja(clue.word) : clue.english, clue.kana && el('small', {}, clue.word !== clue.kana && !clue.read && ja(`${clue.word} `), ja(clue.kana), clue.read && ` ${clue.english}`))), color(clue.owner))))))));
+        el('b', { textContent: clue.n }), el('span', {}, clue.read ? ja(clue.word) : clue.english, clue.kana && el('small', {}, clue.word !== clue.kana && !clue.read && ja(`${clue.word} `), say(clue.kana), clue.read && ` ${clue.english}`))), color(clue.owner))))))));
   }
 
   function draw() {

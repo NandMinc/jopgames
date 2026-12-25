@@ -73,7 +73,7 @@ describe('hanko with your own deck', () => {
   it('asks for the reading of every word before repeating one', () => {
     const used = [];
     for (let i = 0; i < DECK.length; i++) {
-      const q = makeQuestion({ theme: 'food', level: 5, attack: false, used, deck: DECK, random: Math.random, dictionary });
+      const q = makeQuestion({ theme: 'food', level: 6, attack: false, used, deck: DECK, random: Math.random, dictionary });
       assert.ok(!used.includes(q.word) && q.ask === 'type' && q.own.english, q.word);
       used.push(q.word);
     }
@@ -82,14 +82,31 @@ describe('hanko with your own deck', () => {
     const [cat, dog] = dictionary.match([['猫', 'ねこ'], ['犬', 'いぬ']]);
     const ask = (o) => makeQuestion({ theme: 'life', attack: false, used: [], random: Math.random, dictionary, ...o });
     for (let i = 0; i < 40; i++) {
-      assert.equal(ask({ level: 5, deck: [cat, dog], seen: new Set(['猫']) }).own.word, '犬');
+      assert.equal(ask({ level: 6, deck: [cat, dog], seen: new Set(['猫']) }).own.word, '犬');
       assert.notEqual(WORDS[ask({ level: 1, seen: new Set(['猫']) }).word].word, '猫');
+    }
+  });
+  it('mixes your cards into a preset, each once, but never into a challenge', () => {
+    for (const level of [1, 2, 3, 4, 5]) {
+      const deck = DECK.slice(0, 30);
+      const used = [];
+      const own = [];
+      for (let i = 0; i < 200; i++) {
+        const q = makeQuestion({ theme: 'food', level, attack: false, used, deck, random: Math.random, dictionary });
+        used.push(q.word);
+        if (!q.own) continue;
+        own.push(q.word);
+        assert.equal(q.ask, level <= 2 ? 'mean' : 'type');
+        if (level <= 2) assert.deepEqual([q.options.length, q.options[q.right].text], [4, q.own.english]);
+      }
+      assert.deepEqual([own.length, new Set(own).size], [30, 30]);
+      for (let i = 0; i < 20; i++) assert.ok(!makeQuestion({ theme: 'food', level, attack: true, used: [], deck, random: Math.random, dictionary }).own);
     }
   });
   it('needs a deck for that level, and plays through with one', () => {
     const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
-    const state = hanko.start({ players: ['a', 'b'], settings, levels: { a: 5, b: 5 }, decks: { a: DECK, b: DECK.slice(0, 5) }, ...tools() });
-    assert.deepEqual(state.levels, { a: 5, b: 2 });
+    const state = hanko.start({ players: ['a', 'b'], settings, levels: { a: 6, b: 6 }, decks: { a: DECK, b: DECK.slice(0, 5) }, ...tools() });
+    assert.deepEqual(state.levels, { a: 6, b: 2 });
     let own = 0;
     for (let i = 0; i < 3000 && !state.over; i++) {
       JSON.stringify(hanko.view(state, 'b'));
