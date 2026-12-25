@@ -1,0 +1,266 @@
+// Hanko battle: answer a word at your own level to stamp a square. Four in a row wins the round.
+//
+// state.phase goes setup → pick → ask → shown → pick … → round → pick … until someone has won enough rounds.
+import { problem as refuse } from '../../server/rooms.js';
+import { romaji } from '../../site/kana.js';
+import { LEVELS, WORDS, alsoRead, makeQuestion, mark, shuffle } from './questions.js';
+import { LIST } from './words.js';
+
+const SETUP_MS = 90_000;
+const PICK_MS = 45_000;
+const RIGHT_MS = 4_000; // how long an answer stays up
+const WRONG_MS = 9_000; // longer, to learn the word
+const ROUND_MS = 60_000;
+const MOST_HEAD_START = 3;
+
+const LINES = new Map();
+/** Every way to get `goal` in a row on a board `size` wide. */
+export function lines(size, goal) {
+  const key = `${size},${goal}`;
+  if (LINES.has(key)) return LINES.get(key);
+  const all = [];
+  for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) for (const [down, across] of [[0, 1], [1, 0], [1, 1], [1, -1]]) {
+    const end = [row + down * (goal - 1), col + across * (goal - 1)];
+    if (end.every((x) => x >= 0 && x < size)) all.push(Array.from({ length: goal }, (_, i) => (row + down * i) * size + col + across * i));
+  }
+  LINES.set(key, all);
+  return all;
+}
+
+const present = (state) => state.seats.filter((id) => !state.gone.includes(id));
+const held = (state, id) => state.own.filter((x) => x === id).length;
+/** Everyone else still playing, in turn order from `id` (who may have left). */
+function after(state, id) {
+  const at = state.seats.indexOf(id);
+  return [...state.seats.slice(at + 1), ...state.seats.slice(0, at)].filter((x) => !state.gone.includes(x));
+}
+const next = (state, id) => after(state, id)[0];
+const fewest = (state, ids) => ids.reduce((a, b) => (held(state, b) < held(state, a) ? b : a)); // the first listed wins a tie
+const everyone = (state, value) => Object.fromEntries(state.seats.map((id) => [id, value]));
+
+function startRound(state, { now, random }) {
+  const { size, seats } = state;
+  const themes = Object.keys(LIST);
+  const board = [];
+  while (board.length < size * size) board.push(...shuffle(themes, random));
+  Object.assign(state, {
+    round: state.round + 1, themes: shuffle(board.slice(0, size * size), random), own: Array(size * size).fill(null), locked: Array(size * size).fill(false),
+    again: everyone(state, true), armed: false, missed: Object.fromEntries(seats.map((id) => [id, []])), ready: [], question: null, won: null,
+  });
+  // Head start stamps, kept apart so nobody starts with two in a row
+  const spots = shuffle([...state.own.keys()], random);
+  for (const id of present(state)) for (let i = 0; i < state.head[id]; i++) {
+    const near = (a, b) => Math.abs(a % size - b % size) <= 1 && Math.abs(Math.floor(a / size) - Math.floor(b / size)) <= 1;
+    const free = spots.filter((spot) => !state.own[spot]);
+    state.own[free.find((spot) => !state.own.some((x, at) => x === id && near(at, spot))) ?? free[0]] = id;
+  }
+  toPick(state, state.first, now);
+}
+
+function toPick(state, id, now) {
+  Object.assign(state, { phase: 'pick', turn: id, armed: false, question: null, deadline: state.settings.seconds ? now + PICK_MS : null });
+}
+
+function ask(state, { cell, by, kind, from }, { now, random, dictionary }) {
+  const question = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, random, dictionary });
+  state.used = [...state.used.filter((id) => id !== question.word), question.word];
+  state.asked += 1;
+  // Typing takes longer than choosing
+  const ms = state.settings.seconds * 1000 * (question.ask === 'type' ? 2 : 1);
+  state.question = { ...question, n: state.asked, cell, by, kind, from, ms, ok: null, answer: null, late: false };
+  state.phase = 'ask';
+  state.deadline = ms ? now + ms : null;
+}
+
+function result(state, ok, answer, now) {
+  const q = state.question;
+  Object.assign(q, { ok, answer });
+  state.phase = 'shown';
+  state.deadline = now + (ok ? RIGHT_MS : WRONG_MS);
+  if (ok) {
+    state.own[q.cell] = q.by;
+    if (q.kind === 'attack') state.locked[q.cell] = true;
+    state.stats[q.by].right += 1;
+    if (q.kind !== 'claim') state.stats[q.by].taken += 1;
+  } else {
+    state.stats[q.by].wrong += 1;
+    for (const list of [state.missed[q.by], state.study[q.by]]) if (!list.includes(q.word)) list.push(q.word);
+  }
+}
+
+/** After an answer has been seen: end the round, offer the steal, or pass the turn on. */
+function carryOn(state, tools) {
+  const { ok, by, kind, cell, from } = state.question;
+  if (ok) {
+    const line = lines(state.size, state.settings.goal).find((cells) => cells.every((i) => state.own[i] === by));
+    if (line) return endRound(state, by, line, tools.now);
+  } else if (kind === 'claim') {
+    const rivals = after(state, by);
+    return ask(state, { cell, by: fewest(state, rivals), kind: 'steal', from: by }, tools);
+  }
+  if (state.own.every(Boolean)) {
+    const best = present(state).reduce((a, b) => ((held(state, b) - held(state, a) || state.missed[a].length - state.missed[b].length) > 0 ? b : a));
+    return endRound(state, best, null, tools.now);
+  }
+  const again = state.armed && ok && kind !== 'steal' && !state.gone.includes(from);
+  toPick(state, again ? from : next(state, from), tools.now);
+}
+
+function endRound(state, id, line, now) {
+  state.wins[id] += 1;
+  state.won = { by: id, line };
+  state.turn = null;
+  state.question = null;
+  state.first = next(state, id);
+  if (state.wins[id] >= state.settings.rounds) return end(state, id);
+  if (state.settings.headstart) {
+    if (state.head[id] > 0) state.head[id] -= 1;
+    else {
+      const behind = fewest(state, after(state, id));
+      state.head[behind] = Math.min(MOST_HEAD_START, state.head[behind] + 1);
+    }
+  }
+  state.phase = 'round';
+  state.ready = [];
+  state.deadline = now + ROUND_MS;
+}
+
+function end(state, id) {
+  Object.assign(state, { over: true, winner: id, phase: 'over', deadline: null, turn: null, question: null });
+}
+
+const waiting = (state) => state.phase === 'setup' || state.phase === 'round';
+const allReady = (state) => present(state).every((id) => state.ready.includes(id));
+
+const learned = (id) => {
+  const w = WORDS[id];
+  const also = alsoRead(w);
+  return { word: w.word, kana: w.kana, romaji: romaji(w.kana), english: w.english, note: w.note ?? null, also: also && { kana: also, romaji: romaji(also) } };
+};
+
+/** The question as everyone sees it. The answer is only there once it's been given. */
+function showQuestion(state) {
+  const { n, cell, by, kind, from, ask: how, options, right, ok, answer, late, ms, word } = state.question;
+  const w = WORDS[word];
+  const done = state.phase === 'shown';
+  const prompt = how === 'word' ? { english: w.english } : {
+    word: w.word,
+    kana: how === 'mean' && w.level === 2 ? w.kana : null,
+    romaji: how === 'mean' && w.level === 1 ? romaji(w.kana) : null,
+    english: how === 'type' && w.level <= 2 ? w.english : null,
+  };
+  const steal = done && !ok && kind === 'claim' ? fewest(state, after(state, by)) : null;
+  return {
+    n, cell, by, kind, from, ask: how, theme: state.themes[cell], level: state.levels[by], latin: w.level === 1, prompt, options, ms,
+    ...(done && { ok, answer, late, right, steal, again: ok && state.armed && kind !== 'steal', solution: learned(word) }),
+  };
+}
+
+export default {
+  id: 'hanko',
+  name: 'Hanko battle',
+  glyph: '判子',
+  about: 'Answer words to stamp squares. Four in a row wins, and you can steal.',
+  rules: [
+    'On your turn, pick a square. Its kanji is the theme of the word you’ll get, at your own level. Get it right and you stamp the square.',
+    'Four in a row wins the round. If the board fills up, the most stamps wins, and a tie goes to whoever missed fewer words.',
+    'Miss, and the rival with the fewest stamps gets a chance to steal the square, with a word at their level.',
+    'You can attack a rival’s stamp. There are no choices: type the reading. Take it and it’s locked for the round.',
+    'Once a round, press “Go again” before you pick. Get that one right and you take another turn.',
+    'Everyone chooses their own level, and can change it between rounds. Winning costs you a head start stamp, or gives one to whoever is behind.',
+  ],
+  players: [2, 4],
+  settings: [
+    { id: 'rounds', label: 'Match', options: [[1, 'One round'], [2, 'First to 2 rounds'], [3, 'First to 3 rounds'], [5, 'First to 5 rounds']], default: 2 },
+    { id: 'seconds', label: 'Time to answer', options: [[10, '10 seconds'], [15, '15 seconds'], [25, '25 seconds'], [40, '40 seconds'], [0, 'No limit']], default: 25 },
+    { id: 'size', label: 'Board', options: [[5, '5 × 5'], [6, '6 × 6']], default: 5 },
+    { id: 'goal', label: 'Stamps in a row to win', options: [[3, '3 (quick)'], [4, '4']], default: 4 },
+    { id: 'headstart', label: 'Head start stamps for whoever is behind', default: true },
+  ],
+
+  start({ players, settings, now, random }) {
+    const all = (make) => Object.fromEntries(players.map((id) => [id, make()]));
+    return {
+      settings, size: settings.size, seats: [...players], gone: [], phase: 'setup', ready: [], levels: all(() => 3), wins: all(() => 0), head: all(() => 0),
+      stats: all(() => ({ right: 0, wrong: 0, taken: 0 })), study: all(() => []), missed: all(() => []), again: all(() => true), armed: false,
+      first: players[Math.floor(random() * players.length)], turn: null, round: 0, themes: [], own: [], locked: [], used: [], asked: 0, question: null, won: null,
+      deadline: now + SETUP_MS, over: false, winner: null,
+    };
+  },
+
+  act(state, id, move, tools) {
+    if (!state.seats.includes(id) || state.gone.includes(id)) throw refuse('You’re watching this one. You’re in from the next game.');
+    const q = state.question;
+
+    if ('level' in move || 'ready' in move) {
+      if (!waiting(state)) throw refuse('You can change that between rounds.');
+      if ('level' in move) {
+        if (!Number.isInteger(move.level) || !LEVELS[move.level]) throw refuse('That level doesn’t exist.');
+        state.levels[id] = move.level;
+      }
+      if ('ready' in move) state.ready = [...state.ready.filter((x) => x !== id), ...(move.ready === true ? [id] : [])];
+      if (allReady(state)) startRound(state, tools);
+      return;
+    }
+    if ('next' in move) { // only for the question it was pressed on, so a double click can't skip the next one
+      if (state.phase !== 'shown' || q.n !== move.next) return;
+      if (q.by !== id) throw refuse('Whoever answered presses that.');
+      return carryOn(state, tools);
+    }
+    if ('answer' in move) {
+      if (state.phase !== 'ask' || q.n !== move.n) throw refuse('That question is over.');
+      if (q.by !== id) throw refuse('It isn’t your question.');
+      if (q.ask !== 'type') {
+        if (!Number.isInteger(move.answer) || !q.options[move.answer]) throw refuse('Choose one of the answers.');
+        return result(state, move.answer === q.right, move.answer, tools.now);
+      }
+      const text = String(move.answer ?? '').trim().slice(0, 40);
+      if (!text) throw refuse('Type the reading first.');
+      const word = WORDS[q.word];
+      const ok = mark(word, text, tools.dictionary);
+      if (ok === null) throw refuse(word.level === 1 ? 'Type it in romaji.' : 'Type how it’s read, in kana or romaji.');
+      return result(state, ok, text, tools.now);
+    }
+
+    if (state.phase !== 'pick' || state.turn !== id) throw refuse('It isn’t your turn.');
+    if ('arm' in move) {
+      if (!state.again[id]) throw refuse('You’ve used “Go again” this round.');
+      state.armed = move.arm === true;
+      return;
+    }
+    const cell = move.pick;
+    if (!Number.isInteger(cell) || !(cell in state.own)) throw refuse('Pick a square.');
+    if (state.own[cell] === id) throw refuse('That one is already yours.');
+    if (state.locked[cell]) throw refuse('That square is locked for this round.');
+    if (state.armed) state.again[id] = false;
+    ask(state, { cell, by: id, kind: state.own[cell] ? 'attack' : 'claim', from: id }, tools);
+  },
+
+  timeUp(state, tools) {
+    if (waiting(state)) return startRound(state, tools);
+    if (state.phase === 'pick') return toPick(state, next(state, state.turn), tools.now);
+    if (state.phase === 'shown') return carryOn(state, tools);
+    state.question.late = true;
+    result(state, false, null, tools.now);
+  },
+
+  leave(state, id, tools) {
+    if (!state.seats.includes(id) || state.gone.includes(id)) return;
+    state.gone.push(id);
+    const left = present(state);
+    if (left.length <= 1) return end(state, left[0] ?? null);
+    // Their squares open up again
+    state.own.forEach((x, i) => { if (x === id) { state.own[i] = null; state.locked[i] = false; } });
+    if (state.first === id) state.first = next(state, id);
+    if (waiting(state)) { if (allReady(state)) startRound(state, tools); return; }
+    if (state.phase === 'pick' ? state.turn === id : state.question.by === id) toPick(state, next(state, state.question?.from ?? id), tools.now);
+  },
+
+  view: (state) => ({
+    phase: state.phase, size: state.size, goal: state.settings.goal, rounds: state.settings.rounds, round: state.round, themes: state.themes, own: state.own, locked: state.locked,
+    seats: state.seats, gone: state.gone, levels: state.levels, ready: state.ready, wins: state.wins, head: state.head, again: state.again, armed: state.armed,
+    turn: state.turn, question: state.question && showQuestion(state), won: state.won, winner: state.winner, stats: state.stats,
+    study: state.over || state.phase === 'round' ? Object.fromEntries(state.seats.map((id) => [id, (state.over ? state.study : state.missed)[id].map(learned)])) : null,
+    limit: { setup: SETUP_MS, pick: PICK_MS, round: ROUND_MS }[state.phase] ?? null,
+  }),
+};

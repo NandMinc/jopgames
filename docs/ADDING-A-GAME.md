@@ -31,3 +31,5 @@ export function mount(root, { act }) {            // called when a game starts; 
 }
 ```
 `act(move)` sends a move and throws an Error with a message fit to show. The page allows no outside scripts, fonts or pictures.
+A game's own styles, fonts and extra scripts go in `games/<id>/page/` (small letters, digits, dashes; `.js`, `.css`, `.svg`, `.woff2`), served at
+`/games/<id>/page/…`. Everything there is public, so no answers. `games/hanko/` is the example.

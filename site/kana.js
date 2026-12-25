@@ -37,6 +37,28 @@ export function romajiToKana(text) {
   return kana;
 }
 
+const SPELLING = {};
+for (const [text, kana] of Object.entries(ROMAJI)) if (!SPELLING[kana] || /^(sh|ch|ts|fu|j[iaueo])/.test(text)) SPELLING[kana] = text;
+Object.assign(SPELLING, { ぢ: 'ji', づ: 'zu', を: 'o', ん: 'n', てぃ: 'ti', でぃ: 'di' });
+
+/** Kana to romaji, for people still learning kana. Long vowels are written out: ケーキ is keeki. */
+export function romaji(kana) {
+  let rest = toHiragana(kana);
+  let text = '';
+  let double = false;
+  while (rest) {
+    const length = SPELLING[rest.slice(0, 2)] ? 2 : 1;
+    const part = rest.slice(0, length);
+    rest = rest.slice(length);
+    if (part === 'っ') { double = true; continue; }
+    const sound = part === 'ー' ? text.slice(-1) : SPELLING[part] ?? part;
+    if (/[aiueoy]/.test(sound[0]) && part !== 'ー' && text.endsWith('n')) text += "'"; // ten'in is てんいん, tenin is てにん
+    text += (double ? (sound.startsWith('ch') ? 't' : sound[0]) : '') + sound;
+    double = false;
+  }
+  return text;
+}
+
 /** One form for comparing readings, however they were typed. */
 export const normalize = (text) => toHiragana(romajiToKana(text));
 

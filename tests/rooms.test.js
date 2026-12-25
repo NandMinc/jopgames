@@ -125,8 +125,8 @@ describe('the web side', () => {
   const post = (path, cookie, body, origin = site) => fetch(site + path, { method: 'POST', headers: { cookie, origin }, body: JSON.stringify(body) });
 
   it('serves pages and each game’s page half, and nothing else', async () => {
-    for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
-    for (const path of ['/games/shiritori/game.js', '/games/nope/client.js', '/%2e%2e/package.json', '/..%2fserver%2fapp.js', '/nope.js', '/%zz']) assert.equal((await fetch(site + path)).status, 404, path);
+    for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', '/games/hanko/page/style.css', '/games/hanko/page/dela-kanji.woff2', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
+    for (const path of ['/games/shiritori/game.js', '/games/hanko/words.js', '/games/hanko/page/words.js', '/games/hanko/page/..%2fwords.js', '/games/nope/page/style.css', '/games/nope/client.js', '/%2e%2e/package.json', '/..%2fserver%2fapp.js', '/nope.js', '/%zz']) assert.equal((await fetch(site + path)).status, 404, path);
   });
   it('keeps a browser’s cookie, and marks it secure behind https', async () => {
     const cookie = await person();
