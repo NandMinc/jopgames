@@ -85,9 +85,9 @@ export function wrongMeanings(word, random) {
 }
 
 /** A word nobody has had this match. Once a theme runs out, the ones seen longest ago come back. */
-export function pickWord(theme, level, used, random) {
+export function pickWord(theme, level, used, random, seen = new Set()) {
   const pool = WORDS.filter((w) => w.theme === theme && w.level === level);
-  const fresh = pool.filter((w) => !used.includes(w.id));
+  const fresh = pool.filter((w) => !used.includes(w.id) && !seen.has(w.word));
   const from = fresh.length ? fresh : pool.sort((a, b) => used.indexOf(a.id) - used.indexOf(b.id)).slice(0, Math.ceil(pool.length / 4));
   return from[upTo(from.length, random)];
 }
@@ -101,9 +101,11 @@ export function deckWord({ id, word, reading, meaning }) {
 
 const some = (list, n, random) => (list.length <= n ? shuffle(list, random) : Array.from({ length: n }, () => list[upTo(list.length, random)]));
 
-function deckQuestion({ deck, attack, used, random, dictionary }) {
+function deckQuestion({ deck, attack, used, seen, random, dictionary }) {
   const fresh = deck.filter((id) => !used.includes(`deck${id}`));
-  const choices = dictionary.byIds(some(fresh.length ? fresh : deck, 30, random)).map(deckWord);
+  const drawn = dictionary.byIds(some(fresh.length ? fresh : deck, 30, random)).map(deckWord);
+  const unseen = drawn.filter((w) => !seen.has(w.word)); // it may have come up as one of our own words
+  const choices = unseen.length ? unseen : drawn;
   const word = (attack && choices.find((w) => w.word !== w.kana)) || choices[0]; // typing a word already in kana is no test
   if (attack) return { word, ask: 'type' };
   if (word.word !== word.kana && (!word.mixed || parts(word)) && random() < 0.5) {
@@ -111,8 +113,8 @@ function deckQuestion({ deck, attack, used, random, dictionary }) {
     if (readings.length === 3) return { word, ask: 'read', wrong: readings };
   }
   // Other words from the deck first. None that share a meaning, or there'd be two right answers
-  const seen = new Set(word.english.split(', '));
-  const apart = (w) => { const senses = w.english.split(', '); if (w.kind !== word.kind || w.word === word.word || senses.some((x) => seen.has(x))) return false; senses.forEach((x) => seen.add(x)); return true; };
+  const taken = new Set(word.english.split(', '));
+  const apart = (w) => { const senses = w.english.split(', '); if (w.kind !== word.kind || w.word === word.word || senses.some((x) => taken.has(x))) return false; senses.forEach((x) => taken.add(x)); return true; };
   const others = [...dictionary.byIds(some(deck, 80, random)).map(deckWord), ...shuffle(WORDS.filter((w) => w.level > 1), random)];
   const wrong = [];
   for (const w of others) if (wrong.length < 3 && apart(w)) wrong.push(w.english);
@@ -120,15 +122,15 @@ function deckQuestion({ deck, attack, used, random, dictionary }) {
 }
 
 /** `ask` is mean (choose the English), word (choose the Japanese), read (choose the reading) or type (write the reading). */
-export function makeQuestion({ theme, level, attack, used, random, dictionary, deck = [] }) {
+export function makeQuestion({ theme, level, attack, used, seen = new Set(), random, dictionary, deck = [] }) {
   const { word: wordLevel, typed, deck: own } = LEVELS[level];
   if (own) {
-    const { word, ask, wrong } = deckQuestion({ deck, attack, used, random, dictionary });
+    const { word, ask, wrong } = deckQuestion({ deck, attack, used, seen, random, dictionary });
     if (ask === 'type') return { word: word.id, own: word, ask, options: [], right: null };
     const options = shuffle([ask === 'read' ? word.kana : word.english, ...wrong], random);
     return { word: word.id, own: word, ask, right: options.indexOf(ask === 'read' ? word.kana : word.english), options: options.map((text) => ({ text })) };
   }
-  const word = pickWord(theme, wordLevel, used, random);
+  const word = pickWord(theme, wordLevel, used, random, seen);
   if (typed || attack) return { word: word.id, ask: 'type', options: [], right: null };
   const ask = wordLevel === 2 && random() < 0.4 ? 'word' : wordLevel > 2 && word.word !== word.kana && random() < (wordLevel === 5 ? 0.7 : 0.5) ? 'read' : 'mean';
   const options = shuffle(ask === 'read'

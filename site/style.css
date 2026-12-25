@@ -51,3 +51,5 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .setup { width: min(34rem, calc(100% - 2rem)); padding: 1.25rem 1.5rem; border: 0; border-radius: 1.25rem; background: var(--card); color: var(--text); } .setup::backdrop { background: #14284b99; } .setup h2 { margin-top: 0; font-size: 1.4rem; }
 .setup select, .setup textarea { width: 100%; } textarea { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .7rem; padding: .6rem 1rem; }
 .star { color: light-dark(#8a5a00, #ffd76a); font-size: .85rem; font-weight: 700; }
+.decks { max-height: min(16rem, 40vh); overflow-y: auto; border: 2px solid var(--line); border-radius: .7rem; } .decks label { display: flex; align-items: center; gap: .8rem; padding: .55rem 1rem; cursor: pointer; overflow-wrap: anywhere; } .decks label:hover { background: light-dark(#eef8ff, #223258); }
+.decks .all { font-weight: 700; border-bottom: 2px solid var(--line); } .decks input { flex: none; width: 1.3rem; height: 1.3rem; min-height: 0; accent-color: var(--yellow); }

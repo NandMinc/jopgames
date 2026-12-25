@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import hanko from '../games/hanko/game.js';
-import { makeQuestion, parts } from '../games/hanko/questions.js';
+import { WORDS, makeQuestion, parts } from '../games/hanko/questions.js';
 import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
-import { MOST_SENT, tidy, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
+import { MOST_SENT, searchFor, tidy, unique, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
 
 const dictionary = openDictionary(process.env.DICTIONARY ?? fileURLToPath(new URL('../dictionary.db', import.meta.url)));
 after(() => dictionary.close());
@@ -23,6 +23,11 @@ describe('reading a deck', () => {
   it('reads exports and lists', () => {
     assert.deepEqual(wordsFromText('#separator:tab\n#html:true\n食べる\tたべる\tto eat\n"猫"\tねこ\tcat\n猫\tねこ\tcat\nhello\n'), [['食べる', 'たべる'], ['猫', 'ねこ']]);
     assert.deepEqual(wordsFromText('水\r\n\r\n山, やま'), [['水', ''], ['山', 'やま']]);
+  });
+  it('takes several decks, with each word once', () => {
+    assert.equal(searchFor(['Core 2k', 'My "VN"_*'], true), '(deck:"Core 2k" OR deck:"My \\"VN\\"\\_\\*") -is:new');
+    assert.deepEqual([searchFor(['A'], false), searchFor([], true)], ['(deck:"A")', 'deck:* -is:new']);
+    assert.deepEqual(unique([['猫', ''], ['猫', 'ねこ'], null, ['猫', 'ねこ'], ['辛い', 'からい'], ['辛い', 'つらい'], ['水', '']]), [['猫', 'ねこ'], ['辛い', 'からい'], ['辛い', 'つらい'], ['水', '']]);
   });
   it('sends no more than a lobby takes', () => {
     assert.equal(MOST_SENT, LIMITS.deck);
@@ -77,6 +82,14 @@ describe('hanko with your own deck', () => {
     }
     assert.equal(makeQuestion({ theme: 'food', level: 8, attack: true, used, deck: DECK, random: Math.random, dictionary }).ask, 'type');
   });
+  it('doesn’t repeat a word that came up from the other list', () => {
+    const [cat, dog] = dictionary.match([['猫', 'ねこ'], ['犬', 'いぬ']]);
+    const ask = (o) => makeQuestion({ theme: 'life', attack: false, used: [], random: Math.random, dictionary, ...o });
+    for (let i = 0; i < 40; i++) {
+      assert.equal(ask({ level: 8, deck: [cat, dog], seen: new Set(['猫']) }).own.word, '犬');
+      assert.notEqual(WORDS[ask({ level: 2, seen: new Set(['猫']) }).word].word, '猫');
+    }
+  });
   it('needs a deck to choose that level, and plays through with one', () => {
     const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
     const state = hanko.start({ players: ['a', 'b'], settings, decks: { a: DECK, b: DECK.slice(0, 5) }, ...tools() });
@@ -88,7 +101,7 @@ describe('hanko with your own deck', () => {
     for (let i = 0; i < 3000 && !state.over; i++) {
       JSON.stringify(hanko.view(state, 'b'));
       if (state.phase === 'pick') hanko.act(state, state.turn, { pick: [...state.own.keys()].find((c) => !state.own[c]) }, tools());
-      else if (state.phase === 'ask' && state.question.ask !== 'type' && Math.random() < 0.6) { if (state.question.by === 'a') own++; hanko.act(state, state.question.by, { answer: state.question.right, n: state.question.n }, tools()); } else hanko.timeUp(state, tools());
+      else if (state.phase === 'ask' && state.question.by === 'a' && state.question.ask !== 'type') { own++; hanko.act(state, state.question.by, { answer: state.question.right, n: state.question.n }, tools()); } else hanko.timeUp(state, tools());
     }
     assert.ok(state.over && own > 0);
   });

@@ -65,7 +65,7 @@ function toPick(state, id, now) {
 }
 
 function ask(state, { cell, by, kind, from }, { now, random, dictionary }) {
-  const { own, ...question } = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, deck: state.decks[by], random, dictionary });
+  const { own, ...question } = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, seen: new Set(state.used.map((id) => wordOf(state, id).word)), deck: state.decks[by], random, dictionary });
   if (own) state.deckWords[own.id] = own;
   state.used = [...state.used.filter((id) => id !== question.word), question.word];
   state.asked += 1;

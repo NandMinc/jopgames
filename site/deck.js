@@ -38,7 +38,17 @@ export function wordsFromText(text) {
     return at < 0 ? null : [tidy(cells[at]), cells.slice(at + 1).map(kana).find(Boolean) ?? ''];
   }));
 }
-const unique = (words) => [...new Map(words.filter(Boolean).map((w) => [w.join(), w])).values()];
+/** Each word once, however many decks it's in. A card without a reading adds nothing if another card has one. */
+export function unique(words) {
+  const all = [...new Map(words.filter(Boolean).map((w) => [w.join(), w])).values()];
+  const read = new Set(all.filter(([, reading]) => reading).map(([word]) => word));
+  return all.filter(([word, reading]) => reading || !read.has(word));
+}
+/** Anki's search for these decks, or for every deck if none are named. */
+export function searchFor(names, studied) {
+  const decks = names.map((name) => `deck:"${name.replace(/["\\*_]/g, '\\$&')}"`);
+  return `${decks.length ? `(${decks.join(' OR ')})` : 'deck:*'}${studied ? ' -is:new' : ''}`;
+}
 
 export function savedDeck() {
   try {
@@ -74,9 +84,8 @@ async function connect() {
   return (await anki('deckNames')).sort((a, b) => a.localeCompare(b));
 }
 
-async function readDeck(name, studied, progress) {
-  const query = `${name === '*' ? 'deck:*' : `deck:"${name.replace(/["\\*_]/g, '\\$&')}"`}${studied ? ' -is:new' : ''}`;
-  const notes = await anki('findNotes', { query });
+async function readDecks(names, studied, progress) {
+  const notes = await anki('findNotes', { query: searchFor(names, studied) });
   const words = [];
   for (let i = 0; i < notes.length; i += 250) {
     progress(i, notes.length);
@@ -106,10 +115,10 @@ function setup(changed) {
   const dialog = el('dialog', { className: 'setup', ariaLabel: 'Your Anki deck', onclose: () => dialog.remove() }, problem, body, el('div', { className: 'row' }, button('Close', () => dialog.close())));
   const working = (text) => { problem.textContent = ''; fill(body, el('h2', { textContent: text }), el('p', { className: 'quiet', role: 'status', textContent: ' ' })); return body.lastChild; };
 
-  function save(name, words) {
+  function save(name, words, decks = null) {
     if (!dialog.open) return;
     if (!words.length) { start(); problem.textContent = 'There were no Japanese words to use there.'; return; }
-    try { localStorage.setItem(KEY, JSON.stringify({ name, at: Date.now(), words })); } catch { start(); problem.textContent = 'This browser wouldn’t save it. Private windows and full storage can cause that.'; return; }
+    try { localStorage.setItem(KEY, JSON.stringify({ name, decks, at: Date.now(), words })); } catch { start(); problem.textContent = 'This browser wouldn’t save it. Private windows and full storage can cause that.'; return; }
     changed();
     problem.textContent = '';
     fill(body, el('h2', { textContent: 'You’re set' }), el('p', { textContent: `${count(words.length)} from ${name}, kept in this browser.` }),
@@ -135,15 +144,31 @@ function setup(changed) {
     working('Connecting to Anki…').textContent = 'Look for a question from your browser, then one from Anki. Anki’s may be behind this window.';
     try {
       const names = await connect();
-      const select = el('select', { id: 'deck-name' }, el('option', { value: '*', textContent: 'All my decks' }), names.map((name) => el('option', { value: name, textContent: name })));
+      // Tick what was used last time. An empty list means all of them
+      const before = savedDeck()?.decks;
+      const boxes = names.map((name) => el('input', { type: 'checkbox', value: name, checked: Boolean(before && (!before.length || before.includes(name))), onchange: () => tally() }));
+      const all = el('input', { type: 'checkbox', onchange: () => { for (const box of boxes) box.checked = all.checked; tally(); } });
+      const pick = (box, label, className = '') => el('label', { className }, box, el('span', { textContent: label }));
+      const use = button('', read, 'primary');
+      function tally() {
+        const ticked = boxes.filter((box) => box.checked).length;
+        all.checked = ticked === boxes.length;
+        all.indeterminate = ticked > 0 && ticked < boxes.length;
+        use.disabled = !ticked;
+        use.textContent = ticked > 1 ? `Use these ${ticked} decks` : 'Use this deck';
+      }
       const studied = el('input', { id: 'deck-studied', type: 'checkbox', checked: true });
-      fill(body, el('h2', { textContent: 'Which deck?' }), select, el('div', { className: 'setting' }, el('label', { htmlFor: 'deck-studied', textContent: 'Only words I’ve started studying' }), studied),
-        el('div', { className: 'row' }, button('Use this deck', async () => {
-          const [name, label, only] = [select.value, select.selectedOptions[0].textContent, studied.checked];
-          const status = working('Reading your deck…');
-          try { save(label, await readDeck(name, only, (at, all) => { status.textContent = `${at.toLocaleString('en')} of ${all.toLocaleString('en')} notes`; })); } catch (e) { failed(e); }
-        }, 'primary')));
-      select.focus();
+      fill(body, el('h2', { textContent: 'Which decks?' }), el('div', { className: 'decks', role: 'group', ariaLabel: 'Decks' }, pick(all, 'All my decks', 'all'), names.map((name, i) => pick(boxes[i], name))),
+        el('p', { className: 'quiet', textContent: 'A word in more than one deck counts once. A deck includes the decks inside it.' }), el('div', { className: 'setting' }, el('label', { htmlFor: 'deck-studied', textContent: 'Only words I’ve started studying' }), studied),
+        el('div', { className: 'row' }, use));
+      tally();
+      all.focus();
+      async function read() {
+        const ticked = all.checked ? [] : boxes.filter((box) => box.checked).map((box) => box.value);
+        const label = !ticked.length ? 'all my decks' : ticked.length > 2 ? `${ticked.length} decks` : ticked.join(' and ');
+        const status = working('Reading your cards…');
+        try { save(label, await readDecks(ticked, studied.checked, (at, total) => { status.textContent = `${at.toLocaleString('en')} of ${total.toLocaleString('en')} notes`; }), ticked); } catch (e) { failed(e); }
+      }
     } catch (e) { failed(e); }
   }
   function failed(error) {
