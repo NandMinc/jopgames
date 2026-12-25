@@ -1,13 +1,16 @@
-// How good someone's Japanese is. Shared by every game with `levels: true`, which shows the choice in its lobby.
-// Only say how hard the words are here: what a game does with a level is up to the game. A player's level is its place in this list, from 1.
+// The preset decks, one of which everyone plays with. Shared by every game with `levels: true`. A player's level is its place in this list, from 1.
+// Only say how hard the words are here: what a game does with a level is up to the game. Someone's own Anki cards are mixed into their preset.
 export const LEVELS = [
-  { name: 'Beginner', about: 'JLPT N5' },
-  { name: 'Intermediate', about: 'JLPT N4 to N3' },
-  { name: 'Advanced', about: 'JLPT N2 to N1' },
-  { name: 'Expert', about: 'Beyond N1' },
-  { name: 'My Anki deck', about: 'Words from your own deck' },
+  { name: 'Gaijin', about: 'Words from anime, in romaji. No Japanese needed' },
+  { name: 'Beginner', about: 'JLPT N5 to N4' },
+  { name: 'Intermediate', about: 'JLPT N3 to N2' },
+  { name: 'Hard', about: 'JLPT N1' },
+  { name: 'Kanji Man', about: 'N1 and obscure kanji' },
+  { name: 'Only my cards', about: 'Your Anki cards and nothing else' },
 ];
-export const DECK_LEVEL = 5;
-export const LEAST_DECK = 20; // words it takes to play from your own deck
+export const DECK_LEVEL = 6;
+export const LEAST_DECK = 20; // cards it takes to play with only those
 export const DEFAULT_LEVEL = 2;
+/** Gaijin can't read kana, so games show them romaji. */
+export const needsRomaji = (level) => level === 1;
 export const isLevel = (level) => Number.isInteger(level) && level >= 1 && level <= LEVELS.length;

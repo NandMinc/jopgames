@@ -1,6 +1,5 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
-import { deckBar, savedDeck, wordsToSend } from './deck.js';
-import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
+import { deckBar, deckLabel, savedDeck, savedLevel, wordsToSend } from './deck.js';
 import { api, button, el, fill, picture } from './ui.js';
 
 const main = document.querySelector('#main');
@@ -10,7 +9,7 @@ let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
 let changedMe = () => {}; // the lobby you're in hears about a new name, avatar or deck
 
-// Your avatar, name and Anki deck, at the top of every page
+// Your avatar, name and deck, at the top of every page
 const name = el('input', { id: 'name', ariaLabel: 'Your name', placeholder: 'Your name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', spellcheck: false,
   onkeydown: (e) => { if (e.key === 'Enter') name.blur(); },
   onchange: () => { name.value = name.value.trim() || (localStorage.name ?? ''); localStorage.name = name.value; changedMe(); } });
@@ -50,28 +49,6 @@ function named(error) {
   error.textContent = 'Type your name at the top first, so your friends know who you are.';
   name.focus();
   return false;
-}
-const canUseDeck = () => (savedDeck()?.words.length ?? 0) >= LEAST_DECK;
-function savedLevel() {
-  const level = Number(localStorage.japanese);
-  return isLevel(level) && (level !== DECK_LEVEL || canUseDeck()) ? level : DEFAULT_LEVEL;
-}
-/** Your Japanese level. style.css draws each option's data-about in the menu, or `about` shows it where a browser can't. Call refresh() when the deck changes. */
-function levelBox(changed = () => {}) {
-  const select = el('select', { id: 'level', ariaLabel: 'Your level', onchange: () => { localStorage.japanese = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
-  const about = el('small', { className: 'about' });
-  const refresh = () => {
-    fill(select, LEVELS.map(({ name, about: means }, i) => {
-      const locked = i + 1 === DECK_LEVEL && !canUseDeck();
-      const option = el('option', { value: i + 1, textContent: name, disabled: locked });
-      option.dataset.about = locked ? `Add ${LEAST_DECK} words from Anki first` : means;
-      return option;
-    }));
-    select.value = savedLevel();
-    about.textContent = LEVELS[savedLevel() - 1].about;
-  };
-  refresh();
-  return { box: el('div', { className: 'level' }, select, about), refresh };
 }
 const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
 const problem = () => el('p', { className: 'problem', role: 'alert' });
@@ -149,7 +126,6 @@ async function room(code) {
     sentLevel = level;
     if (mine.level !== level) post('level', { level }).catch((e) => { error.textContent = e.message; });
   };
-  const level = levelBox(() => { if (was) sendLevel(was); });
   const sendAvatar = (now) => {
     const mine = now.players.find((p) => p.id === now.you);
     if (!mine || sentAvatar === avatar) return;
@@ -158,7 +134,6 @@ async function room(code) {
   };
   let sentAvatar;
   changedMe = () => {
-    level.refresh();
     if (!was?.you) return;
     sendDeck(was);
     sendLevel(was);
@@ -246,11 +221,9 @@ async function room(code) {
     copy.ariaLabel = copy.title = 'Copy the invite link';
     copy.append(picture('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>'));
     const invite = el('section', { className: 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
-    const choosing = (p) => game.levels && p.id === now.you && !now.playing;
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       face(p.avatar),
-      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && !choosing(p) && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
-      choosing(p) && level.box,
+      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 

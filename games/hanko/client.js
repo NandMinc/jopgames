@@ -5,7 +5,7 @@ import { play, soundButton } from '/sound.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
 
-const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Anki deck'] };
+const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Own card'] };
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
 

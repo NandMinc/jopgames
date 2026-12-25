@@ -23,8 +23,6 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   ask you first, or from a text export or pasted list (phones have no AnkiConnect). It's kept in the browser's localStorage: a cookie holds only 4 KB.
   A lobby gets at most 2,000 words and readings, matched to JMdict ids and forgotten with the lobby. Games show JMdict's meanings, never card
   text, so nobody's notes reach others and nobody can put their own text on a friend's screen. The server still saves nothing.
-- 2026-12-25: Japanese levels are one shared list (`site/levels.js`) that only says how hard the words are, by JLPT level. Each game decides what to do with
-  them. You choose yours in the lobby of a game that uses them (`levels: true`), and the browser remembers it. It was on the menu for a day: wrong place (Matt).
 - 2026-12-24: Hanko has no steals (Matt's call). Instead, missing a word earns you "Go again" (nobody starts with it), and whoever won starts the
   next round, since the head start stamp goes to someone else. Before, the same player got the stamp and the first turn.
   Bots of equal skill, first round won by turn order, with steals and now: two players 55/45 and 57/43, three 37/36/27 and 36/39/25, four
@@ -46,8 +44,15 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   time instead: nothing harder to ask). If that's right, the owner gets one word at their own level. Then the square locks for whoever won, also after a miss.
   Bots that build and block lines, right 70% of the time and 55% on a challenge, first round won by turn order, before and now: two players 30/70 and
   59/41, three 26/42/32 and 39/32/29, four 19/34/24/23 and 28/25/23/23. About one challenge in six now takes the stamp; before, seven in ten did.
+- 2026-12-25: Preset decks replace the level and stand in for Anki, so anyone can play (Matt): Gaijin, Beginner (N5 to N4), Intermediate (N3 to N2), Hard (N1),
+  Kanji Man (N1 and obscure). You choose at the top of every page, not in the lobby, and Anki cards are mixed into the preset: up to half the words, each
+  once in Hanko. "Only my cards" shows up with 20 cards or more, for people whose deck is all they want. In the code a preset is still a `level`.
+  - Gaijin is for people who don't study Japanese: words known from anime, shown in romaji, always with answers to choose from, even in challenges.
+  - Why JLPT and not word frequency: people know roughly where they are on it, and frequency says how common a word is, not how hard. There's no official
+    list, so words the usual one has in odd places, or lacks, were placed by hand. Its translations were often poor and many are rewritten.
 
 ## Credits
+JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.

@@ -1,13 +1,13 @@
 // アート・イミテーツ・ライフ (Art Imitates Life; oekaki in the code): one player draws a word and the others say it in Japanese.
 //
-// The word comes from another player's level or Anki deck, never the drawer's. So the drawer meets a new word, and someone
+// The word comes from another player's deck, never the drawer's. So the drawer meets a new word, and someone
 // is sure to know it. Each round everyone draws once, and everyone's words are used once.
 //
 // state.phase goes pick → draw → shown → pick … until everyone has drawn in every round.
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, toHiragana } from '../../site/kana.js';
 import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
-import { LEVELS, WORDS, deckWord, mark, shuffle } from '../hanko/questions.js';
+import { LEVELS, WORDS, deckWord, mark, mix, shuffle } from '../hanko/questions.js';
 
 const PICK_MS = 25_000;
 const SHOWN_MS = 12_000;
@@ -21,14 +21,11 @@ const guessers = (state) => present(state).filter((id) => id !== state.drawer);
 const lettersOf = (word) => [...word.kana.replace(/[\s・]/g, '')];
 
 function pool(level, deck, { random, dictionary }) {
-  let words = WORDS.filter((w) => LEVELS[level].words?.includes(w.level));
-  if (LEVELS[level].deck) {
-    const rows = dictionary.byIds(shuffle(deck, random).slice(0, POOL * 2));
-    // Nobody can draw しかし. Things, actions and feelings only, if the deck has enough of them
-    const good = rows.filter((w) => w.noun || /^to /.test(w.meaning) || /い$/.test(w.word));
-    words = (good.length >= LEAST_DECK ? good : rows).map(deckWord);
-  }
-  return shuffle(words, random).map(({ word, kana, english, note }) => ({ word, kana, english, note: note ?? null })).filter((w) => w.english && isKana(w.kana)).slice(0, POOL);
+  const rows = dictionary.byIds(shuffle(deck, random).slice(0, POOL * 2));
+  // Nobody can draw しかし. Things, actions and feelings only, unless that leaves too few to play with
+  const good = rows.filter((w) => w.noun || /^to /.test(w.meaning) || /い$/.test(w.word));
+  const own = (LEVELS[level].deck && good.length < LEAST_DECK ? rows : good).map(deckWord);
+  return mix(WORDS.filter((w) => LEVELS[level].words?.includes(w.level)), own, POOL, random).map(({ word, kana, english, note }) => ({ word, kana, english, note: note ?? null })).filter((w) => w.english && isKana(w.kana));
 }
 
 /** Words to choose from: new this game, and not in the drawer's own deck, as long as there are some. */
@@ -126,7 +123,7 @@ export default {
   name: 'アート・イミテーツ・ライフ',
   about: 'Draw a word from a friend’s deck while everyone races to say it in Japanese.',
   rules: [
-    'Take turns drawing. The word is always from another player’s level or Anki deck, so you may learn one, and someone is sure to know it.',
+    'Take turns drawing. The word is always from another player’s deck, with any Anki cards they added, so you may learn one, and someone is sure to know it.',
     'The drawer picks one of three words. No writing: no kana, kanji, letters or numbers.',
     'Everyone else types what it is in Japanese, in kana, romaji or kanji. Guess as often as you like.',
     'The first to get it scores 3, the second 2, and anyone after that 1. The drawer scores 2 once someone gets it, and 1 for each player after.',

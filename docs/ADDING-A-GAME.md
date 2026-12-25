@@ -7,11 +7,11 @@
 ## game.js: the default export
 | Part | What |
 | --- | --- |
-| `levels` | `true` if players should choose a Japanese level in the lobby (`site/levels.js`) |
+| `levels` | `true` if the game uses players' preset decks (`site/levels.js`), so the lobby shows them |
 | `id`, `name`, `about`, `rules` | For the menu. `rules` is a list of sentences |
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
-| `start({ players, settings, levels, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `levels` has each one's Japanese level (`site/levels.js`). `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words |
+| `start({ players, settings, levels, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `levels` has each one's preset deck, as its place in `site/levels.js`; `needsRomaji(level)` is true for someone who can't read kana. `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words, and `mix()` in `games/hanko/questions.js` puts them together with a preset |
 | `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it. Return nothing, and everyone gets a new `view`. Return something, and everyone gets only that, through `piece()`: for changes many times a second, like pen strokes. It must hold no secrets, and must not change the deadline or end the game |
 | `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
 | `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
