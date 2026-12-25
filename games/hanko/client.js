@@ -148,7 +148,7 @@ export function mount(root, { act }) {
     const done = view.phase === 'shown';
     const at = coord(q.cell);
     const owner = view.own[q.cell];
-    const title = q.kind === 'attack' ? (done ? `${does(q.by, 'attacked', 'attacked')} ${at}` : `${does(q.by, 'attack', 'attacks')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
+    const title = q.kind === 'defend' ? `${does(q.by, 'defend', 'defends')} ${at} from ${q.from === you ? 'you' : now.names[q.from]}` : q.kind === 'attack' ? (done || !owner ? `${does(q.by, 'challenged', 'challenged')} ${at}` : `${does(q.by, 'challenge', 'challenges')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
     const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}` });
     const s = q.solution;
     const { prompt } = q;
@@ -157,12 +157,13 @@ export function mount(root, { act }) {
 
     if (!done) {
       const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
-        : `${prompt.english ? `It means “${prompt.english}”. ` : ''}${mine ? 'Type' : 'They have to type'} how it’s read${q.latin ? ', in romaji' : ''}.`;
+        : `${prompt.english ? `It means “${prompt.english}”. ` : ''}${mine ? 'Type' : 'They have to type'} how it’s read${q.latin ? ', in romaji' : ''}${q.rush ? ', and quickly' : ''}.`;
       fill(panel, tag, big, el('p', { className: 'hk-sub', textContent: task }), q.ask === 'type' ? typing(q, mine) : options(q, mine, false));
       return;
     }
-    const outcome = q.ok ? (q.again ? 'Right! And another turn.' : q.kind === 'attack' ? 'Taken! It’s locked for this round.' : 'Right! Stamp it.')
-      : `${q.late ? 'Out of time.' : 'Not quite.'} ${q.kind === 'attack' ? 'The stamp stays.' : 'The square stays empty.'}${q.earned ? ` ${does(q.by, 'earn', 'earns')} “Go again”.` : ''}`;
+    const locked = 'It’s locked for this round.';
+    const outcome = q.ok ? (q.defender ? `Right! Now ${q.defender === you ? 'you' : now.names[q.defender]} can defend it.` : q.kind === 'defend' ? `Defended! ${locked}` : q.kind === 'attack' ? `Taken! ${locked}` : q.again ? 'Right! And another turn.' : 'Right! Stamp it.')
+      : `${q.late ? 'Out of time.' : 'Not quite.'} ${q.kind === 'defend' ? `${does(q.from, 'take', 'takes')} it${q.again ? ', with another turn' : ''}. ${locked}` : q.kind === 'attack' ? `The stamp stays. ${locked}` : 'The square stays empty.'}${q.earned ? ` ${does(q.by, 'earn', 'earns')} “Go again”.` : ''}`;
     fill(panel, tag, el('p', { className: `hk-outcome ${q.ok ? 'right' : 'wrong'}`, role: 'status', textContent: outcome }), big,
       el('p', { className: 'hk-sub' }, el('b', { textContent: s.romaji }), ' means ', el('b', { textContent: s.english }),
         s.also && el('small', {}, 'Also read ', ja(s.also.kana), ` (${s.also.romaji})`), s.note && el('small', { textContent: s.note })),
@@ -206,6 +207,7 @@ export function mount(root, { act }) {
     void panel.offsetWidth;
     panel.classList.add('in');
     if (view.phase === 'shown') play(q.ok ? 'right' : 'wrong');
+    else if (q.kind === 'defend' && q.by === you) play('turn'); // it isn't their turn, so they may be looking away
   }
 
   // Under the board, between rounds and at the end
@@ -240,10 +242,10 @@ export function mount(root, { act }) {
     let more = '';
     if (phase === 'pick') {
       text = mine ? 'Your turn: pick a square' : `${name(view.turn)} is picking a square`;
-      more = view.armed ? (mine ? 'Get this one right and you go again.' : 'They’re using “Go again”.') : mine ? 'Take an empty one, or attack a rival’s stamp.' : `${view.goal} in a row wins.`;
+      more = view.armed ? (mine ? 'Get this one right and you go again.' : 'They’re using “Go again”.') : mine ? 'Take an empty one, or challenge a rival’s stamp.' : `${view.goal} in a row wins.`;
       if (mine && column !== null) more = `${'ABCDEF'[column]}… now a number, 1 to ${view.size}.`;
     }
-    if (q) { text = q.by === you ? (phase === 'ask' ? 'Your answer?' : 'Here’s the answer') : phase === 'ask' ? `${name(q.by)} is answering` : `${name(q.by)} answered`; more = phase === 'shown' ? 'Carrying on in a moment.' : ''; }
+    if (q) { text = q.by === you ? (phase === 'ask' ? (q.kind === 'defend' ? 'Defend your stamp!' : 'Your answer?') : 'Here’s the answer') : phase === 'ask' ? `${name(q.by)} is answering` : `${name(q.by)} answered`; more = phase === 'shown' ? 'Carrying on in a moment.' : ''; }
     if (phase === 'round') {
       text = `${does(view.won.by, 'win', 'wins')} the round${view.won.line ? '' : ' on stamps'}!`;
       const heads = view.seats.filter((id) => view.head[id] && !view.gone.includes(id));

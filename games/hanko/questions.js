@@ -5,6 +5,9 @@ import { ALSO, LIST } from './words.js';
 /** What each level in site/levels.js gets: `words` are levels in words.js, `deck` is the player's own. Everyone types except those who `choose`. */
 export const LEVELS = Object.fromEntries([{ words: [1, 2], choose: true }, { words: [3] }, { words: [4] }, { words: [5] }, { deck: true }].map((level, i) => [i + 1, level]));
 
+/** What a challenge asks: the next level's words. Above Expert, and for someone's own deck, there's no harder list, so they get less time (null). */
+export const harder = (level) => (LEVELS[level + 1]?.words && LEVELS[level].words ? LEVELS[level + 1].words : null);
+
 const KANA = /[ぁ-んァ-ヶー]+/;
 
 /** Kanji with kana around it, and what kind of word it is. */
@@ -61,14 +64,14 @@ function deckQuestion({ deck, used, seen, random, dictionary }) {
   return choices.find((w) => w.word !== w.kana) ?? choices[0]; // typing a word already in kana is no test
 }
 
-/** `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
+/** An attack is always typed, and harder. `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
 export function makeQuestion({ theme, level, attack, used, seen = new Set(), random, dictionary, deck = [] }) {
   const { words, choose, deck: own } = LEVELS[level];
   if (own) {
     const word = deckQuestion({ deck, used, seen, random, dictionary });
     return { word: word.id, own: word, ask: 'type', options: [], right: null };
   }
-  const word = pickWord(theme, words, used, random, seen);
+  const word = pickWord(theme, (attack && harder(level)) || words, used, random, seen);
   if (!choose || attack) return { word: word.id, ask: 'type', options: [], right: null };
   const ask = word.level === 2 && random() < 0.4 ? 'word' : 'mean';
   const options = shuffle([word, ...wrongMeanings(word, random)].map((w) => ({ ...(ask === 'mean' ? { text: w.english } : { text: w.word, kana: w.kana }), right: w === word })), random);
