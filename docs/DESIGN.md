@@ -30,7 +30,10 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   Bots of equal skill, first round won by turn order, with steals and now: two players 55/45 and 57/43, three 37/36/27 and 36/39/25, four
   27/28/25/20 and 25/35/24/16. A round takes about a quarter longer. Rejected: "Go again" for everyone but the starter, and a stamp for the
   last of four (the last then won half of all rounds). Test first and later rounds apart: mixed together, they hid that.
-- 2026-12-25: Shiritori's table is its logo: the chain is a caterpillar, and the head says the next kana. Each word plays a note one step higher.
+- 2026-12-25: The tiles were cartoons (a caterpillar, animals, crayons), which read as childish (Matt). Now they're flat shapes with real type in the same
+  colors, and each table follows its tile. Shiritori is overlapping links: the last one is the kana to start with, and each word plays a note one step higher.
+  Avatars and Hanko's characters stay as they were.
+- 2026-12-25: The drawing game is called アート・イミテーツ・ライフ, "art imitates life" (Matt). Its folder and links still say `oekaki`.
 - 2026-12-25: Crossword is for doing together: no winner, no timer, no wrong-answer penalty. Each player's level or deck supplies an equal share of the
   words, and anyone can answer any of them. Every other word, if one fits, is clued by its kanji (readings of 3 or 4 kana); the rest by meaning. A hint
   shows the other half. Small kana are written big, as in Japanese crosswords, so きょう can cross よる.
@@ -42,4 +45,5 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
+The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.

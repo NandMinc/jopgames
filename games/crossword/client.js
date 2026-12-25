@@ -83,7 +83,7 @@ export function mount(root, { act }) {
     const others = Object.entries(view.looking).filter(([id]) => id !== now.you);
     fill(board, view.shown.map((letter, cell) => {
       const clues = view.clues.filter((c) => c.cells.includes(cell));
-      if (!clues.length) return null;
+      if (!clues.length) return el('div');
       const i = mine && now.playing ? mine.cells.indexOf(cell) : -1;
       const ghost = !letter && i >= 0 ? typed[i] : null;
       const near = others.filter(([, clue]) => view.clues[clue].cells.includes(cell));
