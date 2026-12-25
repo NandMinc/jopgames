@@ -1,6 +1,6 @@
 import { deckBar, deckButton, savedDeck, wordsToSend } from './deck.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
-import { api, button, el, fill } from './ui.js';
+import { api, button, el, fill, picture } from './ui.js';
 
 const main = document.querySelector('#main');
 const where = document.querySelector('#where');
@@ -179,14 +179,18 @@ async function room(code) {
     const hosting = now.you === now.host;
     const link = `${location.origin}/${code}`;
 
-    const copy = button('Copy invite link', async () => {
-      try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy invite link'; }, 1500); } catch {
+    const said = el('small', { role: 'status' });
+    const copy = button('', async () => {
+      try { await navigator.clipboard.writeText(link); said.textContent = 'Link copied'; setTimeout(() => { said.textContent = ''; }, 2000); } catch {
         const box = el('input', { id: 'link', readOnly: true, value: link, ariaLabel: 'Invite link' }); // no clipboard here, so show it to copy by hand
         copy.replaceWith(box);
         box.select();
       }
-    });
-    const invite = el('div', { className: 'invite' }, copy, el('small', {}, 'or tell them the code ', el('b', { textContent: code })));
+    }, 'link');
+    copy.id = 'copy';
+    copy.ariaLabel = copy.title = 'Copy the invite link';
+    copy.append(picture('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>'));
+    const invite = el('section', { className: 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       el('span', { className: 'face', ariaHidden: 'true', textContent: [...p.name][0].toUpperCase() }),
       el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
@@ -200,7 +204,7 @@ async function room(code) {
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
-      fill(lobby, el('details', {}, el('summary', { textContent: 'Players and invite link' }), el('section', { className: 'card' }, players, invite, el('div', { className: 'row' }, leave))));
+      fill(lobby, el('details', {}, el('summary', { textContent: 'Players and invite link' }), invite, el('section', { className: 'card' }, players, el('div', { className: 'row' }, leave))));
     } else {
       const enough = now.players.filter((p) => p.online).length >= game.players[0];
       const start = button(now.view ? 'Play again' : 'Start game', () => act('start'), 'primary big');
@@ -212,11 +216,11 @@ async function room(code) {
       fill(lobby,
         now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), howTo(game))),
         el('div', { className: 'columns' },
-          el('div', {},
-            card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players, !full && invite,
-              hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed }))),
+          el('div', {}, invite,
+            card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players),
             card('You', '', game.levels && level.box, decks)),
-          card('Settings', hosting ? '' : `${now.names[now.host]} chooses`, settings(game, now, hosting), now.view && howTo(game))),
+          card('Settings', hosting ? '' : `${now.names[now.host]} chooses`, settings(game, now, hosting),
+            hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed })), now.view && howTo(game))),
         !now.view && actions);
     }
     if (focused) document.getElementById(focused)?.focus();
