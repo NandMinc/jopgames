@@ -66,7 +66,9 @@ const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
 const tools = (now = 0, random = dice()) => ({ now, random, dictionary });
 function begin(ids = ['a', 'b', 'c', 'd'], extra = {}) {
   const state = game.start({ players: ids, settings: { ...settings, ...extra }, ...tools() });
-  for (const id of ids) game.act(state, id, { ready: true }, tools());
+  // A plain start: nobody's stamps, everyone's "Go again", and a to go
+  state.own.fill(null);
+  for (const id of ids) state.again[id] = true;
   state.turn = 'a';
   return state;
 }
@@ -87,15 +89,18 @@ function turn(state, id, pick, right = true) {
 describe('hanko battle', () => {
   it('knows its lines', () => assert.deepEqual([lines(5, 4).length, lines(6, 4).length, lines(5, 3).length], [28, 54, 48]));
 
-  it('starts when everyone is ready, or when time runs out', () => {
-    const state = game.start({ players: ['a', 'b'], settings, ...tools() });
-    game.act(state, 'a', { level: 7, ready: true }, tools());
-    assert.deepEqual([state.phase, state.levels.a], ['setup', 7]);
-    assert.throws(() => game.act(state, 'a', { level: 9 }, tools()), /level/);
-    assert.throws(() => game.act(state, 'a', { pick: 0 }, tools()), /turn/);
-    game.timeUp(state, tools());
-    assert.deepEqual([state.phase, state.round, state.own.length], ['pick', 1, 25]);
-    assert.throws(() => game.act(state, 'a', { level: 1 }, tools()), /between rounds/);
+  it('starts at once, at each player’s level', () => {
+    const state = game.start({ players: ['a', 'b', 'c'], settings, levels: { a: 7, b: 8, c: 99 }, ...tools() });
+    assert.deepEqual([state.phase, state.round, state.own.length, state.levels], ['pick', 1, 25, { a: 7, b: 3, c: 3 }]); // b has no deck
+  });
+
+  it('starts with no stamps and no “Go again”, which only a miss earns', () => {
+    const state = game.start({ players: ['a', 'b', 'c', 'd'], settings, ...tools() });
+    assert.deepEqual([state.own.some(Boolean), Object.values(state.again)], [false, [false, false, false, false]]);
+    const id = state.turn;
+    assert.throws(() => game.act(state, id, { arm: true }, tools()), /Missing a word/);
+    turn(state, id, 0, false);
+    assert.equal(state.again[id], true);
   });
 
   it('goes round all four, and four in a row wins', () => {
@@ -108,18 +113,10 @@ describe('hanko battle', () => {
     assert.deepEqual([state.over, state.winner, state.won.line, state.deadline], [true, 'a', [0, 1, 2, 3], null]);
   });
 
-  it('gives the rival with the fewest stamps a steal at their own level', () => {
+  it('a miss leaves the square empty and passes the turn on', () => {
     const state = begin();
-    state.levels.c = 1;
-    state.own[24] = 'b';
-    game.act(state, 'a', { pick: 0 }, tools());
-    reply(state, false);
-    assert.equal(game.view(state, 'b').question.steal, 'c');
-    carryOn(state);
-    assert.deepEqual([state.question.by, state.question.kind, WORDS[state.question.word].level], ['c', 'steal', 1]);
-    reply(state, true);
-    carryOn(state);
-    assert.deepEqual([state.own[0], state.turn], ['c', 'b']); // b's turn is still theirs
+    turn(state, 'a', 0, false);
+    assert.deepEqual([state.own[0], state.phase, state.turn], [null, 'pick', 'b']);
   });
 
   it('attacks by typing, and locks what was taken', () => {
@@ -142,18 +139,19 @@ describe('hanko battle', () => {
     assert.deepEqual([state.own[7], state.phase, state.turn], ['b', 'pick', 'b']);
   });
 
-  it('“Go again” gives one more turn, once a round, and only for a right answer', () => {
+  it('“Go again” gives one more turn, is used up when it works, and a miss earns it', () => {
     const state = begin();
     game.act(state, 'a', { arm: true }, tools());
     turn(state, 'a', 0);
     assert.equal(state.turn, 'a');
-    assert.throws(() => game.act(state, 'a', { arm: true }, tools()), /used/);
+    assert.throws(() => game.act(state, 'a', { arm: true }, tools()), /don’t have/);
     turn(state, 'a', 1);
     game.act(state, 'b', { arm: true }, tools());
-    game.act(state, 'b', { pick: 2 }, tools());
-    reply(state, false); carryOn(state); // c steals
-    reply(state, true); carryOn(state);
-    assert.deepEqual([state.turn, state.again.b], ['c', false]);
+    turn(state, 'b', 2, false);
+    assert.deepEqual([state.turn, state.again.b], ['c', true]); // it didn't work, so it isn't used up
+    state.turn = 'a';
+    turn(state, 'a', 3, false);
+    assert.equal(state.again.a, true); // a miss earns it
   });
 
   it('only listens to whoever’s move it is, and only about this question', () => {
@@ -169,7 +167,7 @@ describe('hanko battle', () => {
     reply(state, false);
     game.act(state, 'a', { next: n }, tools());
     game.act(state, 'a', { next: n }, tools()); // a double click
-    assert.deepEqual([state.phase, state.question.n], ['ask', n + 1]);
+    assert.deepEqual([state.phase, state.question?.n], ['pick', undefined]);
   });
 
   it('never sends the answer before it’s given', () => {
@@ -192,8 +190,6 @@ describe('hanko battle', () => {
     game.timeUp(state, tools(11_000));
     assert.deepEqual([state.phase, state.question.ok, state.question.late], ['shown', false, true]);
     game.timeUp(state, tools(20_000));
-    assert.equal(state.question.kind, 'steal');
-    game.timeUp(state, tools()); game.timeUp(state, tools());
     assert.deepEqual([state.phase, state.turn], ['pick', 'b']);
     game.timeUp(state, tools());
     assert.equal(state.turn, 'c');
@@ -206,10 +202,10 @@ describe('hanko battle', () => {
     const state = begin(['a', 'b'], { rounds: 2 });
     const win = () => { state.turn = 'a'; state.phase = 'pick'; state.own.fill(null); state.locked.fill(false); [0, 1, 2].forEach((i) => { state.own[i] = 'a'; }); turn(state, 'a', 3); };
     win();
-    assert.deepEqual([state.phase, state.over, state.head, state.first], ['round', false, { a: 0, b: 1 }, 'b']);
+    assert.deepEqual([state.phase, state.over, state.head, state.first], ['round', false, { a: 0, b: 1 }, 'a']);
     game.act(state, 'a', { ready: true }, tools());
-    game.act(state, 'b', { level: 2, ready: true }, tools());
-    assert.deepEqual([state.round, state.turn, state.own.filter((x) => x === 'b').length], [2, 'b', 1]);
+    game.act(state, 'b', { ready: true }, tools());
+    assert.deepEqual([state.round, state.turn, state.own.filter((x) => x === 'b').length], [2, 'a', 1]);
     win();
     assert.deepEqual([state.over, state.winner, state.wins], [true, 'a', { a: 2, b: 0 }]);
   });
@@ -221,9 +217,8 @@ describe('hanko battle', () => {
     state.missed.a = [1]; state.missed.c = [1];
     game.act(state, 'a', { pick: 24 }, tools());
     reply(state, false); carryOn(state);
-    const thief = state.question.by;
-    reply(state, true); carryOn(state);
-    assert.deepEqual([state.over, state.winner, state.won.line], [true, thief, null]);
+    turn(state, 'b', 24);
+    assert.deepEqual([state.over, state.winner, state.won.line], [true, 'b', null]);
   });
 
   it('carries on when someone leaves, at any point', () => {
@@ -233,22 +228,22 @@ describe('hanko battle', () => {
     game.leave(state, 'a', tools());
     assert.deepEqual([state.phase, state.turn, state.own[5]], ['pick', 'b', null]);
     game.act(state, 'b', { pick: 0 }, tools());
-    reply(state, false); carryOn(state);
-    const { by } = state.question;
-    game.leave(state, 'b', tools()); // whose miss it was
-    assert.equal(state.question.by, by);
-    reply(state, true); carryOn(state);
-    assert.equal(state.turn, 'c');
+    reply(state, false);
+    game.leave(state, 'b', tools());
+    assert.deepEqual([state.phase, state.turn], ['pick', 'c']);
     game.leave(state, 'c', tools());
     assert.deepEqual([state.over, state.winner], [true, 'd']);
   });
 
   it('doesn’t wait for someone who left before getting ready', () => {
-    const state = game.start({ players: ['a', 'b', 'c'], settings, ...tools() });
+    const state = begin(['a', 'b', 'c'], { rounds: 2 });
+    state.own[0] = state.own[1] = state.own[2] = 'a';
+    turn(state, 'a', 3);
+    assert.equal(state.phase, 'round');
     game.act(state, 'a', { ready: true }, tools());
     game.act(state, 'b', { ready: true }, tools());
     game.leave(state, 'c', tools());
-    assert.equal(state.phase, 'pick');
+    assert.deepEqual([state.phase, state.round], ['pick', 2]);
   });
 
   it('finishes whole matches of any size, with no word twice until a theme runs out', () => {
@@ -269,7 +264,7 @@ describe('hanko battle', () => {
           if (seen.has(w.id)) assert.ok(WORDS.filter((x) => x.theme === w.theme && x.level === w.level).every((x) => seen.has(x.id)), w.word);
           seen.add(w.id);
         } else if (state.phase === 'ask' && random() < 0.7) reply(state, true);
-        else { game.timeUp(state, tools(0, random)); if (state.phase === 'ask') seen.add(state.question.word); }
+        else { game.timeUp(state, tools(0, random)); }
         if (seed % 10 === 0 && steps === 40) game.leave(state, ids[0], tools(0, random));
       }
       assert.ok(ids.includes(state.winner));

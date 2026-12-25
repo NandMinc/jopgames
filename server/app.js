@@ -15,7 +15,7 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const ACTIONS = ['deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
+const ACTIONS = ['level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
 
 export function createApp({ rooms, games }) {
   const menu = [...games.values()].map(({ id, name, about, rules, players, settings }) => ({ id, name, about, rules, players, settings }));

@@ -16,7 +16,7 @@ No npm packages and no build step: plain Node (24 on the server) and plain JS pa
 ## Map
 - `games/<id>/`: one folder per game. `game.js` holds the rules (server), `client.js` the page's half, `page/` its styles and fonts. `games/index.js` is the menu
 - `server/`: `rooms.js` (lobbies, hosts, timers), `app.js` (web, live updates), `dictionary.js`, `server.js` (start and stop)
-- `site/`: menu and lobby page, `ui.js` and `kana.js` shared with games, `deck.js` reads a player's Anki deck
+- `site/`: menu and lobby page, `ui.js` and `kana.js` shared with games, `levels.js` the Japanese levels, `deck.js` reads a player's Anki deck
 - `scripts/`, `tests/`, `tools/` (task claims), `docs/`
 
 **Adding a game: follow `docs/ADDING-A-GAME.md`.** The lobby shouldn't need changes for one.

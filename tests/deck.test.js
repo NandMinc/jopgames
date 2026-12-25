@@ -90,13 +90,10 @@ describe('hanko with your own deck', () => {
       assert.notEqual(WORDS[ask({ level: 2, seen: new Set(['猫']) }).word].word, '猫');
     }
   });
-  it('needs a deck to choose that level, and plays through with one', () => {
+  it('needs a deck for that level, and plays through with one', () => {
     const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
-    const state = hanko.start({ players: ['a', 'b'], settings, decks: { a: DECK, b: DECK.slice(0, 5) }, ...tools() });
-    assert.throws(() => hanko.act(state, 'b', { level: 8 }, tools()), /at least 20/);
-    hanko.act(state, 'a', { level: 8, ready: true }, tools());
-    hanko.act(state, 'b', { ready: true }, tools());
-    assert.deepEqual(hanko.view(state, 'b').decks, { a: DECK.length, b: 0 });
+    const state = hanko.start({ players: ['a', 'b'], settings, levels: { a: 8, b: 8 }, decks: { a: DECK, b: DECK.slice(0, 5) }, ...tools() });
+    assert.deepEqual(state.levels, { a: 8, b: 3 });
     let own = 0;
     for (let i = 0; i < 3000 && !state.over; i++) {
       JSON.stringify(hanko.view(state, 'b'));

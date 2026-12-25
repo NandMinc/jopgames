@@ -1,18 +1,11 @@
 // Questions: picks a word, makes wrong answers that give nothing away, and marks what someone types.
 import { isKana, normalize, romaji, toHiragana } from '../../site/kana.js';
+import { LEVELS as NAMES } from '../../site/levels.js';
 import { ALSO, LIST } from './words.js';
 
-/** What each player level means. `word` is the level of its words; `typed` means no choices. */
-export const LEVELS = {
-  1: { name: 'New', about: 'Everyday words, with romaji', word: 1 },
-  2: { name: 'Beginner', about: 'N5 words, with furigana', word: 2 },
-  3: { name: 'Intermediate', about: 'N4 to N3 words, no furigana', word: 3 },
-  4: { name: 'Hard', about: 'N3 to N1 words, no furigana', word: 4 },
-  5: { name: 'Boss', about: 'Hard words, and you type the reading', word: 4, typed: true },
-  6: { name: 'Oni', about: 'Obscure kanji', word: 5 },
-  7: { name: 'Yokai', about: 'Obscure kanji, and you type the reading', word: 5, typed: true },
-  8: { name: 'My deck', about: 'Words from your own Anki deck', word: 3, deck: true },
-};
+/** Each level in site/levels.js: `word` is the level of its words, `typed` means no choices, `deck` means the player's own. */
+export const LEVELS = Object.fromEntries([{ word: 1 }, { word: 2 }, { word: 3 }, { word: 4 }, { word: 4, typed: true }, { word: 5 }, { word: 5, typed: true }, { word: 3, deck: true }]
+  .map((level, i) => [i + 1, { ...NAMES[i], ...level }]));
 
 const KANA = /[ぁ-んァ-ヶー]+/;
 

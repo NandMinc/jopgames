@@ -1,18 +1,20 @@
 // Hanko battle: answer a word at your own level to stamp a square. Four in a row wins the round.
 //
-// state.phase goes setup → pick → ask → shown → pick … → round → pick … until someone has won enough rounds.
+// state.phase goes pick → ask → shown → pick … → round → pick … until someone has won enough rounds.
+//
+// What keeps it fair (docs/DESIGN.md has the numbers): missing a word earns you "Go again", and whoever won starts the next round
+// while someone behind gets a head start stamp.
 import { problem as refuse } from '../../server/rooms.js';
 import { romaji } from '../../site/kana.js';
+import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
 import { LEVELS, WORDS, alsoRead, makeQuestion, mark, shuffle } from './questions.js';
 import { LIST } from './words.js';
 
-const SETUP_MS = 90_000;
 const PICK_MS = 45_000;
 const RIGHT_MS = 4_000; // how long an answer stays up
 const WRONG_MS = 9_000; // longer, to learn the word
 const ROUND_MS = 60_000;
 const MOST_HEAD_START = 3;
-const LEAST_DECK = 20; // words you need to play with your own deck
 
 const LINES = new Map();
 /** Every way to get `goal` in a row on a board `size` wide. */
@@ -48,7 +50,7 @@ function startRound(state, { now, random }) {
   while (board.length < size * size) board.push(...shuffle(themes, random));
   Object.assign(state, {
     round: state.round + 1, themes: shuffle(board.slice(0, size * size), random), own: Array(size * size).fill(null), locked: Array(size * size).fill(false),
-    again: everyone(state, true), armed: false, missed: Object.fromEntries(seats.map((id) => [id, []])), ready: [], question: null, won: null,
+    again: everyone(state, false), armed: false, missed: Object.fromEntries(seats.map((id) => [id, []])), ready: [], question: null, won: null,
   });
   // Head start stamps, kept apart so nobody starts with two in a row
   const spots = shuffle([...state.own.keys()], random);
@@ -64,14 +66,14 @@ function toPick(state, id, now) {
   Object.assign(state, { phase: 'pick', turn: id, armed: false, question: null, deadline: state.settings.seconds ? now + PICK_MS : null });
 }
 
-function ask(state, { cell, by, kind, from }, { now, random, dictionary }) {
+function ask(state, { cell, by, kind }, { now, random, dictionary }) {
   const { own, ...question } = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, seen: new Set(state.used.map((id) => wordOf(state, id).word)), deck: state.decks[by], random, dictionary });
   if (own) state.deckWords[own.id] = own;
   state.used = [...state.used.filter((id) => id !== question.word), question.word];
   state.asked += 1;
   // Typing takes longer than choosing
   const ms = state.settings.seconds * 1000 * (question.ask === 'type' ? 2 : 1);
-  state.question = { ...question, n: state.asked, cell, by, kind, from, ms, ok: null, answer: null, late: false };
+  state.question = { ...question, n: state.asked, cell, by, kind, ms, ok: null, answer: null, late: false };
   state.phase = 'ask';
   state.deadline = ms ? now + ms : null;
 }
@@ -83,31 +85,29 @@ function result(state, ok, answer, now) {
   state.deadline = now + (ok ? RIGHT_MS : WRONG_MS);
   if (ok) {
     state.own[q.cell] = q.by;
-    if (q.kind === 'attack') state.locked[q.cell] = true;
+    if (state.armed) state.again[q.by] = false; // used up only when it works
     state.stats[q.by].right += 1;
-    if (q.kind !== 'claim') state.stats[q.by].taken += 1;
+    if (q.kind === 'attack') { state.locked[q.cell] = true; state.stats[q.by].taken += 1; }
   } else {
+    q.earned = !state.again[q.by];
+    state.again[q.by] = true;
     state.stats[q.by].wrong += 1;
     for (const list of [state.missed[q.by], state.study[q.by]]) if (!list.includes(q.word)) list.push(q.word);
   }
 }
 
-/** After an answer has been seen: end the round, offer the steal, or pass the turn on. */
+/** After an answer has been seen: end the round, or pass the turn on. */
 function carryOn(state, tools) {
-  const { ok, by, kind, cell, from } = state.question;
+  const { ok, by } = state.question;
   if (ok) {
     const line = lines(state.size, state.settings.goal).find((cells) => cells.every((i) => state.own[i] === by));
     if (line) return endRound(state, by, line, tools.now);
-  } else if (kind === 'claim') {
-    const rivals = after(state, by);
-    return ask(state, { cell, by: fewest(state, rivals), kind: 'steal', from: by }, tools);
   }
   if (state.own.every(Boolean)) {
     const best = present(state).reduce((a, b) => ((held(state, b) - held(state, a) || state.missed[a].length - state.missed[b].length) > 0 ? b : a));
     return endRound(state, best, null, tools.now);
   }
-  const again = state.armed && ok && kind !== 'steal' && !state.gone.includes(from);
-  toPick(state, again ? from : next(state, from), tools.now);
+  toPick(state, state.armed && ok ? by : next(state, by), tools.now);
 }
 
 function endRound(state, id, line, now) {
@@ -115,7 +115,8 @@ function endRound(state, id, line, now) {
   state.won = { by: id, line };
   state.turn = null;
   state.question = null;
-  state.first = next(state, id);
+  // Going first helps about as much as a head start stamp, so nobody should get both
+  state.first = state.settings.headstart ? id : next(state, id);
   if (state.wins[id] >= state.settings.rounds) return end(state, id);
   if (state.settings.headstart) {
     if (state.head[id] > 0) state.head[id] -= 1;
@@ -133,7 +134,6 @@ function end(state, id) {
   Object.assign(state, { over: true, winner: id, phase: 'over', deadline: null, turn: null, question: null });
 }
 
-const waiting = (state) => state.phase === 'setup' || state.phase === 'round';
 const allReady = (state) => present(state).every((id) => state.ready.includes(id));
 
 const learned = (state, id) => {
@@ -144,7 +144,7 @@ const learned = (state, id) => {
 
 /** The question as everyone sees it. The answer is only there once it's been given. */
 function showQuestion(state) {
-  const { n, cell, by, kind, from, ask: how, options, right, ok, answer, late, ms, word } = state.question;
+  const { n, cell, by, kind, earned, ask: how, options, right, ok, answer, late, ms, word } = state.question;
   const w = wordOf(state, word);
   const done = state.phase === 'shown';
   const prompt = how === 'word' ? { english: w.english } : {
@@ -153,25 +153,22 @@ function showQuestion(state) {
     romaji: how === 'mean' && w.level === 1 ? romaji(w.kana) : null,
     english: how === 'type' && w.level <= 2 ? w.english : null,
   };
-  const steal = done && !ok && kind === 'claim' ? fewest(state, after(state, by)) : null;
   return {
-    n, cell, by, kind, from, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
-    ...(done && { ok, answer, late, right, steal, again: ok && state.armed && kind !== 'steal', solution: learned(state, word) }),
+    n, cell, by, kind, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
+    ...(done && { ok, answer, late, right, earned: earned ?? false, again: ok && state.armed, solution: learned(state, word) }),
   };
 }
 
 export default {
   id: 'hanko',
   name: 'Hanko battle',
-  about: 'Answer words to stamp squares. Four in a row wins, and you can steal.',
+  about: 'Answer words to stamp squares. Four in a row wins, and rivals can take yours.',
   rules: [
     'On your turn, pick a square. Its kanji is the theme of the word you’ll get, at your own level. Get it right and you stamp the square.',
     'Four in a row wins the round. If the board fills up, the most stamps wins, and a tie goes to whoever missed fewer words.',
-    'Miss, and the rival with the fewest stamps gets a chance to steal the square, with a word at their level.',
     'You can attack a rival’s stamp. There are no choices: type the reading. Take it and it’s locked for the round.',
-    'Once a round, press “Go again” before you pick. Get that one right and you take another turn.',
-    'Add your Anki deck in the lobby, and “My deck” is a level too: your questions come from your own words.',
-    'Everyone chooses their own level, and can change it between rounds. Winning costs you a head start stamp, or gives one to whoever is behind.',
+    'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
+    'Your words come at the level next to your name, or from your own Anki deck. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
   ],
   players: [2, 4],
   settings: [
@@ -182,28 +179,27 @@ export default {
     { id: 'headstart', label: 'Head start stamps for whoever is behind', default: true },
   ],
 
-  start({ players, settings, decks = {}, now, random }) {
+  start({ players, settings, levels = {}, decks = {}, now, random }) {
     const all = (make) => Object.fromEntries(players.map((id) => [id, make()]));
-    return {
-      settings, size: settings.size, seats: [...players], gone: [], phase: 'setup', ready: [], levels: all(() => 3), decks: Object.fromEntries(players.map((id) => [id, decks[id] ?? []])), deckWords: {}, wins: all(() => 0), head: all(() => 0),
-      stats: all(() => ({ right: 0, wrong: 0, taken: 0 })), study: all(() => []), missed: all(() => []), again: all(() => true), armed: false,
+    const deck = (id) => decks[id] ?? [];
+    const level = (id) => (!LEVELS[levels[id]] || (LEVELS[levels[id]].deck && deck(id).length < LEAST_DECK) ? DEFAULT_LEVEL : levels[id]);
+    const state = {
+      settings, size: settings.size, seats: [...players], gone: [], phase: 'pick', ready: [], levels: Object.fromEntries(players.map((id) => [id, level(id)])), decks: Object.fromEntries(players.map((id) => [id, deck(id)])), deckWords: {}, wins: all(() => 0), head: all(() => 0),
+      stats: all(() => ({ right: 0, wrong: 0, taken: 0 })), study: all(() => []), missed: all(() => []), again: all(() => false), armed: false,
       first: players[Math.floor(random() * players.length)], turn: null, round: 0, themes: [], own: [], locked: [], used: [], asked: 0, question: null, won: null,
-      deadline: now + SETUP_MS, over: false, winner: null,
+      deadline: null, over: false, winner: null,
     };
+    startRound(state, { now, random });
+    return state;
   },
 
   act(state, id, move, tools) {
     if (!state.seats.includes(id) || state.gone.includes(id)) throw refuse('You’re watching this one. You’re in from the next game.');
     const q = state.question;
 
-    if ('level' in move || 'ready' in move) {
-      if (!waiting(state)) throw refuse('You can change that between rounds.');
-      if ('level' in move) {
-        if (!Number.isInteger(move.level) || !LEVELS[move.level]) throw refuse('That level doesn’t exist.');
-        if (LEVELS[move.level].deck && state.decks[id].length < LEAST_DECK) throw refuse(`Add an Anki deck with at least ${LEAST_DECK} words in the lobby, then start a new game.`);
-        state.levels[id] = move.level;
-      }
-      if ('ready' in move) state.ready = [...state.ready.filter((x) => x !== id), ...(move.ready === true ? [id] : [])];
+    if ('ready' in move) {
+      if (state.phase !== 'round') return; // the round began as they pressed it
+      state.ready = [...state.ready.filter((x) => x !== id), ...(move.ready === true ? [id] : [])];
       if (allReady(state)) startRound(state, tools);
       return;
     }
@@ -229,7 +225,7 @@ export default {
 
     if (state.phase !== 'pick' || state.turn !== id) throw refuse('It isn’t your turn.');
     if ('arm' in move) {
-      if (!state.again[id]) throw refuse('You’ve used “Go again” this round.');
+      if (!state.again[id]) throw refuse('You don’t have “Go again”. Missing a word earns it.');
       state.armed = move.arm === true;
       return;
     }
@@ -237,12 +233,11 @@ export default {
     if (!Number.isInteger(cell) || !(cell in state.own)) throw refuse('Pick a square.');
     if (state.own[cell] === id) throw refuse('That one is already yours.');
     if (state.locked[cell]) throw refuse('That square is locked for this round.');
-    if (state.armed) state.again[id] = false;
-    ask(state, { cell, by: id, kind: state.own[cell] ? 'attack' : 'claim', from: id }, tools);
+    ask(state, { cell, by: id, kind: state.own[cell] ? 'attack' : 'claim' }, tools);
   },
 
   timeUp(state, tools) {
-    if (waiting(state)) return startRound(state, tools);
+    if (state.phase === 'round') return startRound(state, tools);
     if (state.phase === 'pick') return toPick(state, next(state, state.turn), tools.now);
     if (state.phase === 'shown') return carryOn(state, tools);
     state.question.late = true;
@@ -257,8 +252,8 @@ export default {
     // Their squares open up again
     state.own.forEach((x, i) => { if (x === id) { state.own[i] = null; state.locked[i] = false; } });
     if (state.first === id) state.first = next(state, id);
-    if (waiting(state)) { if (allReady(state)) startRound(state, tools); return; }
-    if (state.phase === 'pick' ? state.turn === id : state.question.by === id) toPick(state, next(state, state.question?.from ?? id), tools.now);
+    if (state.phase === 'round') { if (allReady(state)) startRound(state, tools); return; }
+    if (state.phase === 'pick' ? state.turn === id : state.question.by === id) toPick(state, next(state, id), tools.now);
   },
 
   view: (state) => ({
@@ -266,7 +261,6 @@ export default {
     seats: state.seats, gone: state.gone, levels: state.levels, ready: state.ready, wins: state.wins, head: state.head, again: state.again, armed: state.armed,
     turn: state.turn, question: state.question && showQuestion(state), won: state.won, winner: state.winner, stats: state.stats,
     study: state.over || state.phase === 'round' ? Object.fromEntries(state.seats.map((id) => [id, (state.over ? state.study : state.missed)[id].map((word) => learned(state, word))])) : null,
-    decks: Object.fromEntries(state.seats.map((id) => [id, state.decks[id].length >= LEAST_DECK ? state.decks[id].length : 0])),
-    limit: { setup: SETUP_MS, pick: PICK_MS, round: ROUND_MS }[state.phase] ?? null,
+    limit: { pick: PICK_MS, round: ROUND_MS }[state.phase] ?? null,
   }),
 };

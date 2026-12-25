@@ -16,7 +16,6 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-24: Hanko battle comes from Matt's single-screen version, made for one person streaming to a call. What changed:
   - Everyone plays on their own device, 2 to 4 players. The fourth seat is 月, the moon's rabbit.
   - Attacks and the no-choices levels are typed, and the server marks them. Rivals used to judge out loud. Any JMdict reading of the word counts.
-  - Everyone picks their own level, in the game, not the lobby: friends differ a lot, and the lobby's settings are the host's. Steals are at the stealer's level.
   - 5 × 5 with four in a row stays right for four players: bots took about 20 turns a round, and almost never filled the board. 6 × 6 wasn't longer.
   - Kept from the original: no word twice until a theme runs out, wrong readings keep the same kana around the kanji, and wrong meanings are the same kind of word.
 - 2026-12-24: The site is plain and bright (white, sky blue, a yellow main button, one seigaiha wave edge) so the games' own logos and colors stand out.
@@ -24,6 +23,12 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   ask you first, or from a text export or pasted list (phones have no AnkiConnect). It's kept in the browser's localStorage: a cookie holds only 4 KB.
   A lobby gets at most 2,000 words and readings, matched to JMdict ids and forgotten with the lobby. Games show JMdict's meanings, never card
   text, so nobody's notes reach others and nobody can put their own text on a friend's screen. The server still saves nothing.
+- 2026-12-24: Your Japanese level is set once, next to your name (`site/levels.js`), kept in the browser and given to every game. Hanko used to ask at the start of each match.
+- 2026-12-24: Hanko has no steals (Matt's call). Instead, missing a word earns you "Go again" (nobody starts with it), and whoever won starts the
+  next round, since the head start stamp goes to someone else. Before, the same player got the stamp and the first turn.
+  Bots of equal skill, first round won by turn order, with steals and now: two players 55/45 and 57/43, three 37/36/27 and 36/39/25, four
+  27/28/25/20 and 25/35/24/16. A round takes about a quarter longer. Rejected: "Go again" for everyone but the starter, and a stamp for the
+  last of four (the last then won half of all rounds). Test first and later rounds apart: mixed together, they hid that.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

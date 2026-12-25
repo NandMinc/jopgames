@@ -10,7 +10,7 @@
 | `id`, `name`, `about`, `rules` | For the menu. `rules` is a list of sentences |
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
-| `start({ players, settings, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words |
+| `start({ players, settings, levels, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `levels` has each one's Japanese level (`site/levels.js`). `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words |
 | `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it |
 | `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
 | `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
