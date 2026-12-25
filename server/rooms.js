@@ -1,6 +1,7 @@
 // Lobbies and the games in them. This file knows nothing about any one game; docs/ADDING-A-GAME.md has what a game provides.
 //
 // A player is one browser, known by a secret cookie. Others only ever see a player's public id.
+import { COLORS, MODELS, isAvatar } from '../site/avatars.js';
 import { DEFAULT_LEVEL, isLevel } from '../site/levels.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
@@ -61,7 +62,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
   }
   function addPlayer(room, secret, name) {
     const free = freeName(room, name);
-    const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now(), level: DEFAULT_LEVEL, deck: [], deckAt: -Infinity };
+    const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now(), avatar: { model: (room.players.length * 7) % MODELS.length, color: (room.players.length * 3) % COLORS.length }, level: DEFAULT_LEVEL, deck: [], deckAt: -Infinity };
     room.players.push(player);
     room.names[player.id] = free;
     return player;
@@ -87,7 +88,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     const you = room.players.find((p) => p.secret === page.player);
     return {
       code: room.code, game: room.game.id, settings: room.settings, listed: room.listed, host: room.host, you: you?.id ?? null, playing: playing(room),
-      players: room.players.map((p) => ({ id: p.id, name: p.name, online: online(room, p), deck: p.deck.length, level: p.level })), names: room.names,
+      players: room.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: online(room, p), deck: p.deck.length, level: p.level })), names: room.names,
       view: room.state && room.game.view(room.state, you?.id ?? null),
       // Time left, not a time of day: people's clocks differ
       left: room.state?.deadline ? Math.max(0, room.state.deadline - now()) : null,
@@ -189,6 +190,13 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     rename(code, secret, { name }) {
       const { room, player } = mine(code, secret);
       player.name = room.names[player.id] = freeName(room, cleanName(name), player);
+      changed(room);
+    },
+
+    avatar(code, secret, { model, color }) {
+      const { room, player } = mine(code, secret);
+      if (!isAvatar({ model, color })) throw problem('That avatar doesn’t exist.');
+      player.avatar = { model, color };
       changed(room);
     },
 

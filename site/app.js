@@ -1,4 +1,5 @@
-import { deckButton, savedDeck, wordsToSend } from './deck.js';
+import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
+import { deckBar, savedDeck, wordsToSend } from './deck.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
 import { api, button, el, fill, picture } from './ui.js';
 
@@ -7,13 +8,43 @@ const where = document.querySelector('#where');
 let games = [];
 let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
-let changedMe = () => {}; // the lobby you're in hears about a new name or deck
+let changedMe = () => {}; // the lobby you're in hears about a new name, avatar or deck
 
-// Your name and Anki deck, at the top of every page
+// Your avatar, name and Anki deck, at the top of every page
 const name = el('input', { id: 'name', ariaLabel: 'Your name', placeholder: 'Your name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', spellcheck: false,
   onkeydown: (e) => { if (e.key === 'Enter') name.blur(); },
   onchange: () => { name.value = name.value.trim() || (localStorage.name ?? ''); localStorage.name = name.value; changedMe(); } });
-document.querySelector('.top').append(name, deckButton(() => changedMe()));
+const face = (avatar) => { const it = el('span', { className: 'face' }); it.append(picture(avatarSvg(avatar))); return it; };
+let avatar;
+try { avatar = JSON.parse(localStorage.avatar); } catch { /* not chosen yet */ }
+if (!isAvatar(avatar)) {
+  const any = (list) => Math.floor(Math.random() * list.length);
+  avatar = { model: any(MODELS), color: any(COLORS) };
+  localStorage.avatar = JSON.stringify(avatar);
+}
+/** A button with your avatar on it, that drops down the ones to choose from. */
+function avatarPicker() {
+  const menu = el('div', { id: 'avatars', popover: 'auto', role: 'dialog', ariaLabel: 'Your avatar' });
+  const opener = el('button', { type: 'button', className: 'avatar', ariaLabel: 'Choose your avatar', title: 'Choose your avatar' });
+  opener.popoverTargetElement = menu;
+  const choose = (change) => { avatar = { ...avatar, ...change }; localStorage.avatar = JSON.stringify(avatar); draw(); changedMe(); };
+  const models = MODELS.map(([label], model) => el('button', { type: 'button', ariaLabel: label, title: label, onclick: () => choose({ model }) }));
+  const colors = COLORS.map(([label, main], color) => {
+    const it = el('button', { type: 'button', ariaLabel: label, title: label, onclick: () => choose({ color }) });
+    it.style.background = main;
+    return it;
+  });
+  function draw() {
+    fill(opener, face(avatar));
+    models.forEach((it, model) => { fill(it, face({ ...avatar, model })); it.ariaPressed = String(model === avatar.model); });
+    colors.forEach((it, color) => { it.ariaPressed = String(color === avatar.color); });
+  }
+  draw();
+  menu.append(el('div', { className: 'models' }, models), el('div', { className: 'colors' }, colors));
+  menu.addEventListener('beforetoggle', () => { const at = opener.getBoundingClientRect(); menu.style.top = `${at.bottom + scrollY + 8}px`; menu.style.left = `${at.left + scrollX}px`; });
+  return [opener, menu];
+}
+document.querySelector('.top').append(el('div', { className: 'me' }, avatarPicker(), name, deckBar(() => changedMe())));
 function named(error) {
   if (name.value.trim()) return true;
   error.textContent = 'Type your name at the top first, so your friends know who you are.';
@@ -119,11 +150,19 @@ async function room(code) {
     if (mine.level !== level) post('level', { level }).catch((e) => { error.textContent = e.message; });
   };
   const level = levelBox(() => { if (was) sendLevel(was); });
+  const sendAvatar = (now) => {
+    const mine = now.players.find((p) => p.id === now.you);
+    if (!mine || sentAvatar === avatar) return;
+    sentAvatar = avatar;
+    post('avatar', avatar).catch((e) => { error.textContent = e.message; });
+  };
+  let sentAvatar;
   changedMe = () => {
     level.refresh();
     if (!was?.you) return;
     sendDeck(was);
     sendLevel(was);
+    sendAvatar(was);
     if (name.value !== sentName) { sentName = name.value; act('rename', { name: name.value }); }
   };
   let sentName = name.value;
@@ -169,6 +208,7 @@ async function room(code) {
     was = now;
     sendDeck(now);
     sendLevel(now);
+    sendAvatar(now);
     if (sessionStorage.startAgain === code) { sessionStorage.startAgain = ''; act('start'); }
     drawLobby(game, now);
     if (fresh) {
@@ -207,7 +247,7 @@ async function room(code) {
     const invite = el('section', { className: 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
     const choosing = (p) => game.levels && p.id === now.you && !now.playing;
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
-      el('span', { className: 'face', ariaHidden: 'true', textContent: [...p.name][0].toUpperCase() }),
+      face(p.avatar),
       el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && !choosing(p) && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
       choosing(p) && level.box,
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));

@@ -96,12 +96,16 @@ async function readDecks(names, studied, progress) {
 
 const count = (n) => `${n.toLocaleString('en')} ${n === 1 ? 'word' : 'words'}`;
 
-/** Shows how many words you've added, and opens the setup. */
-export function deckButton(changed) {
-  const it = button('', () => setup(() => { draw(); changed(); }));
-  const draw = () => { const deck = savedDeck(); it.textContent = deck ? `Anki: ${count(deck.words.length)}` : 'Your Anki'; };
+/** Which deck is in use, with a button to set it up. */
+export function deckBar(changed) {
+  const bar = el('div', { className: 'deck' });
+  const draw = () => {
+    const deck = savedDeck();
+    fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: 'Your Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.name}` : 'Play with your own words' })),
+      button(deck ? 'Change' : 'Connect', () => setup(() => { draw(); changed(); })));
+  };
   draw();
-  return it;
+  return bar;
 }
 
 function setup(changed) {

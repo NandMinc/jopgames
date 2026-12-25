@@ -3,6 +3,7 @@ import { after, before, beforeEach, describe, it } from 'node:test';
 import { games } from '../games/index.js';
 import { createApp } from '../server/app.js';
 import { LIMITS, makeRooms, problem } from '../server/rooms.js';
+import { avatarSvg } from '../site/avatars.js';
 
 /** The smallest game there is: first to say "win" wins. */
 const tiny = {
@@ -54,6 +55,14 @@ describe('lobbies', () => {
     assert.equal(a.now().names[b.now().you], 'Benny');
     assert.throws(() => rooms.rename(code, 'ben', { name: '  ' }), /name/);
     assert.throws(() => rooms.rename(code, 'zed', { name: 'Zed' }), { status: 403 });
+  });
+  it('shows avatars, and only ones that exist', () => {
+    const { code, a } = pair();
+    rooms.avatar(code, 'ben', { model: 19, color: 9, svg: '<script>' });
+    assert.deepEqual(a.now().players[1].avatar, { model: 19, color: 9 });
+    for (const bad of [{}, { model: 20, color: 0 }, { model: 0, color: 10 }, { model: -1, color: 0 }, { model: '1', color: 0 }, { model: 0.5, color: 0 }]) assert.throws(() => rooms.avatar(code, 'ben', bad), /doesn’t exist/);
+    assert.throws(() => rooms.avatar(code, 'zed', { model: 0, color: 0 }), { status: 403 });
+    for (let model = 0; model < 20; model++) assert.doesNotMatch(avatarSvg({ model, color: 0 }), /undefined|NaN/);
   });
   it('gives each game its players’ levels', () => {
     let got;
