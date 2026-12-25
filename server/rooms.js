@@ -5,7 +5,7 @@ import { COLORS, MODELS, isAvatar } from '../site/avatars.js';
 import { DEFAULT_LEVEL, isLevel } from '../site/levels.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
-export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000, deck: 2000, deckMs: 1000 };
+export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000, deck: 2000, deckMs: 1000, voteMs: 30_000, voteAgainMs: 2 * 60_000 };
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O
 
 export const problem = (message, status = 400) => Object.assign(new Error(message), { status, expected: true });
@@ -85,10 +85,56 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     }
   }
 
+  function begin(room, players) {
+    room.names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
+    room.seated = players.map((p) => p.id);
+    room.nth += 1;
+    room.state = room.game.start({ players: room.seated, settings: room.settings, levels: Object.fromEntries(players.map((p) => [p.id, p.level])), decks: Object.fromEntries(players.map((p) => [p.id, p.deck])), ...toolbox() });
+  }
+
+  // Votes, during a game: start it again, or go back to the lobby. More than half of its players have to agree.
+  // One vote at a time and one answer each. Whoever calls a vote that fails has to wait before calling another.
+
+  /** Who a vote counts: the game's players, also ones whose page is just reloading, so a refresh can't decide it. */
+  const voters = (room) => room.players.filter((p) => room.seated.includes(p.id) && (online(room, p) || now() - p.seen < LIMITS.awayMs));
+  function tally(room) {
+    const here = voters(room);
+    const said = (list) => here.filter((p) => list.includes(p.id)).length;
+    return { here, yes: said(room.vote.yes), no: said(room.vote.no), need: Math.floor(here.length / 2) + 1 };
+  }
+  function endVote(room, passed) {
+    const { n, kind, caller } = room.vote;
+    clearTimeout(room.voteTimer);
+    clearTimeout(room.voteBots);
+    room.vote = null;
+    room.voted = { n, kind, passed };
+    if (!passed) return;
+    room.callers.delete(caller);
+    const players = room.players.filter((p) => online(room, p));
+    room.state = null;
+    if (kind !== 'restart' || players.length < room.game.players[0]) return;
+    try { begin(room, players); } catch (error) { console.error(error); room.state = null; }
+  }
+  /** Ends a vote as soon as the rest can't change it, also when someone leaves or the game ends. */
+  function settle(room) {
+    if (!room.vote) return;
+    if (!playing(room)) { clearTimeout(room.voteTimer); clearTimeout(room.voteBots); room.vote = null; return; }
+    const { here, yes, no, need } = tally(room);
+    if (here.length && yes >= need) endVote(room, true);
+    else if (here.length && here.length - no < need) endVote(room, false);
+  }
+  function showVote(room, you) {
+    if (!room.vote) return null;
+    const { here, yes, need } = tally(room);
+    const { n, kind, by, until } = room.vote;
+    return { n, kind, by, yes, need, asked: here.includes(you) && ![...room.vote.yes, ...room.vote.no].includes(you.id), left: Math.max(0, until - now()) };
+  }
+
   function snapshot(room, page) {
     const you = room.players.find((p) => p.secret === page.player);
     return {
       code: room.code, game: room.game.id, settings: room.settings, listed: room.listed, host: room.host, you: you?.id ?? null, playing: playing(room),
+      nth: room.nth, seated: Boolean(you && room.seated.includes(you.id)), vote: showVote(room, you), voted: room.voted,
       players: room.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: online(room, p), deck: p.deck.length, level: p.level })), names: room.names,
       view: room.state && room.game.view(room.state, you?.id ?? null),
       // Time left, not a time of day: people's clocks differ
@@ -97,6 +143,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
   }
 
   function changed(room) {
+    settle(room);
     clearTimeout(room.timer);
     clearTimeout(room.botTimer);
     room.botTimer = null;
@@ -125,6 +172,8 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
   }
 
   function close(room) {
+    clearTimeout(room.voteTimer);
+    clearTimeout(room.voteBots);
     clearTimeout(room.timer);
     clearTimeout(room.botTimer);
     rooms.delete(room.code);
@@ -144,7 +193,8 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       if (rooms.size >= LIMITS.rooms) throw problem('Every lobby is taken. Try again in a few minutes.', 503);
       let code;
       do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-      const room = { code, game, settings: defaults(game), listed: false, players: [], names: {}, state: null, pages: new Set(), timer: null, used: now() };
+      const room = { code, game, settings: defaults(game), listed: false, players: [], names: {}, state: null, pages: new Set(), timer: null, used: now(),
+        nth: 0, seated: [], vote: null, votes: 0, voted: null, callers: new Map() };
       room.host = addPlayer(room, secret, name).id;
       rooms.set(code, room);
       if (solo) while (room.players.length < game.players[0]) addBot(room);
@@ -181,10 +231,15 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       remove(room, player);
     },
 
-    change(code, secret, { settings, listed }) {
+    /** `game` switches the lobby to another game, with its usual settings. Everyone stays. */
+    change(code, secret, { game: id, settings, listed }) {
       const room = hosting(code, secret);
       if (playing(room)) throw problem('Settings can change once this game is over.', 409);
-      room.settings = checkSettings(room.game, room.settings, settings);
+      const game = id === undefined ? room.game : games.get(id);
+      if (!game) throw problem("That game isn't on the menu.");
+      if (room.players.length > game.players[1]) throw problem(`${game.name} is for up to ${game.players[1]} players, and there are ${room.players.length} here.`, 409);
+      room.settings = checkSettings(game, game === room.game ? room.settings : defaults(game), settings);
+      if (game !== room.game) Object.assign(room, { game, state: null, voted: null });
       if (typeof listed === 'boolean') room.listed = listed;
       changed(room);
     },
@@ -228,8 +283,31 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       const players = room.players.filter((p) => online(room, p));
       const [min] = room.game.players;
       if (players.length < min) throw problem(`You need at least ${min} players here to start.`, 409);
-      room.names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
-      room.state = room.game.start({ players: players.map((p) => p.id), settings: room.settings, levels: Object.fromEntries(players.map((p) => [p.id, p.level])), decks: Object.fromEntries(players.map((p) => [p.id, p.deck])), ...toolbox() });
+      begin(room, players);
+      changed(room);
+    },
+
+    /** `call` starts a vote ('restart' or 'lobby'), which counts as saying yes. `yes` answers vote `n`, once. */
+    vote(code, secret, { call, n, yes }) {
+      const { room, player } = mine(code, secret);
+      if (!playing(room)) throw problem('No game is being played.', 409);
+      if (!room.seated.includes(player.id)) throw problem('Only people in this game can vote.', 403);
+      if (call === undefined) {
+        if (typeof yes !== 'boolean') throw problem('Vote yes or no.');
+        if (room.vote?.n !== n) throw problem('That vote is over.', 409);
+        if (room.vote.yes.includes(player.id) || room.vote.no.includes(player.id)) throw problem('You’ve already voted.', 409);
+        room.vote[yes ? 'yes' : 'no'].push(player.id);
+        return changed(room);
+      }
+      if (!['restart', 'lobby'].includes(call)) throw problem('There’s no such vote.');
+      if (room.vote) throw problem('There’s already a vote going.', 409);
+      const wait = Math.ceil(((room.callers.get(player.secret) ?? -Infinity) + LIMITS.voteAgainMs - now()) / 1000);
+      if (wait > 0) throw problem(`Your last vote didn’t pass. You can call another in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${wait} seconds`}.`, 429);
+      room.callers.set(player.secret, now()); // by secret, so leaving and coming back doesn't help
+      room.votes += 1;
+      room.vote = { n: room.votes, kind: call, by: player.id, caller: player.secret, yes: [player.id], no: [], until: now() + LIMITS.voteMs };
+      room.voteTimer = setTimeout(() => { endVote(room, false); changed(room); }, LIMITS.voteMs);
+      if (solo) room.voteBots = setTimeout(() => { room.vote.yes.push(...room.players.filter((p) => p.bot).map((p) => p.id)); changed(room); }, botMs * 2);
       changed(room);
     },
 

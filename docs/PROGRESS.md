@@ -20,7 +20,11 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
-- 2026-12-25 [Matt's Claude]: Preset decks instead of levels, Gaijin to Kanji Man, with Anki cards mixed in (#17).
+- 2026-12-25 [Matt's Claude]: Hanko can add the words you missed to Anki, by a button or by itself (`site/anki.js`).
+- 2026-12-25 [Matt's Claude]: The host can change the lobby's game between games, and everyone stays.
+- 2026-12-25 [Matt's Claude]: Votes to restart a game or go back to the lobby, and a message when your new deck isn't in the game yet. Votes and the invite link are under each game's players, and Exit is at the top of the page. Every game fits on one desktop screen without scrolling. Hanko's stamp lands with a seal, once the answer closes; the solo server plays animations even where the system has them off.
+- 2026-12-25 [Matt's Claude]: A clearer deck window: a switch for your Anki deck, None as a preset, decks added and removed one by one, and help when Anki can't be reached (#20).
+- 2026-12-25 [Matt's Claude]: Preset decks instead of levels, Gaijin to Kanji Mans, with Anki cards mixed in (#17).
 - 2026-12-25 [Matt's Claude]: Hanko: harder challenges, and the owner can defend (#15).
 - 2026-12-25 [Matt's Claude]: Grown-up tiles, and tables to match (#13). The drawing game is now called アート・イミテーツ・ライフ.
 - 2026-12-25 [Matt's Claude]: Oekaki, a drawing game (#11). `act` can now return a small change to send by itself (docs/ADDING-A-GAME.md).

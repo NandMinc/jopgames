@@ -8,6 +8,7 @@ import { button, el, fill, picture, stylesheet } from '/ui.js';
 const COLORS = ['#a9cdff', '#ffc2ab', '#a8e6bf', '#ffe48a']; // by seat: whose words they are
 const BIG = { ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ' };
 const ja = (text) => el('span', { lang: 'ja', textContent: text });
+const over = (text, reading) => el('ruby', { lang: 'ja' }, text, el('rt', { textContent: reading }));
 const tint = (node, color) => { node.style.setProperty('--who', color); return node; };
 
 export function mount(root, { act }) {
@@ -18,6 +19,7 @@ export function mount(root, { act }) {
   let doneBefore = null;
 
   const who = el('ul', { className: 'cw-who' });
+  who.dataset.players = ''; // the lobby puts the invite link under it
   const status = el('p', { className: 'cw-status', role: 'status' });
   const board = el('div', { className: 'cw-board' });
   const about = el('div', { className: 'cw-clue' });
@@ -33,17 +35,17 @@ export function mount(root, { act }) {
   const giveUp = button('', () => send({ end: !now.view.votes.includes(now.you) }));
   const table = el('div', { className: 'cw', hidden: true },
     el('div', { className: 'cw-top' }, who, soundButton('cw-small')), status,
-    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', {}, lists, giveUp)));
+    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', { className: 'cw-side' }, lists, giveUp)));
   fill(root, table);
   stylesheet('/games/crossword/page/style.css').then(() => { table.hidden = false; });
 
   const amIn = () => now.playing && now.view.seats.includes(now.you) && !now.view.gone.includes(now.you);
   const color = (id) => COLORS[now.view.seats.indexOf(id)];
-  /** Kana, or romaji for someone who can't read it. */
+  /** Kana, with romaji over it for someone who can't read it. */
   const latin = () => needsRomaji(now.view.levels[now.you]);
-  const say = (kana) => (latin() ? el('span', { textContent: romaji(kana) }) : ja(kana));
-  const inSquare = (letter) => (latin() ? el('span', { className: 'cw-latin', textContent: letter === 'ー' ? '–' : romaji(letter) }) : ja(letter));
-  const ruby = (word, kana) => (!kana || (word === kana && !latin()) ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', {}, say(kana))));
+  const say = (kana) => (latin() ? over(kana, romaji(kana)) : ja(kana));
+  const inSquare = (letter) => (latin() && letter !== 'ー' && !/[a-z]/.test(letter) ? el('span', { className: 'cw-latin' }, over(letter, romaji(letter))) : ja(letter));
+  const ruby = (word, kana) => (!kana || (word === kana && !latin()) ? ja(word) : over(word, latin() ? romaji(kana) : kana));
   const name = (id) => now.names[id] ?? 'Someone';
   const label = (clue) => `${clue.n} ${clue.across ? 'across' : 'down'}`;
 
@@ -82,6 +84,7 @@ export function mount(root, { act }) {
   function drawBoard() {
     const { view } = now;
     board.style.setProperty('--wide', view.width);
+    board.style.setProperty('--tall', view.shown.length / view.width);
     const mine = view.clues[at];
     const numbers = new Map(view.clues.map((c) => [c.cells[0], c.n]));
     const others = Object.entries(view.looking).filter(([id]) => id !== now.you);

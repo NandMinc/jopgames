@@ -8,6 +8,7 @@ const LINKS = 8; // more than fit; the oldest fade out on the left
 
 export function mount(root, { act }) {
   const players = el('ol', { className: 'sh-players' });
+  players.dataset.players = ''; // the lobby puts the invite link under it
   const status = el('p', { className: 'sh-turn', role: 'status' });
   const bar = el('div', { className: 'sh-bar' }, el('span'));
   const kana = el('strong', { className: 'sh-kana', lang: 'ja' });

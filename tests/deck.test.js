@@ -7,7 +7,7 @@ import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
 import { romaji } from '../site/kana.js';
-import { MOST_SENT, searchFor, tidy, unique, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
+import { MOST_SENT, searchFor, tidy, unique, upgrade, withDecks, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
 
 const dictionary = openDictionary(process.env.DICTIONARY ?? fileURLToPath(new URL('../dictionary.db', import.meta.url)));
 after(() => dictionary.close());
@@ -26,9 +26,21 @@ describe('reading a deck', () => {
     assert.deepEqual(wordsFromText('水\r\n\r\n山, やま'), [['水', ''], ['山', 'やま']]);
   });
   it('takes several decks, with each word once', () => {
-    assert.equal(searchFor(['Core 2k', 'My "VN"_*'], true), '(deck:"Core 2k" OR deck:"My \\"VN\\"\\_\\*") -is:new');
-    assert.deepEqual([searchFor(['A'], false), searchFor([], true)], ['(deck:"A")', 'deck:* -is:new']);
+    assert.equal(searchFor('My "VN"_*', true), 'deck:"My \\"VN\\"\\_\\*" -is:new');
+    assert.equal(searchFor('A', false, ['A', 'A::B', 'AB', 'C']), 'deck:"A" -deck:"A::B"'); // A::B is read by itself
     assert.deepEqual(unique([['猫', ''], ['猫', 'ねこ'], null, ['猫', 'ねこ'], ['辛い', 'からい'], ['辛い', 'つらい'], ['水', '']]), [['猫', 'ねこ'], ['辛い', 'からい'], ['辛い', 'つらい'], ['水', '']]);
+  });
+  it('keeps decks apart, and replaces one that’s added again', () => {
+    const deck = (name, from, ...words) => ({ name, from, words: words.map((w) => [w, '']) });
+    const had = [deck('A', 'anki', '猫'), deck('B', 'anki', '犬'), deck('A', 'file', '水')];
+    assert.deepEqual(withDecks(had, [deck('A', 'anki', '山'), deck('Empty', 'anki')]), [had[1], had[2], deck('A', 'anki', '山')]);
+  });
+  it('takes over the cards someone already had', () => {
+    const old = upgrade({ name: 'A and B', decks: ['A', 'B'], at: 5, words: [['猫', '']] });
+    assert.deepEqual([old.on, old.at, old.decks[0].name, old.decks[0].from, old.decks[0].words], [true, 5, 'A and B', 'anki', [['猫', '']]]);
+    assert.deepEqual(withDecks(old.decks, [{ name: 'A', from: 'anki', words: [['山', '']] }]).map((d) => d.name), ['A']);
+    assert.equal(withDecks(old.decks, [{ name: 'x.txt', from: 'file', words: [['山', '']] }]).length, 2);
+    assert.deepEqual([upgrade(null), upgrade({}), upgrade(old)], [null, null, old]);
   });
   it('sends no more than a lobby takes', () => {
     assert.equal(MOST_SENT, LIMITS.deck);

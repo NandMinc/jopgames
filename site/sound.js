@@ -1,14 +1,15 @@
 // Short sounds for every game, made in the browser so there are no files to load.
-import { button } from './ui.js';
+import { button, symbol } from './ui.js';
 
 let audio = null;
 
 const soundOn = () => (localStorage.sound ?? localStorage.hankoSound) !== 'off';
 
-/** A button that turns sound on and off, for all games in this browser. */
+/** A button that turns sound on and off, for all games in this browser. The lobby puts its vote buttons next to it, with the same class. */
 export function soundButton(className) {
-  const it = button('', () => { localStorage.sound = soundOn() ? 'off' : 'on'; draw(); play('tap'); }, className);
-  const draw = () => { it.textContent = soundOn() ? 'Sound on' : 'Sound off'; };
+  const it = button('', () => { localStorage.sound = soundOn() ? 'off' : 'on'; draw(); play('tap'); }, `${className} symbol`);
+  it.dataset.sound = '';
+  const draw = () => { symbol(it, soundOn() ? 'sound' : 'mute', soundOn() ? 'Turn sound off' : 'Turn sound on'); };
   draw();
   return it;
 }

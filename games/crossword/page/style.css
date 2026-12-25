@@ -18,6 +18,7 @@
 .cw .cw-board .on { background: var(--on); } .cw .cw-board .ghost span { opacity: .5; } .cw .cw-board .near { box-shadow: 0 0 0 3px var(--i), inset 0 0 0 3px var(--who); z-index: 1; } .cw-board small { position: absolute; top: 6%; left: 9%; font-size: max(.55rem, calc(20cqw / var(--wide))); font-weight: 600; line-height: 1; }
 .cw-board i { position: absolute; right: -22%; top: -32%; z-index: 2; width: 62%; height: 62%; pointer-events: none; } .cw i svg { display: block; width: 100%; height: 100%; }
 
+.cw-lists rt { font-size: .75rem; }
 .cw-lists { display: grid; gap: .9rem; margin-bottom: .8rem; } .cw h3 { font-size: 1.05rem; margin-bottom: .3rem; } .cw-lists ol { display: grid; gap: .3rem; }
 .cw .cw-lists button { display: flex; gap: .6rem; width: 100%; min-height: 0; padding: .35rem .7rem; text-align: left; font-weight: 400; line-height: 1.35; background: #ffffffb0; border-width: 0 0 0 .5rem; border-color: var(--who) !important; border-radius: .3rem; overflow-wrap: anywhere; } .cw .cw-lists button:hover { background: #fff; } .cw .cw-lists .on { background: var(--on); } .cw-lists b { flex: none; min-width: 1.3rem; } .cw-lists small { display: block; } .cw .cw-lists .done { background: #ffffff50; }
 @container (max-width: 44rem) {
@@ -25,4 +26,15 @@
 }
 @container (min-width: 30rem) and (max-width: 44rem) { .cw-lists { grid-template-columns: 1fr 1fr; align-items: start; } }
 @media (max-width: 40rem) { .cw { padding: .75rem; } }
-.cw .cw-board .cw-latin { font-size: calc(32cqw / var(--wide)); }
+.cw .cw-board .cw-latin { font-size: calc(42cqw / var(--wide)); translate: 0 6%; } .cw-latin ruby { display: grid; justify-items: center; line-height: 1; } .cw-latin rt { order: -1; font-size: calc(25cqw / var(--wide)); line-height: 1.1; }
+
+/* With room to spare, all of it fits on one screen: the board on the left, and the clues in two columns that scroll by themselves if they have to */
+body:has(.cw) { --page: 74rem; }
+@container (min-width: 56rem) {
+  .cw:not(.over) .cw-main { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto 1fr; gap: .9rem 1.5rem; } .cw:not(.over) .cw-left { display: contents; }
+  .cw:not(.over) .cw-now { grid-area: 1 / 2; position: static; padding: .7rem 1rem; } .cw:not(.over) .cw-side { grid-area: 2 / 2; }
+  .cw:not(.over) .cw-board { grid-area: 1 / 1 / 3 / 2; align-self: start; width: calc(var(--wide) * clamp(2.4rem, (100dvh - 19rem) / var(--tall), 3.6rem)); max-width: none; }
+  .cw:not(.over) .cw-lists { grid-template-columns: 1fr 1fr; align-items: start; max-height: max(13rem, 100dvh - 31.9rem); margin: 0; overflow-y: auto; scrollbar-width: thin; } .cw .cw-lists button { padding: .15rem .7rem; } .cw-lists ol { gap: .2rem; }
+  .cw .cw-lists button { align-items: baseline; } .cw:not(.over) .cw-lists small { display: inline-block; margin-left: .7rem; }
+  .cw-main { position: relative; } .cw:not(.over) .cw-side > button { position: absolute; right: 0; bottom: calc(100% + .5rem); min-height: 2.2rem; padding: .1rem .9rem; font-size: .9rem; }
+}

@@ -11,11 +11,11 @@ const GAMES = fileURLToPath(new URL('../games', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 // 127.0.0.1:8765 is Anki on the visitor's own computer (site/deck.js)
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; connect-src 'self' http://127.0.0.1:8765; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self' http://127.0.0.1:8765 http://127.0.0.1:19633; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
+const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'vote', 'act'];
 
 export function createApp({ rooms, games, solo = false }) {
   const menu = [...games.values()].map(({ id, name, about, rules, players, levels = false, settings }) => ({ id, name, about, rules, players, levels, settings }));

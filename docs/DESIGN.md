@@ -45,11 +45,20 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   Bots that build and block lines, right 70% of the time and 55% on a challenge, first round won by turn order, before and now: two players 30/70 and
   59/41, three 26/42/32 and 39/32/29, four 19/34/24/23 and 28/25/23/23. About one challenge in six now takes the stamp; before, seven in ten did.
 - 2026-12-25: Preset decks replace the level and stand in for Anki, so anyone can play (Matt): Gaijin, Beginner (N5 to N4), Intermediate (N3 to N2), Hard (N1),
-  Kanji Man (N1 and obscure). You choose at the top of every page, not in the lobby, and Anki cards are mixed into the preset: up to half the words, each
-  once in Hanko. "Only my cards" shows up with 20 cards or more, for people whose deck is all they want. In the code a preset is still a `level`.
-  - Gaijin is for people who don't study Japanese: words known from anime, shown in romaji, always with answers to choose from, even in challenges.
+  Kanji Mans (N1 and obscure). You choose at the top of every page, not in the lobby, and Anki cards are mixed into the preset: up to half the words, each
+  once in Hanko. With 20 cards or more the preset can be None, for people whose deck is all they want. In the code a preset is still a `level`.
+  - Gaijin is for people who don't study Japanese: words known from anime, shown with romaji above the Japanese, always with answers to choose from, even in challenges.
   - Why JLPT and not word frequency: people know roughly where they are on it, and frequency says how common a word is, not how hard. There's no official
     list, so words the usual one has in odd places, or lacks, were placed by hand. Its translations were often poor and many are rewritten.
+- 2026-12-25: Your Anki deck has a switch, so it can sit out a game without being deleted, and each deck's cards are kept apart, so one can be removed (Matt).
+- 2026-12-25: During a game, any player can call a vote to restart it or go back to the lobby, for every game, and more than half of its players must agree
+  (Matt). The lobby runs it, so games don't know about it. Against spam: one vote at a time, one answer each, and two minutes before someone whose vote
+  failed can call another. It's a popup that leaves the game usable, since clocks keep running. A deck changed during a game counts after a restart, and the page says so.
+- 2026-12-25: The host changes the lobby's game, between games only (Matt asked for the switch; host only is like the other settings). Nobody is
+  dropped: a game that's too small for everyone there can't be picked. Settings start from that game's defaults.
+- 2026-12-25: Missed words go to Anki from the player's own page, through AnkiConnect, with nothing to set up (Matt). If Yomitan's API is on, cards are what
+  Yomitan would make, as in anki-inbox; otherwise they're plain, in a deck called jopgames. A word Anki has in any field is left out. A kana word
+  that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
