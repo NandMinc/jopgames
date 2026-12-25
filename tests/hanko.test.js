@@ -175,7 +175,7 @@ describe('hanko battle', () => {
     }
   });
 
-  it('gives Kanji Man’s challenge less time, as there’s nothing harder', () => {
+  it('gives Kanji Mans’ challenge less time, as there’s nothing harder', () => {
     const state = begin();
     state.own[7] = 'b';
     state.levels.a = 5;

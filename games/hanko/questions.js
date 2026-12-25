@@ -11,7 +11,7 @@ export const LEVELS = Object.fromEntries([
   { words: [1], harder: [2], choose: true }, { words: [2, 3], harder: [4], choose: true }, { words: [4, 5], harder: [6] }, { words: [6], harder: [7] }, { words: [6, 7] }, { deck: true },
 ].map((level, i) => [i + 1, level]));
 
-/** What a challenge asks. For Kanji Man, and someone with only their own cards, there's no harder list, so they get less time (null). */
+/** What a challenge asks. For Kanji Mans, and someone with only their own cards, there's no harder list, so they get less time (null). */
 export const harder = (level) => LEVELS[level].harder ?? null;
 
 const KANA = /[ぁ-んァ-ヶー]+/;

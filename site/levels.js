@@ -5,7 +5,7 @@ export const LEVELS = [
   { name: 'Beginner', about: 'JLPT N5 to N4' },
   { name: 'Intermediate', about: 'JLPT N3 to N2' },
   { name: 'Hard', about: 'JLPT N1' },
-  { name: 'Kanji Man', about: 'N1 and obscure kanji' },
+  { name: 'Kanji Mans', about: 'N1 and obscure kanji' },
   { name: 'Only my cards', about: 'Your Anki cards and nothing else' },
 ];
 export const DECK_LEVEL = 6;

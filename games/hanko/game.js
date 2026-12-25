@@ -182,7 +182,7 @@ export default {
   rules: [
     'On your turn, pick a square. Its kanji is the theme of the word you’ll get, from your own deck. With the Gaijin and Beginner decks you choose an answer, and with the others you type how it’s read. Get it right and you stamp the square.',
     'Four in a row wins the round. If the board fills up, the most stamps wins, and a tie goes to whoever missed fewer words.',
-    'You can challenge a rival’s stamp. You get one word from a harder deck, and type how it’s read (Gaijin still choose). Kanji Man and “Only my cards” have nothing harder, so you get less time instead.',
+    'You can challenge a rival’s stamp. You get one word from a harder deck, and type how it’s read (Gaijin still choose). Kanji Mans and “Only my cards” have nothing harder, so you get less time instead.',
     'Get it right and the owner has one chance to defend, with a word from their own deck. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
     'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
     'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Those come up about half the time. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
