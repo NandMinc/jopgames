@@ -1,0 +1,63 @@
+name: Test and publish
+
+# A PR runs the tests and builds and tries the image. A push to main also publishes ghcr.io/nandminc/jopgames:main.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm run dictionary
+      - run: npm test
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: jopgames:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Runs locked down, as on the server
+        run: |
+          docker run -d --name site --read-only --cap-drop ALL --security-opt no-new-privileges -p 4690:4690 jopgames:test
+          for i in $(seq 20); do curl -fs localhost:4690/healthz && break; sleep 1; done
+          curl -fs localhost:4690/api/menu | grep -q shiritori || { docker logs site; exit 1; }
+          docker stop -t 5 site
+          test "$(docker inspect -f '{{.State.ExitCode}}' site)" = 0
+      - uses: docker/login-action@v3
+        if: github.event_name == 'push'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish
+        if: github.event_name == 'push'
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          for tag in "$GITHUB_SHA" main; do docker tag jopgames:test "$image:$tag"; docker push "$image:$tag"; done

@@ -1,0 +1,203 @@
+// Lobbies and the games in them. This file knows nothing about any one game; docs/ADDING-A-GAME.md has what a game provides.
+//
+// A player is one browser, known by a secret cookie. Others only ever see a player's public id.
+import { createHash, randomBytes, randomInt } from 'node:crypto';
+
+export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000 };
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O
+
+export const problem = (message, status = 400) => Object.assign(new Error(message), { status, expected: true });
+const hash = (secret) => createHash('sha256').update(secret).digest('hex');
+
+export function cleanName(name) {
+  const text = [...String(name ?? '').normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, LIMITS.name).join('');
+  if (!text) throw problem('Choose a name first.');
+  return text;
+}
+
+const defaults = (game) => Object.fromEntries(game.settings.map((s) => [s.id, s.default]));
+
+function checkSettings(game, before, changes) {
+  const settings = { ...before };
+  for (const [id, value] of Object.entries(changes ?? {})) {
+    const setting = game.settings.find((s) => s.id === id);
+    const allowed = setting && (setting.options ? setting.options.some(([v]) => v === value) : typeof value === 'boolean');
+    if (!allowed) throw problem("That setting doesn't exist.");
+    settings[id] = value;
+  }
+  return settings;
+}
+
+export function makeRooms({ games, tools, now = Date.now, random = Math.random }) {
+  const rooms = new Map();
+  const toolbox = () => ({ ...tools, now: now(), random });
+  const playing = (room) => room.state !== null && !room.state.over;
+  const online = (room, player) => [...room.pages].some((page) => page.player === player.secret);
+
+  function get(code) {
+    const room = rooms.get(String(code ?? '').toUpperCase());
+    if (!room) throw problem('That lobby has closed, or the code is wrong.', 404);
+    return room;
+  }
+  const seatOf = (room, secret) => room.players.find((p) => p.secret === hash(secret));
+  function mine(code, secret) {
+    const room = get(code);
+    const player = seatOf(room, secret);
+    if (!player) throw problem("You aren't in this lobby.", 403);
+    return { room, player };
+  }
+  function hosting(code, secret) {
+    const { room, player } = mine(code, secret);
+    if (room.host !== player.id) throw problem('Only the host can do that.', 403);
+    return room;
+  }
+
+  function addPlayer(room, secret, name) {
+    const taken = new Set(room.players.map((p) => p.name.toLowerCase()));
+    let free = name;
+    for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${[...name].slice(0, LIMITS.name - 3).join('')} ${n}`;
+    const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now() };
+    room.players.push(player);
+    room.names[player.id] = free;
+    return player;
+  }
+
+  function snapshot(room, page) {
+    const you = room.players.find((p) => p.secret === page.player);
+    return {
+      code: room.code, game: room.game.id, settings: room.settings, listed: room.listed, host: room.host, you: you?.id ?? null, playing: playing(room),
+      players: room.players.map((p) => ({ id: p.id, name: p.name, online: online(room, p) })), names: room.names,
+      view: room.state && room.game.view(room.state, you?.id ?? null),
+      // Time left, not a time of day: people's clocks differ
+      left: room.state?.deadline ? Math.max(0, room.state.deadline - now()) : null,
+    };
+  }
+
+  function changed(room) {
+    clearTimeout(room.timer);
+    if (playing(room) && room.state.deadline) {
+      room.timer = setTimeout(() => {
+        try {
+          room.game.timeUp(room.state, toolbox());
+          changed(room);
+        } catch (error) { // a bug in one game mustn't stop the others
+          console.error(error);
+          close(room);
+        }
+      }, Math.max(0, room.state.deadline - now()));
+    }
+    for (const page of room.pages) page.send(snapshot(room, page));
+  }
+
+  function remove(room, player) {
+    room.players = room.players.filter((p) => p !== player);
+    if (playing(room)) room.game.leave(room.state, player.id, toolbox());
+    if (room.players.length === 0) return close(room);
+    if (room.host === player.id) room.host = (room.players.find((p) => online(room, p)) ?? room.players[0]).id;
+    changed(room);
+  }
+
+  function close(room) {
+    clearTimeout(room.timer);
+    rooms.delete(room.code);
+    for (const page of [...room.pages]) page.end();
+  }
+
+  return {
+    count: () => rooms.size,
+    listed: () => [...rooms.values()].filter((r) => r.listed && r.players.some((p) => online(r, p))).map((r) => ({
+      code: r.code, game: r.game.id, host: r.names[r.host], players: r.players.length, max: r.game.players[1], playing: playing(r),
+    })),
+
+    create(secret, { game: id, name }) {
+      const game = games.get(id);
+      if (!game) throw problem("That game isn't on the menu.");
+      name = cleanName(name);
+      if (rooms.size >= LIMITS.rooms) throw problem('Every lobby is taken. Try again in a few minutes.', 503);
+      let code;
+      do code = Array.from({ length: 5 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
+      const room = { code, game, settings: defaults(game), listed: false, players: [], names: {}, state: null, pages: new Set(), timer: null, used: now() };
+      room.host = addPlayer(room, secret, name).id;
+      rooms.set(code, room);
+      return { code };
+    },
+
+    join(code, secret, { name }) {
+      const room = get(code);
+      if (seatOf(room, secret)) return { code: room.code };
+      name = cleanName(name);
+      if (room.players.length >= room.game.players[1]) throw problem('This lobby is full.', 409);
+      addPlayer(room, secret, name); // during a game they watch, and play in the next one
+      changed(room);
+      return { code: room.code };
+    },
+
+    leave(code, secret) {
+      const { room, player } = mine(code, secret);
+      remove(room, player);
+    },
+
+    kick(code, secret, { player: id }) {
+      const room = hosting(code, secret);
+      const player = room.players.find((p) => p.id === id && p.id !== room.host);
+      if (!player) throw problem("They aren't in this lobby.");
+      remove(room, player);
+    },
+
+    change(code, secret, { settings, listed }) {
+      const room = hosting(code, secret);
+      if (playing(room)) throw problem('Settings can change once this game is over.', 409);
+      room.settings = checkSettings(room.game, room.settings, settings);
+      if (typeof listed === 'boolean') room.listed = listed;
+      changed(room);
+    },
+
+    start(code, secret) {
+      const room = hosting(code, secret);
+      if (playing(room)) return;
+      const players = room.players.filter((p) => online(room, p));
+      const [min] = room.game.players;
+      if (players.length < min) throw problem(`You need at least ${min} players here to start.`, 409);
+      room.names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
+      room.state = room.game.start({ players: players.map((p) => p.id), settings: room.settings, ...toolbox() });
+      changed(room);
+    },
+
+    act(code, secret, move) {
+      const { room, player } = mine(code, secret);
+      if (!playing(room)) throw problem('No game is being played.', 409);
+      room.game.act(room.state, player.id, move, toolbox());
+      changed(room);
+    },
+
+    /** Keeps a page up to date. `send` gets each snapshot; `end` is called when the lobby closes. Returns what to call when the page goes. */
+    listen(code, secret, { send, end }) {
+      const room = get(code);
+      if (room.pages.size >= LIMITS.pages) throw problem('Too many people have this lobby open.', 503);
+      const page = { player: hash(secret), send, end };
+      room.pages.add(page);
+      changed(room);
+      return () => {
+        if (!room.pages.delete(page)) return;
+        room.used = now();
+        for (const p of room.players) if (p.secret === page.player) p.seen = now();
+        if (rooms.has(room.code)) changed(room);
+      };
+    },
+
+    /** Every few seconds: lets go of people who closed the page before a game, and of empty lobbies. */
+    sweep() {
+      for (const room of [...rooms.values()]) {
+        if (room.pages.size === 0) { if (now() - room.used > LIMITS.emptyMs) close(room); continue; }
+        const away = (p) => !online(room, p) && now() - p.seen > LIMITS.awayMs;
+        const host = room.players.find((p) => p.id === room.host);
+        const next = room.players.find((p) => online(room, p));
+        if (away(host) && next) { room.host = next.id; changed(room); }
+        if (playing(room)) continue;
+        for (const p of [...room.players]) if (away(p)) remove(room, p);
+      }
+    },
+
+    stop() { for (const room of [...rooms.values()]) close(room); },
+  };
+}

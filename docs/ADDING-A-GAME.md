@@ -1,0 +1,33 @@
+# Adding a game
+
+1. Make `games/<id>/game.js` (rules, on the server) and `games/<id>/client.js` (the page's half). `<id>`: small letters, digits, dashes.
+2. Import it in `games/index.js`. It's now on the menu, with a lobby, invite link, settings, and Play again.
+3. Test the rules in `tests/<id>.test.js`. `games/shiritori/` is the example to copy.
+
+## game.js: the default export
+| Part | What |
+| --- | --- |
+| `id`, `name`, `glyph`, `about`, `rules` | For the menu. `glyph` is one or two characters; `rules` is a list of sentences |
+| `players` | `[least, most]` |
+| `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
+| `start({ players, settings, now, random, dictionary })` | Returns the game's state. `players` is a list of ids |
+| `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it |
+| `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
+| `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
+| `view(state, player)` | What this player's page gets. `player` is null for someone watching. Leave out anything they shouldn't know |
+
+The lobby reads two things in the state: `state.over` (true ends the game) and `state.deadline` (a time in ms, or null).
+Use the given `now` and `random`, never `Date.now()` or `Math.random()`, so the rules can be tested.
+
+## client.js
+```js
+import { button, el, fill } from '/ui.js';
+
+export function mount(root, { act }) {            // called when a game starts; draw into root
+  return {
+    update({ view, names, you, left, playing }) {}, // after every change. names: id → name; left: ms until the deadline
+    stop() {},                                      // clear timers
+  };
+}
+```
+`act(move)` sends a move and throws an Error with a message fit to show. The page allows no outside scripts, fonts or pictures.

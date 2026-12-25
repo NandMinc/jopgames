@@ -1,0 +1,11 @@
+{
+  "name": "jopgames",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.15" },
+  "scripts": {
+    "dictionary": "node --disable-warning=ExperimentalWarning scripts/build-dictionary.js",
+    "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "test": "node --disable-warning=ExperimentalWarning --test"
+  }
+}

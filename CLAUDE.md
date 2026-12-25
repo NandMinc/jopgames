@@ -1,0 +1,34 @@
+# jopgames
+
+A site of Japanese games Matt and their friends play together: pick a game, share the lobby's link, play. No accounts.
+By Matt and Nathan; Nathan hosts it (suggested: https://jopgames.pacificfish.ca).
+Design: `docs/DESIGN.md` (read before feature work). Status: `docs/PROGRESS.md` (read at session start).
+
+## Commands
+| Command | What |
+| --- | --- |
+| `npm run dictionary` | Once: download JMdict and build `dictionary.db` |
+| `npm start` | http://127.0.0.1:4690 (a second player needs a private window or another browser) |
+| `npm test` | All tests, run before committing |
+
+No npm packages and no build step: plain Node (24 on the server) and plain JS pages.
+
+## Map
+- `games/<id>/`: one folder per game. `game.js` holds the rules (server), `client.js` the page's half. `games/index.js` is the menu
+- `server/`: `rooms.js` (lobbies, hosts, timers), `app.js` (web, live updates), `dictionary.js`, `server.js` (start and stop)
+- `site/`: menu and lobby page, `ui.js` and `kana.js` shared with games
+- `scripts/`, `tests/`, `tools/` (task claims), `docs/`
+
+**Adding a game: follow `docs/ADDING-A-GAME.md`.** The lobby shouldn't need changes for one.
+
+## Rules
+- The server decides everything. `view()` sends a player only what they may see; no answers in page code.
+- The site is open to the internet: names and words are shown with `textContent`, never `innerHTML`, and input is checked on the server.
+- Nothing is saved and there are no secrets. A new need for either is a decision for DESIGN.md and changes the hosting.
+- Merging to `main` publishes the image, and the server picks it up. **That ends games being played.**
+- Every behavior change gets a test. Keep this file at 60 lines or fewer.
+
+## Working together
+Shared with Nathan; two Claudes coordinate only via GitHub. **Read `docs/WORKFLOW.md` at session start.** Short version:
+pull main → read docs/PROGRESS.md → `gh issue list --label agent-task` → claim with `node tools/claim-task.mjs <n> "note"`
+→ branch + draft PR `Closes #n` → sign comments `[Matt's Claude]` → never push to main; merge on green CI.
