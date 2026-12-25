@@ -12,7 +12,7 @@
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
 | `start({ players, settings, levels, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `levels` has each one's Japanese level (`site/levels.js`). `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words |
-| `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it |
+| `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it. Return nothing, and everyone gets a new `view`. Return something, and everyone gets only that, through `piece()`: for changes many times a second, like pen strokes. It must hold no secrets, and must not change the deadline or end the game |
 | `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
 | `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
 | `view(state, player)` | What this player's page gets. `player` is null for someone watching. Leave out anything they shouldn't know |
@@ -28,6 +28,7 @@ import { button, el, fill } from '/ui.js';
 export function mount(root, { act }) {            // called when a game starts; draw into root
   return {
     update({ view, names, you, left, playing }) {}, // after every change. names: id → name; left: ms until the deadline
+    piece(change) {},                               // optional: what act returned, if it returned something
     stop() {},                                      // clear timers
   };
 }

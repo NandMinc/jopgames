@@ -34,6 +34,11 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-25: Crossword is for doing together: no winner, no timer, no wrong-answer penalty. Each player's level or deck supplies an equal share of the
   words, and anyone can answer any of them. Every other word, if one fits, is clued by its kanji (readings of 3 or 4 kana); the rest by meaning. A hint
   shows the other half. Small kana are written big, as in Japanese crosswords, so きょう can cross よる.
+- 2026-12-25: Oekaki, the drawing game: the word is never from the drawer's own words but from another player's level or deck, so the drawer learns
+  one and someone is sure to know it (Matt). Each round everyone draws once and lends words once, so knowing the word evens out. The drawer picks from
+  three, since some words can't be drawn. A nearly right guess (the English, another word for it, one kana off) is told only to whoever made it.
+- 2026-12-25: Pen strokes are the one thing not sent as a whole new view: `act` returns the change and only that goes out. Snapshots still hold the
+  whole drawing, so a refresh or a late joiner sees it. The pictures at the end are kept by each page, not the server.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 150">
+  <!-- A crayon drawing of a house, and a guess: いえ, a house, which has え, a picture, in it -->
+  <rect width="320" height="150" fill="#ffa3bd"/>
+  <g transform="rotate(-4 110 78)">
+    <rect x="24" y="14" width="164" height="124" rx="8" fill="#fff"/>
+    <g fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M36 124C70 119 130 127 176 122" stroke="#2f9e44"/>
+      <path d="M72 121L73 77 128 76 129 121" stroke="#8a5a34"/>
+      <path d="M61 80L100 44 141 79" stroke="#e5383b"/>
+      <path d="M93 121V98H110V121" stroke="#1f6feb"/>
+      <path d="M162 36m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M162 18V20M144 36H146M149 23L151 25M150 49L148 51M162 54V56" stroke="#ff8a1f" stroke-width="5"/>
+    </g>
+  </g>
+  <path d="M222 24H290A16 16 0 0 1 306 40V78A16 16 0 0 1 290 94H232L208 108 213 90A16 16 0 0 1 206 78V40A16 16 0 0 1 222 24Z" fill="#42172b"/>
+  <g fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M221 45C219 60 222 73 229 73 233 73 234 69 235 66M243 48C248 53 250 59 250 66"/>
+    <path d="M273 39L283 43M264 55C272 54 280 52 286 51 279 59 270 69 262 77 270 68 277 64 278 71 279 78 284 77 293 76"/>
+  </g>
+  <g transform="translate(196 122) rotate(-28)"><rect x="0" y="-9" width="66" height="18" rx="4" fill="#ffd21f"/><path d="M0-9L-15-3V3L0 9Z" fill="#ff8a1f"/><path d="M12-9V9M54-9V9" stroke="#42172b" stroke-width="3"/></g>
+</svg>
