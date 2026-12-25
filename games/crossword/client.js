@@ -35,7 +35,7 @@ export function mount(root, { act }) {
   const giveUp = button('', () => send({ end: !now.view.votes.includes(now.you) }));
   const table = el('div', { className: 'cw', hidden: true },
     el('div', { className: 'cw-top' }, who, soundButton('cw-small')), status,
-    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', {}, lists, giveUp)));
+    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', { className: 'cw-side' }, lists, giveUp)));
   fill(root, table);
   stylesheet('/games/crossword/page/style.css').then(() => { table.hidden = false; });
 
@@ -84,6 +84,7 @@ export function mount(root, { act }) {
   function drawBoard() {
     const { view } = now;
     board.style.setProperty('--wide', view.width);
+    board.style.setProperty('--tall', view.shown.length / view.width);
     const mine = view.clues[at];
     const numbers = new Map(view.clues.map((c) => [c.cells[0], c.n]));
     const others = Object.entries(view.looking).filter(([id]) => id !== now.you);

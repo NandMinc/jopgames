@@ -1,11 +1,11 @@
 // Your deck: one of the presets in levels.js, with your own Anki cards mixed in if you add any.
 // Your cards are read by this page and kept in this browser: no account, and nothing is stored on the server.
 // A lobby is sent only words and readings, and forgets them when it closes.
+import { ANKI_HELP, allow, anki } from './anki.js';
 import { button, el, fill } from './ui.js';
 import { isKana } from './kana.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
 
-const ANKI = 'http://127.0.0.1:8765'; // the AnkiConnect add-on, on the player's own computer
 const KEY = 'deck';
 export const MOST_SENT = 2000; // server/rooms.js has the same limit
 
@@ -91,23 +91,8 @@ export function wordsToSend(deck, random = Math.random) {
   return deck.words.map((w) => [random(), w]).sort((a, b) => a[0] - b[0]).slice(0, MOST_SENT).map(([, w]) => w);
 }
 
-async function anki(action, params = {}, ms = 30_000) {
-  let response;
-  try {
-    // Plain text, as AnkiConnect expects. A longer wait for the permission popups, which people have to read
-    response = await fetch(ANKI, { method: 'POST', body: JSON.stringify({ action, version: 6, params }), signal: AbortSignal.timeout(ms) });
-  } catch {
-    throw Object.assign(new Error('Can’t reach Anki.'), { unreachable: true });
-  }
-  const { result, error } = await response.json();
-  if (error) throw new Error(`Anki said: ${error}`);
-  return result;
-}
-
 async function connect() {
-  const { permission, requireApikey } = await anki('requestPermission', {}, 120_000);
-  if (permission !== 'granted') throw new Error('Anki didn’t allow this site. Try again and choose Yes in Anki’s popup.');
-  if (requireApikey) throw new Error('Your AnkiConnect needs a key, which this site doesn’t ask for. Use a file or a list instead.');
+  await allow();
   return (await anki('deckNames')).sort((a, b) => a.localeCompare(b));
 }
 
@@ -173,13 +158,7 @@ function deckPicker(labels, ticked, verb, act) {
   return { list: el('div', { className: 'decks', role: 'group', ariaLabel: 'Decks' }, line(all, 'All decks', 'all'), labels.map((label, i) => line(boxes[i], label))), go, focus: () => all.focus() };
 }
 
-const HELP = [
-  'Anki has to be open on this computer.',
-  'It needs the AnkiConnect add-on. In Anki: Tools, Add-ons, Get Add-ons, code 2055492159. Then restart Anki.',
-  'Anki asks if this site is allowed. Its question may be behind this window.',
-  'Your browser may ask too. If you said no, allow it in the site settings, next to the address.',
-  'Some browsers, like Safari, block this. Try Chrome or Edge, or use a file.',
-];
+const HELP = [...ANKI_HELP, 'Some browsers, like Safari, block this. Try Chrome or Edge, or use a file.'];
 
 function setup(tell, note) {
   const body = el('div');

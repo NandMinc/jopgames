@@ -1,4 +1,5 @@
 // The hanko table: players, the board, and a panel over the board for questions.
+import { wordsToAnki } from '/anki.js';
 import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
 import { play, soundButton } from '/sound.js';
@@ -29,6 +30,7 @@ export function mount(root, { act }) {
   const players = el('ol', { className: 'hk-players' });
   players.dataset.players = ''; // the lobby puts the invite link under it
   const below = el('section', { className: 'hk-below' });
+  const toAnki = wordsToAnki();
   const table = el('div', { className: 'hk', hidden: true },
     el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, soundButton('hk-small')),
     el('div', { className: 'hk-main' },
@@ -243,9 +245,10 @@ export function mount(root, { act }) {
     if (!key) return fill(below);
     const over = view.phase === 'over';
     const ids = [...view.seats].sort((a, b) => (b === you) - (a === you));
+    toAnki.show(view.study[you]);
     fill(below,
       !over && amIn() && el('div', { className: 'hk-row' }, readyButton()),
-      el('h2', { textContent: over ? 'Words to learn from this match' : 'Words to learn' }),
+      el('h2', { textContent: over ? 'Words to learn from this match' : 'Words to learn' }), toAnki.box,
       el('div', { className: 'hk-study' }, ids.map((id) => el('div', { className: `p${seat(id)}` },
         el('h3', { textContent: name(id) }),
         over && el('p', { textContent: `${view.stats[id].right} right, ${view.stats[id].wrong} missed, ${view.stats[id].taken} taken from rivals` }),

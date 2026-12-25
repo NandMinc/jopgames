@@ -74,16 +74,18 @@ button.text-link { min-height: 0; padding: 0; border: 0; background: none; color
 @media (max-width: 40rem) { .me { flex-wrap: wrap; } .me #name { flex: 1; } .me .deck { flex: 1 1 100%; } }
 
 /* Another game for the same lobby */
+.named { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
 .swap { display: grid; gap: .6rem; margin: .8rem 0; } .swap button { display: flex; align-items: center; gap: 1rem; padding: .5rem; text-align: left; } .swap .logo { flex: none; width: 7.5rem; border-radius: .6rem; } .swap strong, .swap small { display: block; } .swap small { font-weight: 400; }
 
 /* Under a game's players */
 .with-invite { display: grid; gap: .6rem; align-content: start; min-width: 0; } .in-game { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .15rem .3rem .15rem .8rem; background: #ffffff80; border-radius: .7rem; font-weight: 600; } #main .in-game .link { width: 2.1rem; min-height: 2.1rem; background: #fff; color: var(--ink); border-color: transparent; } .in-game small { color: inherit; }
 
-/* In a game's corner: votes, sound and the way out */
-.corner-buttons { flex: none; display: flex; align-items: center; gap: .5rem; margin-left: auto; } #main .symbol { display: grid; place-items: center; width: 2.4rem; min-height: 2.4rem; padding: 0; }
-#main .worded { align-content: center; width: auto; min-width: 3.3rem; min-height: 2.9rem; padding: .15rem .35rem; border-radius: .6rem; } .worded small { font-size: .7rem; font-weight: 700; line-height: 1.1; }
-.vote-box { display: flex; align-items: center; gap: .35rem; padding: .25rem .3rem .25rem .6rem; border: 2px dashed currentColor; border-radius: .9rem; } .vote-box[hidden] { display: none; } .vote-box b { font-size: .85rem; }
-@media (max-width: 40rem) { :has(> .corner-buttons) { flex-wrap: wrap; } .corner-buttons { flex: 1 0 100%; order: -1; } .vote-box { margin-right: auto; } }
+.under { display: flex; flex-wrap: wrap; align-items: stretch; gap: .5rem; } .under > div { display: flex; }
+.vote-box { display: flex; align-items: center; gap: .3rem; padding: .15rem .3rem .15rem .8rem; background: #ffffff80; border-radius: .7rem; } .vote-box[hidden] { display: none; } .vote-box b { margin-right: .2rem; font-weight: 600; }
+#main .symbol { display: grid; place-items: center; width: 2.4rem; min-height: 2.4rem; padding: 0; }
+#main .worded { display: flex; align-items: center; gap: .3rem; width: auto; min-height: 2.1rem; padding: 0 .55rem; border-radius: .5rem; background: #fff; } .worded small { font-size: .8rem; font-weight: 700; } .worded svg { width: 1rem; height: 1rem; }
+.exit { display: flex; align-items: center; gap: .4rem; min-height: 2.4rem; padding: 0 .9rem; } .exit[hidden] { display: none; } .exit small { font-size: 1rem; }
+@media (max-width: 40rem) { .under { gap: .35rem; font-size: .92rem; } .in-game, .vote-box { gap: .25rem; padding-left: .5rem; } #main .worded { flex-direction: column; justify-content: center; gap: 0; padding: .1rem .3rem; } .worded small { font-size: .68rem; line-height: 1.1; } }
 
 /* Votes: a popup that leaves the game usable. And word that a new deck isn't in this game yet */
 .vote { position: fixed; z-index: 5; left: 50%; bottom: 1.25rem; translate: -50%; width: min(24rem, calc(100vw - 2rem)); padding: 1rem 1.25rem; overflow: hidden; text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 1.25rem; box-shadow: 0 12px 32px light-dark(#14284b55, #000c); }
@@ -91,3 +93,13 @@ button.text-link { min-height: 0; padding: 0; border: 0; background: none; color
 .vote i { position: absolute; left: 0; bottom: 0; width: 100%; height: .3rem; background: var(--yellow); transform-origin: left; animation: vote-left linear forwards; } @keyframes vote-left { from { scale: var(--from) 1; } to { scale: 0 1; } }
 .new-deck, .deck-note { padding: .6rem 1rem; color: var(--ink); background: var(--yellow); border-radius: .7rem; font-weight: 600; } .new-deck:empty, .deck-note:empty { display: none; }
 .new-deck { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; } .new-deck button { color: var(--ink); background: #fff; border-color: transparent; } .deck-note { position: sticky; bottom: 0; margin: 0; }
+
+/* During a game everything at the top is in one row, to leave the screen to the game */
+body:has(.exit:not([hidden])) #main { padding-bottom: 0; } body:has(.exit:not([hidden])) .table > * { margin-bottom: .5rem; }
+@media (min-width: 54rem) {
+  .top:has(.exit:not([hidden])) { flex-wrap: nowrap; } .top:has(.exit:not([hidden])) .me { order: 1; flex: 1 1 0; } .top:has(.exit:not([hidden])) .me #name { flex: 0 1 13rem; }
+  .top .exit { order: 2; min-height: 3.6rem; border-radius: 1.1rem; }
+}
+
+/* A game's missed words, for Anki */
+.to-anki { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; } .to-anki[hidden], .to-anki [hidden] { display: none; } .to-anki label { display: flex; align-items: center; gap: .5rem; font-weight: 600; }

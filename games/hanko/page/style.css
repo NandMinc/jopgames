@@ -108,3 +108,10 @@ body:has(.hk) { --page: 74rem; }
   .hk-options { gap: .4rem; } .hk .hk-options button { min-height: 3.4rem; padding: .3rem .5rem; gap: .4rem; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion]) :is(.hk, .hk *) { animation: none !important; transition: none !important; } }
+
+/* Beside the players, the board is as big as the screen is tall, so nobody has to scroll */
+@container (min-width: 52.01rem) {
+  .hk-main { grid-template-columns: minmax(0, clamp(24rem, 100dvh - 20rem, 38rem)) minmax(15rem, 26rem); }
+  .hk-kanji { font-size: min(2.9rem, 5.6dvh); } .hk-board.six .hk-kanji { font-size: min(2.6rem, 4.6dvh); }
+  .hk-panel { gap: min(.8rem, 1.3dvh); } .hk-word { font-size: min(5.6rem, 9dvh); line-height: 1.25; } .hk-word.long { font-size: min(3.6rem, 6dvh); } .hk-word.english { font-size: min(3rem, 5dvh); }
+}

@@ -56,6 +56,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   failed can call another. It's a popup that leaves the game usable, since clocks keep running. A deck changed during a game counts after a restart, and the page says so.
 - 2026-12-25: The host changes the lobby's game, between games only (Matt asked for the switch; host only is like the other settings). Nobody is
   dropped: a game that's too small for everyone there can't be picked. Settings start from that game's defaults.
+- 2026-12-25: Missed words go to Anki from the player's own page, through AnkiConnect, with nothing to set up (Matt). If Yomitan's API is on, cards are what
+  Yomitan would make, as in anki-inbox; otherwise they're plain, in a deck called jopgames. A word Anki has in any field is left out. A kana word
+  that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).

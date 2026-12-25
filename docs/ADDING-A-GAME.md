@@ -40,7 +40,7 @@ export function mount(root, { act }) {            // called when a game starts; 
 so games are easy to tell apart. Keep it graphic: flat shapes and real type, no mascots or cartoons, showing the idea of the game. Draw any characters as
 paths, taken from an open font: a picture can't use the site's fonts. The game's table should look like it.
 
-`/ui.js` has `stylesheet(href)` to load your styles and `picture(svg)` for drawings; `/sound.js` has `play(name)` and `soundButton()`. Put that in the table's top corner: the lobby adds its vote and exit buttons beside it, styled the same. Mark your list of players with `dataset.players = ''`, and the lobby puts the invite link under it.
+`/ui.js` has `stylesheet(href)` to load your styles and `picture(svg)` for drawings; `/sound.js` has `play(name)` and `soundButton()`. Put that in the table's top corner. The lobby's vote buttons are styled like it. `/anki.js` has `wordsToAnki()`: put its `box` by the words a player missed and give them to `show`. Mark your list of players with `dataset.players = ''`, and the lobby puts the invite link and the votes under it. Make the table fit a 1440 × 800 window without scrolling; on a phone it may scroll.
 
 A game's own styles, fonts and extra scripts go in `games/<id>/page/` (small letters, digits, dashes; `.js`, `.css`, `.svg`, `.woff2`), served at
 `/games/<id>/page/…`. Everything there is public, so no answers. `games/hanko/` is the example.

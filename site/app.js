@@ -159,7 +159,7 @@ async function room(code) {
   let was = null;
   let over = false;
   const events = new EventSource(`/api/rooms/${code}/events`);
-  leavePage = () => { over = true; events.close(); mounted?.stop?.(); };
+  leavePage = () => { over = true; events.close(); mounted?.stop?.(); exit.remove(); };
   // In solo mode an edit to the rules restarts the server, which ends every lobby. Make the same one again
   async function again() {
     leavePage();
@@ -210,7 +210,6 @@ async function room(code) {
         if (over || !was.view || was.game !== game.id || was.nth !== now.nth) return; // the lobby has moved on
         fill(table);
         mounted = client.mount(table, { act: (move) => post('act', move) });
-        putVotes();
         putInvite();
       });
     }
@@ -233,19 +232,21 @@ async function room(code) {
     fill(newDeck, text, text && button('Vote to restart', () => act('vote', { call: 'restart' }), 'quiet-button'));
   }
 
-  // The invite link goes under the game's own list of players
+  // The invite link and the votes go under the game's own list of players, the votes styled like its sound button
   const inviteSpot = el('div');
   function putInvite() {
     const list = table.querySelector('[data-players]');
     const box = el('div', { className: 'with-invite' });
     if (list) list.replaceWith(box); else table.append(box);
-    box.append(...(list ? [list] : []), inviteSpot);
+    for (const it of votes) it.className = `${table.querySelector('[data-sound]')?.className ?? ''} worded`;
+    box.append(...(list ? [list] : []), el('div', { className: 'under' }, inviteSpot, voteBox));
   }
 
-  // The game's corner: votes in a box of their own, then its sound button, then the way out
   const votes = [['restart', 'Vote to restart the game', 'Restart'], ['lobby', 'Vote to go back to the lobby', 'Lobby']].map(([kind, label, text]) => symbol(button('', () => act('vote', { call: kind })), kind, label, text));
   const voteBox = el('span', { className: 'vote-box', role: 'group', ariaLabel: 'Call a vote' }, el('b', { textContent: 'Vote' }), ...votes);
-  const exit = symbol(button('', askExit), 'exit', 'Exit the game', 'Exit');
+  const exit = symbol(button('', askExit, 'exit'), 'exit', 'Exit the game', 'Exit'); // at the top of the page, away from the game's own buttons
+  exit.hidden = true;
+  where.after(exit);
   function askExit() {
     const dialog = el('dialog', { className: 'setup', ariaLabel: 'Exit the game', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
       el('h2', { textContent: 'Exit the game?' }), el('p', { textContent: 'Only you leave. The others stay in the lobby.' }),
@@ -255,13 +256,6 @@ async function room(code) {
   }
   const leaveLobby = async () => { await act('leave'); go('/'); };
 
-  function putVotes() {
-    const sound = table.querySelector('[data-sound]');
-    const corner = el('span', { className: 'corner-buttons' });
-    if (sound) sound.replaceWith(corner); else table.prepend(corner);
-    for (const it of [...votes, exit]) it.className = `${sound?.className ?? 'symbol'} worded`;
-    corner.append(voteBox, ...(sound ? [sound] : []), exit);
-  }
   function drawVotes(now) {
     voteBox.hidden = !now.playing || !now.seated;
     exit.hidden = !now.playing || !now.you;
@@ -337,7 +331,7 @@ async function room(code) {
       const full = now.players.length >= game.players[1];
       const card = (title, more, ...inside) => el('section', { className: 'card' }, el('h2', {}, title, more && el('small', { textContent: more })), inside);
       fill(lobby,
-        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), el('div', { className: 'row' }, howTo(game), hosting && changeGame(now)))),
+        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('div', { className: 'named' }, el('h1', { textContent: game.name }), hosting && changeGame(now, 'Change')), el('p', { textContent: game.about }), howTo(game))),
         el('div', { className: 'columns' },
           el('div', {}, invite,
             card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players)),
@@ -349,8 +343,8 @@ async function room(code) {
   }
 
   /** For the host: another game for the same people. */
-  function changeGame(now) {
-    return button('Change game', () => {
+  function changeGame(now, text = 'Change game') {
+    const opener = button(text, () => {
       const dialog = el('dialog', { className: 'setup', ariaLabel: 'Change game', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
         el('h2', { textContent: 'Change game' }), el('p', { textContent: 'Everyone stays in the lobby.' }),
         el('div', { className: 'swap' }, games.filter((g) => g.id !== now.game).map((g) => {
@@ -363,6 +357,8 @@ async function room(code) {
       document.body.append(dialog);
       dialog.showModal();
     }, 'quiet-button');
+    opener.ariaLabel = opener.title = 'Change game';
+    return opener;
   }
 
   function howTo(game) {
