@@ -1,7 +1,7 @@
 /* Hanko battle looks like a Japanese matchbox label, in light and dark mode alike. Everything is under .hk. */
 @font-face { font-family: Dela; src: url(dela-latin.woff2) format("woff2"); unicode-range: U+20-7e, U+2019-201d, U+2026; font-display: swap; }
 @font-face { font-family: Dela; src: url(dela-kanji.woff2) format("woff2"); unicode-range: U+5224, U+52d5, U+5b50, U+5fc3, U+6240, U+6708, U+6728, U+6c34, U+706b, U+7269, U+751f, U+98df; font-display: swap; }
-#main:has(.hk), body:has(.hk) .top { max-width: 74rem; }
+body:has(.hk) { --page: 74rem; }
 #main:has(.hk) .lobby { max-width: 58rem; margin: 0 auto; }
 
 .hk {

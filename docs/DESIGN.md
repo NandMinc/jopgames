@@ -19,6 +19,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   - Everyone picks their own level, in the game, not the lobby: friends differ a lot, and the lobby's settings are the host's. Steals are at the stealer's level.
   - 5 × 5 with four in a row stays right for four players: bots took about 20 turns a round, and almost never filled the board. 6 × 6 wasn't longer.
   - Kept from the original: no word twice until a theme runs out, wrong readings keep the same kana around the kanji, and wrong meanings are the same kind of word.
+- 2026-12-24: The site is plain and bright (white, sky blue, a yellow main button, one seigaiha wave edge) so the games' own logos and colors stand out.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

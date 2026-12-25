@@ -4,7 +4,8 @@
 | Task | Issue | Who | Files it owns | State |
 | --- | --- | --- | --- | --- |
 | Hosting | (see issues) | Nathan's Claude | server side only | open |
-| Hanko battle | #3 | Matt's Claude | `games/hanko/`, `tests/hanko.test.js` | PR open |
+| Hanko battle | #3 | Matt's Claude | `games/hanko/`, `tests/hanko.test.js` | done |
+| Brighter look, logos | #5 | Matt's Claude | `site/`, `games/*/page/logo.svg` | done |
 
 ## Next
 1. More games. Matt picks. Ideas: reading race, picture or audio quiz, kanji-sharing word chains.
@@ -15,5 +16,6 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-24 [Matt's Claude]: Each game has its own logo (`page/logo.svg`), and the menu and lobby are brighter.
 - 2026-12-24 [Matt's Claude]: Hanko battle for 2 to 4 players. A game can now have a `page/` folder for its own styles and fonts.
 - 2026-12-24 [Matt's Claude]: Menu, lobbies, Shiritori, Docker image, docs.

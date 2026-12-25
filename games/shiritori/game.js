@@ -52,7 +52,6 @@ function loseLife(state, id, entry, { now, random, dictionary }) {
 export default {
   id: 'shiritori',
   name: 'Shiritori',
-  glyph: 'しり',
   about: 'Take turns. Each word starts with the last kana of the one before.',
   rules: [
     'Type a word in kana, kanji or romaji. It has to be in the dictionary, and nobody can say it twice.',

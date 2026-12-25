@@ -159,7 +159,6 @@ function showQuestion(state) {
 export default {
   id: 'hanko',
   name: 'Hanko battle',
-  glyph: '判子',
   about: 'Answer words to stamp squares. Four in a row wins, and you can steal.',
   rules: [
     'On your turn, pick a square. Its kanji is the theme of the word you’ll get, at your own level. Get it right and you stamp the square.',
