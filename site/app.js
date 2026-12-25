@@ -201,6 +201,7 @@ async function room(code) {
   };
   events.onmessage = async ({ data }) => {
     const now = JSON.parse(data);
+    if (now.piece) { await mounting; return mounted?.piece?.(now.piece); }
     where.textContent = '';
     const game = games.find((g) => g.id === now.game);
     if (was?.you && !now.you) { leavePage(); return gone('You left this lobby.'); }

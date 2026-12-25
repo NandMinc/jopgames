@@ -77,6 +77,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       const move = room.game.bot?.(room.state, bot.id, toolbox());
       if (!move) continue;
       room.botTimer = setTimeout(() => {
+        room.botTimer = null;
         try { room.game.act(room.state, bot.id, move, toolbox()); } catch (error) { return console.error('Test player:', error); }
         changed(room);
       }, botMs);
@@ -98,6 +99,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
   function changed(room) {
     clearTimeout(room.timer);
     clearTimeout(room.botTimer);
+    room.botTimer = null;
     if (playing(room) && room.state.deadline) {
       room.timer = setTimeout(() => {
         try {
@@ -234,8 +236,11 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     act(code, secret, move) {
       const { room, player } = mine(code, secret);
       if (!playing(room)) throw problem('No game is being played.', 409);
-      room.game.act(room.state, player.id, move, toolbox());
-      changed(room);
+      const piece = room.game.act(room.state, player.id, move, toolbox());
+      if (piece === undefined) return changed(room);
+      // A small change that happens many times a second, like a pen stroke: only that goes out, not the whole game
+      for (const page of room.pages) page.send({ piece });
+      if (solo && !room.botTimer) botTurn(room);
     },
 
     /** Keeps a page up to date. `send` gets each snapshot; `end` is called when the lobby closes. Returns what to call when the page goes. */
