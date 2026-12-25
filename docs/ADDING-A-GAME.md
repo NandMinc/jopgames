@@ -7,14 +7,16 @@
 ## game.js: the default export
 | Part | What |
 | --- | --- |
+| `levels` | `true` if players should choose a Japanese level in the lobby (`site/levels.js`) |
 | `id`, `name`, `about`, `rules` | For the menu. `rules` is a list of sentences |
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
-| `start({ players, settings, now, random, dictionary })` | Returns the game's state. `players` is a list of ids |
+| `start({ players, settings, levels, decks, now, random, dictionary })` | Returns the game's state. `players` is a list of ids. `levels` has each one's Japanese level (`site/levels.js`). `decks` has each one's own Anki words as dictionary ids, often `[]`; `dictionary.byIds(ids)` gives the words |
 | `act(state, player, move, { now, random, dictionary })` | Changes the state. Not allowed? `throw problem('Why, in words for the player.')` (from `server/rooms.js`). `move` comes from the page: check it |
 | `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
 | `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
 | `view(state, player)` | What this player's page gets. `player` is null for someone watching. Leave out anything they shouldn't know |
+| `bot(state, player, tools)` | Optional. The move a test player makes now, or null to wait. Only for `npm run solo`; without it test players let their time run out |
 
 The lobby reads two things in the state: `state.over` (true ends the game) and `state.deadline` (a time in ms, or null).
 Use the given `now` and `random`, never `Date.now()` or `Math.random()`, so the rules can be tested.
@@ -35,6 +37,8 @@ export function mount(root, { act }) {            // called when a game starts; 
 ## page/
 `page/logo.svg` is required: the game's picture on the menu and in its lobby, 320 × 150 and filled to the edges. Give it its own color and idea,
 so games are easy to tell apart. Draw any characters as paths: a picture can't use the site's fonts.
+
+`/ui.js` has `stylesheet(href)` to load your styles and `picture(svg)` for drawings; `/sound.js` has `play(name)` and `soundButton()`.
 
 A game's own styles, fonts and extra scripts go in `games/<id>/page/` (small letters, digits, dashes; `.js`, `.css`, `.svg`, `.woff2`), served at
 `/games/<id>/page/…`. Everything there is public, so no answers. `games/hanko/` is the example.

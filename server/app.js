@@ -9,15 +9,16 @@ import { LIMITS, problem } from './rooms.js';
 const SITE = fileURLToPath(new URL('../site', import.meta.url));
 const GAMES = fileURLToPath(new URL('../games', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+// 127.0.0.1:8765 is Anki on the visitor's own computer (site/deck.js)
 const HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; connect-src 'self' http://127.0.0.1:8765; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const ACTIONS = ['join', 'leave', 'kick', 'change', 'start', 'act'];
+const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
 
-export function createApp({ rooms, games }) {
-  const menu = [...games.values()].map(({ id, name, about, rules, players, settings }) => ({ id, name, about, rules, players, settings }));
+export function createApp({ rooms, games, solo = false }) {
+  const menu = [...games.values()].map(({ id, name, about, rules, players, levels = false, settings }) => ({ id, name, about, rules, players, levels, settings }));
 
   return createServer(async (request, response) => {
     const send = (status, body, type, extra) => response.writeHead(status, { ...HEADERS, 'Cache-Control': 'no-cache', 'Content-Type': type, ...extra }).end(body);
@@ -28,7 +29,7 @@ export function createApp({ rooms, games }) {
 
       if (request.method === 'POST') {
         checkOrigin(request);
-        const body = await readJson(request);
+        const body = await readJson(request, pathname.endsWith('/deck') ? 300_000 : 4096);
         if (!secret) throw problem('Your browser needs to allow cookies for this site.', 403);
         if (pathname === '/api/rooms') return json(rooms.create(secret, body));
         const [, code, action] = /^\/api\/rooms\/([A-Za-z]{5})\/([a-z]+)$/.exec(pathname) ?? [];
@@ -42,7 +43,7 @@ export function createApp({ rooms, games }) {
         // The first thing every page asks for, so it's also where a browser gets its cookie
         const secure = request.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
         const cookie = `jop=${secret ?? randomBytes(24).toString('base64url')}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}`;
-        return json({ games: menu, rooms: rooms.listed() }, 200, { 'Set-Cookie': cookie });
+        return json({ games: menu, rooms: rooms.listed(), solo }, 200, { 'Set-Cookie': cookie });
       }
       const events = /^\/api\/rooms\/([A-Za-z]{5})\/events$/.exec(pathname);
       if (events) return stream(rooms, events[1], secret ?? '', response);
@@ -70,12 +71,12 @@ function checkOrigin(request) {
   if (!host || host !== request.headers.host) throw problem('Not from this site.', 403);
 }
 
-async function readJson(request) {
+async function readJson(request, most) {
   const parts = [];
   let size = 0;
   for await (const part of request) {
     size += part.length;
-    if (size > 4096) throw problem('Too much data.', 413);
+    if (size > most) throw problem('Too much data.', 413);
     parts.push(part);
   }
   try {

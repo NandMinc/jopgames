@@ -1,4 +1,6 @@
 // The four characters, in seat order: a daruma, a lucky cat, a kappa and the moon's rabbit. All fixed drawings, no player text.
+import { picture } from '/ui.js';
+
 const INK = '#231815';
 const eyes = (m) => (x, y) => (m === 'sad' ? `<path d="M${x - 9} ${y + 4}q9 -10 18 0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
   : m === 'happy' ? `<path d="M${x - 10} ${y + 4}q10 -14 20 0" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`
@@ -66,5 +68,5 @@ export const SEALS = ['火', '水', '木', '月'];
 /** mood: idle, happy or sad */
 export function face(seat, mood) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" aria-hidden="true">${DRAW[seat](mood, eyes(mood))}</svg>`;
-  return document.importNode(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, true);
+  return picture(svg);
 }

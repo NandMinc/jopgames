@@ -1,22 +1,13 @@
-// The hanko table: players, the board, and a panel over the board for levels and questions.
+// The hanko table: players, the board, and a panel over the board for questions.
 import { romajiToKana } from '/kana.js';
-import { button, el, fill } from '/ui.js';
+import { LEVELS } from '/levels.js';
+import { play, soundButton } from '/sound.js';
+import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
-import { play, setSound, soundOn } from './page/sound.js';
 
-const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'] };
-const LEVELS = [
-  ['New', 'Everyday words, with romaji'], ['Beginner', 'N5 words, with furigana'], ['Intermediate', 'N4 to N3 words, no furigana'], ['Hard', 'N3 to N1 words, no furigana'],
-  ['Boss', 'Hard words, and you type the reading'], ['Oni', 'Obscure kanji'], ['Yokai', 'Obscure kanji, and you type the reading'],
-];
-const ORDINALS = ['', 'one', 'two', 'three', 'four'];
+const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Anki deck'] };
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
-
-const styles = () => new Promise((done) => {
-  if (document.querySelector('#hanko-css')) return done();
-  document.head.append(el('link', { id: 'hanko-css', rel: 'stylesheet', href: '/games/hanko/page/style.css', onload: done, onerror: done }));
-});
 
 function hear(kana) {
   try {
@@ -28,26 +19,23 @@ function hear(kana) {
 
 export function mount(root, { act }) {
   const roundText = el('span', { className: 'hk-round' });
-  const sound = button('', () => { setSound(!soundOn()); drawSound(); play('tap'); }, 'hk-small');
-  const drawSound = () => { sound.textContent = soundOn() ? 'Sound on' : 'Sound off'; sound.ariaPressed = String(soundOn()); };
   const say = el('p', { className: 'hk-say', role: 'status' });
   const hint = el('p', { className: 'hk-hint' });
   const again = button('', () => send({ arm: !now.view.armed }), 'hk-again');
   const bar = el('div', { className: 'hk-bar' }, el('span'));
   const problem = el('p', { className: 'hk-problem', role: 'alert' });
   const board = el('div', { className: 'hk-board' });
-  const panel = el('div', { className: 'hk-panel' });
+  const panel = el('div', { className: 'hk-panel', hidden: true });
   const players = el('ol', { className: 'hk-players' });
   const below = el('section', { className: 'hk-below' });
   const table = el('div', { className: 'hk', hidden: true },
-    el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, sound),
+    el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, soundButton('hk-small')),
     el('div', { className: 'hk-main' },
       el('div', { className: 'hk-play' }, el('div', { className: 'hk-status' }, el('div', {}, say, hint), again), bar, problem, el('div', { className: 'hk-stage' }, board, panel)),
       players),
     below);
   fill(root, table);
-  drawSound();
-  styles().then(() => { table.hidden = false; focus(); });
+  stylesheet('/games/hanko/page/style.css').then(() => { table.hidden = false; focus(); });
 
   let now = null; // the latest from the server
   let cells = [];
@@ -60,7 +48,6 @@ export function mount(root, { act }) {
   let ends = null;
   let whole = 1;
   let sending = false;
-  let sentLevel = false;
 
   async function send(move) {
     if (sending) return false;
@@ -135,12 +122,12 @@ export function mount(root, { act }) {
       const answered = view.phase === 'shown' && id === view.question.by;
       const mood = gone ? 'sad' : settled ? (winner === id ? 'happy' : 'sad') : answered ? (view.question.ok ? 'happy' : 'sad') : 'idle';
       const stamps = view.own.filter((x) => x === id).length;
-      const note = gone ? 'left' : view.phase === 'setup' || view.phase === 'round' ? (view.ready.includes(id) ? 'Ready' : 'Not ready')
-        : view.phase === 'over' ? '' : view.again[id] ? '“Go again” left' : '“Go again” used';
+      const note = gone ? 'left' : view.phase === 'round' ? (view.ready.includes(id) ? 'Ready' : 'Not ready')
+        : view.phase === 'over' ? '' : view.again[id] ? 'Has “Go again”' : '';
       return el('li', { className: `hk-player p${i} ${playing && active === id ? 'on' : ''} ${settled && winner === id ? 'on won' : ''} ${gone ? 'gone' : ''}` },
         face(i, mood),
         el('div', { className: 'hk-who' }, el('b', { textContent: now.names[id] ?? 'Someone' }), id === you && el('em', { textContent: 'you' }),
-          el('small', {}, `Level ${view.levels[id]}`, el('span', { className: 'hk-wide', textContent: `: ${LEVELS[view.levels[id] - 1][0]}` })), note && el('small', { className: view.phase === 'setup' || view.phase === 'round' || gone ? '' : 'hk-wide', textContent: note })),
+          el('small', {}, LEVELS[view.levels[id] - 1].name), note && el('small', { className: view.phase === 'round' || gone ? '' : 'hk-wide', textContent: note })),
         el('div', { className: 'hk-score' },
           view.rounds > 1 && el('span', { className: 'hk-wins', role: 'img', ariaLabel: `${view.wins[id]} of ${view.rounds} rounds won` }, Array.from({ length: view.rounds }, (_, n) => el('i', { className: n < view.wins[id] ? 'full' : '' }))),
           el('span', { className: 'hk-count', textContent: stamps }), el('small', { textContent: stamps === 1 ? 'stamp' : 'stamps' })));
@@ -149,24 +136,9 @@ export function mount(root, { act }) {
 
   // The panel over the board
 
-  function levelPicker() {
-    const { view, you } = now;
-    return el('div', { className: 'hk-levels', role: 'group', ariaLabel: 'Your level' }, LEVELS.map(([title, about], i) => {
-      const chosen = view.levels[you] === i + 1;
-      return el('button', { type: 'button', className: chosen ? 'chosen' : '', ariaPressed: String(chosen), onclick: () => { localStorage.hankoLevel = i + 1; play('tap'); send({ level: i + 1 }); } },
-        el('b', { textContent: i + 1 }), el('span', {}, el('strong', { textContent: title }), el('small', { textContent: about })));
-    }));
-  }
   function readyButton() {
     const ready = now.view.ready.includes(now.you);
-    return button(ready ? 'Not ready after all' : now.view.phase === 'round' ? 'Ready for the next round' : 'I’m ready', () => { play('tap'); send({ ready: !ready }); }, ready ? '' : 'hk-go');
-  }
-
-  function drawSetup() {
-    const { view } = now;
-    if (!amIn()) return fill(panel, el('p', { className: 'hk-sub', textContent: 'Everyone is choosing a level. You’re watching this one.' }));
-    fill(panel, el('h2', { textContent: 'Choose your level' }), levelPicker(), el('div', { className: 'hk-row' }, readyButton()),
-      el('p', { className: 'hk-sub', textContent: `${ORDINALS[view.goal][0].toUpperCase()}${ORDINALS[view.goal].slice(1)} stamps in a row wins the round. Take empty squares, or attack a rival’s stamp by typing the reading.` }));
+    return button(ready ? 'Not ready after all' : 'Ready for the next round', () => { play('tap'); send({ ready: !ready }); }, ready ? '' : 'hk-go');
   }
 
   function drawQuestion() {
@@ -176,8 +148,7 @@ export function mount(root, { act }) {
     const done = view.phase === 'shown';
     const at = coord(q.cell);
     const owner = view.own[q.cell];
-    const title = q.kind === 'steal' ? `Steal chance at ${at} for ${mine ? 'you' : name(q.by)}`
-      : q.kind === 'attack' ? (done ? `${does(q.by, 'attacked', 'attacked')} ${at}` : `${does(q.by, 'attack', 'attacks')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
+    const title = q.kind === 'attack' ? (done ? `${does(q.by, 'attacked', 'attacked')} ${at}` : `${does(q.by, 'attack', 'attacks')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
     const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}` });
     const s = q.solution;
     const { prompt } = q;
@@ -185,13 +156,13 @@ export function mount(root, { act }) {
       done ? ruby(s.word, s.kana) : q.ask === 'word' ? prompt.english : ruby(prompt.word, prompt.kana));
 
     if (!done) {
-      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'read' ? 'How is it read?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
+      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
         : `${prompt.english ? `It means “${prompt.english}”. ` : ''}${mine ? 'Type' : 'They have to type'} how it’s read${q.latin ? ', in romaji' : ''}.`;
       fill(panel, tag, big, el('p', { className: 'hk-sub', textContent: task }), q.ask === 'type' ? typing(q, mine) : options(q, mine, false));
       return;
     }
-    const outcome = q.ok ? (q.again ? 'Right! And another turn.' : q.kind === 'attack' ? 'Taken! It’s locked for this round.' : q.kind === 'steal' ? 'Stolen!' : 'Right! Stamp it.')
-      : `${q.late ? 'Out of time.' : 'Not quite.'} ${q.steal ? `${does(q.steal, 'get', 'gets')} a chance to steal it.` : q.kind === 'attack' ? 'The stamp stays.' : 'The square stays empty.'}`;
+    const outcome = q.ok ? (q.again ? 'Right! And another turn.' : q.kind === 'attack' ? 'Taken! It’s locked for this round.' : 'Right! Stamp it.')
+      : `${q.late ? 'Out of time.' : 'Not quite.'} ${q.kind === 'attack' ? 'The stamp stays.' : 'The square stays empty.'}${q.earned ? ` ${does(q.by, 'earn', 'earns')} “Go again”.` : ''}`;
     fill(panel, tag, el('p', { className: `hk-outcome ${q.ok ? 'right' : 'wrong'}`, role: 'status', textContent: outcome }), big,
       el('p', { className: 'hk-sub' }, el('b', { textContent: s.romaji }), ' means ', el('b', { textContent: s.english }),
         s.also && el('small', {}, 'Also read ', ja(s.also.kana), ` (${s.also.romaji})`), s.note && el('small', { textContent: s.note })),
@@ -222,37 +193,34 @@ export function mount(root, { act }) {
     const { view, you } = now;
     const q = view.question;
     // Drawn only when it changes, so nobody loses what they're typing
-    const key = view.phase === 'setup' ? JSON.stringify(['setup', view.levels[you], view.ready.includes(you), you]) : q ? JSON.stringify([q.n, view.phase, you]) : '';
+    const key = q ? JSON.stringify([q.n, view.phase, you]) : '';
     if (key === panelKey) return;
-    const samePhase = panelKey.startsWith('["setup"') && view.phase === 'setup';
-    const at = samePhase ? [...panel.querySelectorAll('button')].indexOf(document.activeElement) : -1;
     panelKey = key;
     panel.hidden = !key;
     board.classList.toggle('covered', Boolean(key));
     board.inert = Boolean(key);
     if (!key) return fill(panel);
-    if (view.phase === 'setup') drawSetup(); else drawQuestion();
-    if (at >= 0) panel.querySelectorAll('button')[at]?.focus(); else focus();
-    if (!samePhase) { panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in'); }
+    drawQuestion();
+    focus();
+    panel.classList.remove('in');
+    void panel.offsetWidth;
+    panel.classList.add('in');
     if (view.phase === 'shown') play(q.ok ? 'right' : 'wrong');
-    else if (q?.by === you && q.kind === 'steal') play('turn');
   }
 
   // Under the board, between rounds and at the end
 
   function drawBelow() {
     const { view, you } = now;
-    const key = view.study ? JSON.stringify([view.phase, view.round, view.levels[you], view.ready.includes(you), you]) : '';
+    const key = view.study ? JSON.stringify([view.phase, view.round, view.ready.includes(you), you]) : '';
     if (key === belowKey) return;
     const at = [...below.querySelectorAll('button')].indexOf(document.activeElement);
-    const wasOpen = below.querySelector('details')?.open;
     belowKey = key;
     if (!key) return fill(below);
     const over = view.phase === 'over';
     const ids = [...view.seats].sort((a, b) => (b === you) - (a === you));
     fill(below,
       !over && amIn() && el('div', { className: 'hk-row' }, readyButton()),
-      !over && amIn() && el('details', { open: wasOpen ?? false }, el('summary', { textContent: `Change your level (${view.levels[you]}: ${LEVELS[view.levels[you] - 1][0]})` }), levelPicker()),
       el('h2', { textContent: over ? 'Words to learn from this match' : 'Words to learn' }),
       el('div', { className: 'hk-study' }, ids.map((id) => el('div', { className: `p${seat(id)}` },
         el('h3', { textContent: name(id) }),
@@ -270,7 +238,6 @@ export function mount(root, { act }) {
     roundText.textContent = view.round ? `Round ${view.round}${view.rounds > 1 ? ` · first to ${view.rounds}` : ''}` : view.rounds > 1 ? `First to ${view.rounds} rounds` : 'One round';
     let text = '';
     let more = '';
-    if (phase === 'setup') { text = amIn() && !view.ready.includes(you) ? 'Get ready' : 'Waiting for the others'; more = 'It starts when everyone is ready.'; }
     if (phase === 'pick') {
       text = mine ? 'Your turn: pick a square' : `${name(view.turn)} is picking a square`;
       more = view.armed ? (mine ? 'Get this one right and you go again.' : 'They’re using “Go again”.') : mine ? 'Take an empty one, or attack a rival’s stamp.' : `${view.goal} in a row wins.`;
@@ -334,9 +301,6 @@ export function mount(root, { act }) {
     update(next) {
       now = next;
       const { view, you } = now;
-      // Start on the level this browser last played at
-      const last = Number(localStorage.hankoLevel);
-      if (!sentLevel && view.phase === 'setup' && amIn()) { sentLevel = true; if (LEVELS[last - 1] && last !== view.levels[you]) send({ level: last }); }
       if (view.phase !== 'pick' || view.turn !== you) column = null;
       drawStatus();
       drawPlayers();

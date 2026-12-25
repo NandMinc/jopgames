@@ -1,0 +1,40 @@
+/* Shiritori is the caterpillar from its logo, on the same green, in light and dark mode alike. Everything is under .sh. */
+.sh {
+  --green: #35d3a0; --grass: #17b685; --i: #14284b; --sun: #ffe27a; --head: #ff8f6b; --red: #b3261e;
+  color-scheme: light; color: var(--i); background: var(--green); border-radius: 1.5rem; overflow: clip; margin: .5rem 0 1.25rem; container-type: inline-size;
+}
+.sh p { margin: 0; } .sh ol { list-style: none; margin: 0; padding: 0; } .sh small { color: inherit; }
+.sh button, .sh input { color: var(--i); background: #fff; border-color: transparent; border-radius: 2rem; } .sh button:hover:not(:disabled) { border-color: var(--i); }
+.sh :focus-visible { outline: 3px solid var(--i); outline-offset: 2px; }
+
+.sh-top { display: flex; align-items: start; justify-content: space-between; gap: .75rem; padding: 1rem 1.25rem 0; } .sh .sh-small { flex: none; min-height: 2.2rem; padding: 0 .9rem; font-size: .85rem; background: #ffffff80; }
+.sh-players { display: flex; flex-wrap: wrap; gap: .5rem; min-width: 0; } .sh-players li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; padding: .3rem 1rem; background: #ffffff80; border: 3px solid transparent; border-radius: 1.5rem; font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+.sh-players .active { background: #fff; border-color: var(--i); } .sh-players .out { opacity: .6; text-decoration: line-through; } .sh-players small { color: var(--red); letter-spacing: .05em; } .sh-players em { font-size: .75rem; font-style: normal; font-weight: 700; padding: 0 .4rem; background: var(--i); color: #fff; border-radius: 1rem; }
+
+.sh-now { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; padding: 1.25rem 1.25rem 0; } .sh-now > div { flex: 1; min-width: 0; max-width: 32rem; }
+.sh-turn { font-size: 1.5rem; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
+.sh-bar { height: .8rem; margin-top: .75rem; border-radius: 1rem; background: #ffffff80; overflow: hidden; } .sh-bar span { display: block; height: 100%; border-radius: 1rem; background: var(--i); transform-origin: left; } .sh-bar.low span { background: var(--red); }
+/* What the head is saying */
+.sh-kana { position: relative; flex: none; display: grid; place-items: center; width: 7.5rem; height: 7rem; background: #fff; border-radius: 2rem; font-size: 4.2rem; line-height: 1; }
+.sh-kana::after { content: ""; position: absolute; left: 50%; bottom: -.9rem; translate: -50%; border: solid transparent; border-width: 1rem .8rem 0; border-top-color: #fff; } .my-turn .sh-kana { background: var(--sun); animation: sh-hop .5s ease-out 2; } .my-turn .sh-kana::after { border-top-color: var(--sun); }
+
+.sh-bug { display: flex; align-items: center; justify-content: end; padding: 1.4rem 1.25rem 1.6rem; min-height: 11.5rem; } .sh-head { flex: none; width: 7.5rem; margin-left: -1.3rem; z-index: 1; } .sh-head svg { display: block; width: 100%; animation: sh-nod 2.4s ease-in-out infinite alternate; }
+.sh .sh-body { flex: 1; min-width: 0; display: flex; justify-content: end; overflow: hidden; padding: 1rem 0; mask-image: linear-gradient(90deg, transparent, #000 4rem); }
+.sh-body li { flex: none; display: grid; place-content: center; justify-items: center; min-width: 5.6rem; height: 5.6rem; margin-left: -.9rem; padding: 0 1.4rem; background: #fff; border-radius: 3rem; font-size: 1.35rem; font-weight: 700; line-height: 1.2; white-space: nowrap; translate: 0 .5rem; box-shadow: -3px 0 0 var(--green); }
+.sh-body .odd { background: var(--sun); translate: 0 -.5rem; } .sh-body small { font-size: .85rem; font-weight: 600; } .sh-body b { color: #c2410c; }
+.sh-body .new { animation: sh-grow .45s cubic-bezier(.3, 1.6, .6, 1); }
+@keyframes sh-grow { from { scale: 0; margin-left: -5rem; } } @keyframes sh-nod { from { rotate: -3deg; } to { rotate: 3deg; } } @keyframes sh-hop { 40% { translate: 0 -.5rem; } }
+
+/* Grass, with a wavy top */
+.sh-ground { position: relative; padding: 1rem 1.25rem 1.25rem; background: var(--grass); } .sh-ground::before { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: .9rem; background: radial-gradient(ellipse 1.5rem .9rem at 50% 100%, var(--grass) 98%, transparent) 0 100% / 2.8rem 100% repeat-x; }
+.sh form { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .75rem; } .sh form input { flex: 1 1 14rem; min-width: 0; font-size: 1.3rem; padding: .5rem 1.3rem; } .sh .sh-say { background: var(--i); color: #fff; } .sh .sh-say:hover { background: #24407a; } .sh form button:disabled { opacity: .55; }
+.sh-problem { font-weight: 700; } .sh-problem:not(:empty) { display: inline-block; margin-bottom: .75rem; padding: .35rem 1rem; background: #fff; color: var(--red); border-radius: 1.2rem; }
+.sh-chain { display: grid; gap: .45rem; max-height: 22rem; overflow-y: auto; border-radius: 1rem; } .done .sh-chain { max-height: 16rem; }
+.sh-chain li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; padding: .55rem 1.1rem; background: #fff; border-radius: 1.1rem; } .sh-chain .mine { background: #fff6d6; } .sh-chain .lost { background: #ffe5de; } .sh-chain b { color: #45567a; font-size: .9rem; } .sh-chain small { flex-basis: 100%; color: #45567a; } .sh-word { font-size: 1.35rem; } .sh-star { color: #8a5a00; font-size: .85rem; font-weight: 700; }
+
+@container (max-width: 34rem) {
+  .sh-top { padding: .75rem .75rem 0; } .sh-players li { padding: .15rem .7rem; font-size: .92rem; } .sh-now { padding: .9rem .75rem 0; gap: .75rem; } .sh-turn { font-size: 1.2rem; }
+  .sh-kana { width: 5.6rem; height: 5.4rem; font-size: 3rem; border-radius: 1.5rem; } .sh-bug { padding: 1.1rem .75rem 1.3rem; min-height: 9rem; } .sh-head { width: 5.6rem; margin-left: -1rem; }
+  .sh-body li { min-width: 4.4rem; height: 4.4rem; padding: 0 1rem; font-size: 1.1rem; } .sh-body { mask-image: linear-gradient(90deg, transparent, #000 2rem); } .sh-ground { padding: .75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .sh * { animation: none !important; } }

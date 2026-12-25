@@ -37,10 +37,13 @@ function nextTurn(state, now) {
 
 function loseLife(state, id, entry, { now, random, dictionary }) {
   state.lives[id] -= 1;
-  // Something they could have said
-  const options = dictionary.starting(state.kana).filter((w) => length(w) >= state.settings.min && lastKana(w.reading) !== 'ん' && !state.used.includes(toHiragana(w.reading)));
+  // Something they could have said, from their own deck if they can
+  const fits = (w) => length(w) >= state.settings.min && lastKana(w.reading) !== 'ん' && !state.used.includes(toHiragana(w.reading));
+  const deck = state.decks[id] ?? [];
+  const own = !deck.length ? [] : dictionary.byIds(deck).filter((w) => isKana(w.reading) && firstKana(w.reading) === state.kana && (w.noun || !state.settings.nouns) && (w.common || !state.settings.common) && fits(w));
+  const options = own.length ? own : dictionary.starting(state.kana).filter(fits);
   const { word, reading, meaning } = options[Math.floor(random() * options.length)] ?? {};
-  state.chain.push({ by: id, out: state.lives[id] === 0, ...entry, example: word && { word, reading, meaning } });
+  state.chain.push({ by: id, out: state.lives[id] === 0, ...entry, example: word && { word, reading, meaning, deck: own.length > 0 } });
   state.stuck += 1;
   if (state.stuck >= alive(state).length) { // everyone has had a go at this kana
     state.kana = STARTS[Math.floor(random() * STARTS.length)];
@@ -56,6 +59,7 @@ export default {
   rules: [
     'Type a word in kana, kanji or romaji. It has to be in the dictionary, and nobody can say it twice.',
     'Your word starts with the last kana of the one before. しゃ passes on や, and コーヒー passes on ひ.',
+    'Add your Anki deck at the top of the page and words from it get a star. Lose a life, and you’ll see one from your deck that would have worked.',
     'Run out of time or say a word ending in ん, and you lose a life. The last player with lives left wins.',
   ],
   players: [2, 8],
@@ -67,10 +71,10 @@ export default {
     { id: 'common', label: 'Common words only', default: false },
   ],
 
-  start({ players, settings, now, random }) {
+  start({ players, settings, decks = {}, now, random }) {
     const order = players.map((id) => ({ id, key: random() })).sort((a, b) => a.key - b.key).map((p) => p.id);
     return {
-      settings, order, turn: 0, lives: Object.fromEntries(order.map((id) => [id, settings.lives])),
+      settings, order, decks, turn: 0, lives: Object.fromEntries(order.map((id) => [id, settings.lives])),
       kana: STARTS[Math.floor(random() * STARTS.length)], used: [], chain: [], stuck: 0,
       deadline: settings.seconds ? now + settings.seconds * 1000 : null, over: false, winner: null,
     };
@@ -84,10 +88,10 @@ export default {
     const kana = normalize(text);
     // Kanji as typed; romaji only means something as kana
     const found = [...tools.dictionary.find(text), ...(kana === toHiragana(text) ? [] : tools.dictionary.find(kana))];
-    const { word, reading, meaning } = judge(found, { kana: state.kana, used: state.used, settings: state.settings });
+    const { id: row, word, reading, meaning } = judge(found, { kana: state.kana, used: state.used, settings: state.settings });
     state.used.push(toHiragana(reading));
     if (lastKana(reading) === 'ん') return loseLife(state, id, { why: 'n', word, reading, meaning }, tools);
-    state.chain.push({ by: id, word, reading, meaning });
+    state.chain.push({ by: id, word, reading, meaning, deck: state.decks[id]?.includes(row) ?? false });
     state.kana = lastKana(reading);
     state.stuck = 0;
     nextTurn(state, tools.now);
@@ -102,6 +106,13 @@ export default {
     state.lives[id] = 0;
     state.chain.push({ by: id, why: 'left', out: true });
     if (state.order[state.turn] === id || alive(state).length <= 1) nextTurn(state, now);
+  },
+
+  /** What a test player does now (npm run solo). */
+  bot(state, id, { random, dictionary }) {
+    if (state.order[state.turn] !== id) return null;
+    const words = dictionary.starting(state.kana).filter((w) => isKana(w.reading) && length(w) >= state.settings.min && lastKana(w.reading) !== 'ん' && !state.used.includes(toHiragana(w.reading)));
+    return words.length && random() < 0.9 ? { word: words[Math.floor(random() * words.length)].reading } : { pass: true };
   },
 
   view: (state) => ({
