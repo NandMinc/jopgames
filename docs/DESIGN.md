@@ -42,6 +42,10 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   three, since some words can't be drawn. A nearly right guess (the English, another word for it, one kana off) is told only to whoever made it.
 - 2026-12-25: Pen strokes are the one thing not sent as a whole new view: `act` returns the change and only that goes out. Snapshots still hold the
   whole drawing, so a refresh or a late joiner sees it. The pictures at the end are kept by each page, not the server.
+- 2026-12-25: Hanko's challenges can be defended (Matt). The challenger types a word one level up (an Expert's or an own-deck player's has two thirds of the
+  time instead: nothing harder to ask). If that's right, the owner gets one word at their own level. Then the square locks for whoever won, also after a miss.
+  Bots that build and block lines, right 70% of the time and 55% on a challenge, first round won by turn order, before and now: two players 30/70 and
+  59/41, three 26/42/32 and 39/32/29, four 19/34/24/23 and 28/25/23/23. About one challenge in six now takes the stamp; before, seven in ten did.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

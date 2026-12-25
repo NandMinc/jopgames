@@ -1,18 +1,21 @@
 // Hanko battle: answer a word at your own level to stamp a square. Four in a row wins the round.
 //
 // state.phase goes pick → ask → shown → pick … → round → pick … until someone has won enough rounds.
+// A question is a claim (an empty square), an attack (a rival's stamp), or a defend: once an attack is answered right, the owner
+// gets a word too, so it goes ask → shown → ask → shown. Then the square is locked for whoever won.
 //
 // What keeps it fair (docs/DESIGN.md has the numbers): missing a word earns you "Go again", and whoever won starts the next round
 // while someone behind gets a head start stamp.
 import { problem as refuse } from '../../server/rooms.js';
 import { romaji } from '../../site/kana.js';
 import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
-import { LEVELS, WORDS, alsoRead, makeQuestion, mark, shuffle } from './questions.js';
+import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, shuffle } from './questions.js';
 import { LIST } from './words.js';
 
 const PICK_MS = 45_000;
 const RIGHT_MS = 4_000; // how long an answer stays up
 const WRONG_MS = 9_000; // longer, to learn the word
+const RUSH = 2 / 3; // of the usual time, for a challenge when there are no harder words
 const ROUND_MS = 60_000;
 const MOST_HEAD_START = 3;
 
@@ -66,16 +69,26 @@ function toPick(state, id, now) {
   Object.assign(state, { phase: 'pick', turn: id, armed: false, question: null, deadline: state.settings.seconds ? now + PICK_MS : null });
 }
 
-function ask(state, { cell, by, kind }, { now, random, dictionary }) {
+/** `from` is who's attacking, when `by` defends. */
+function ask(state, { cell, by, kind, from = null }, { now, random, dictionary }) {
   const { own, ...question } = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, seen: new Set(state.used.map((id) => wordOf(state, id).word)), deck: state.decks[by], random, dictionary });
   if (own) state.deckWords[own.id] = own;
   state.used = [...state.used.filter((id) => id !== question.word), question.word];
   state.asked += 1;
   // Typing takes longer than choosing
-  const ms = state.settings.seconds * 1000 * (question.ask === 'type' ? 2 : 1);
-  state.question = { ...question, n: state.asked, cell, by, kind, ms, ok: null, answer: null, late: false };
+  const rush = kind === 'attack' && !harder(state.levels[by]);
+  const ms = Math.round(state.settings.seconds * (question.ask === 'type' ? 2 : 1) * (rush ? RUSH : 1)) * 1000;
+  state.question = { ...question, n: state.asked, cell, by, kind, from, ms, ok: null, answer: null, late: false };
   state.phase = 'ask';
   state.deadline = ms ? now + ms : null;
+}
+
+function take(state, id) {
+  const q = state.question;
+  q.taker = id;
+  state.own[q.cell] = id;
+  if (state.armed) state.again[id] = false; // used up only when it works
+  if (q.kind !== 'claim') { state.locked[q.cell] = true; state.stats[id].taken += 1; }
 }
 
 function result(state, ok, answer, now) {
@@ -83,12 +96,12 @@ function result(state, ok, answer, now) {
   Object.assign(q, { ok, answer });
   state.phase = 'shown';
   state.deadline = now + (ok ? RIGHT_MS : WRONG_MS);
-  if (ok) {
-    state.own[q.cell] = q.by;
-    if (state.armed) state.again[q.by] = false; // used up only when it works
-    state.stats[q.by].right += 1;
-    if (q.kind === 'attack') { state.locked[q.cell] = true; state.stats[q.by].taken += 1; }
-  } else {
+  // Who the square goes to, if it changes hands. An attack that's answered right still has to get past the owner
+  q.defender = ok && q.kind === 'attack' ? state.own[q.cell] : null;
+  if (q.kind === 'defend' ? !ok : ok && !q.defender) take(state, q.from ?? q.by);
+  else if (q.kind !== 'claim' && !q.defender && state.own[q.cell]) state.locked[q.cell] = true; // the owner won
+  if (ok) state.stats[q.by].right += 1;
+  else {
     q.earned = !state.again[q.by];
     state.again[q.by] = true;
     state.stats[q.by].wrong += 1;
@@ -96,18 +109,21 @@ function result(state, ok, answer, now) {
   }
 }
 
-/** After an answer has been seen: end the round, or pass the turn on. */
+/** After an answer has been seen: let the owner defend, end the round, or pass the turn on. */
 function carryOn(state, tools) {
-  const { ok, by } = state.question;
-  if (ok) {
-    const line = lines(state.size, state.settings.goal).find((cells) => cells.every((i) => state.own[i] === by));
-    if (line) return endRound(state, by, line, tools.now);
+  const q = state.question;
+  const by = q.from ?? q.by; // whose turn it is
+  if (q.defender && !state.gone.includes(q.defender)) return ask(state, { cell: q.cell, by: q.defender, kind: 'defend', from: by }, tools);
+  if (q.defender) take(state, by); // they left before they could
+  if (q.taker) {
+    const line = lines(state.size, state.settings.goal).find((cells) => cells.every((i) => state.own[i] === q.taker));
+    if (line) return endRound(state, q.taker, line, tools.now);
   }
   if (state.own.every(Boolean)) {
     const best = present(state).reduce((a, b) => ((held(state, b) - held(state, a) || state.missed[a].length - state.missed[b].length) > 0 ? b : a));
     return endRound(state, best, null, tools.now);
   }
-  toPick(state, state.armed && ok ? by : next(state, by), tools.now);
+  toPick(state, state.armed && q.taker && !state.gone.includes(by) ? by : next(state, by), tools.now);
 }
 
 function endRound(state, id, line, now) {
@@ -144,29 +160,30 @@ const learned = (state, id) => {
 
 /** The question as everyone sees it. The answer is only there once it's been given. */
 function showQuestion(state) {
-  const { n, cell, by, kind, earned, ask: how, options, right, ok, answer, late, ms, word } = state.question;
+  const { n, cell, by, kind, from, defender, taker, earned, ask: how, options, right, ok, answer, late, ms, word } = state.question;
   const w = wordOf(state, word);
   const done = state.phase === 'shown';
   const prompt = how === 'word' ? { english: w.english } : {
     word: w.word,
     kana: how === 'mean' && w.level === 2 ? w.kana : null,
     romaji: how === 'mean' && w.level === 1 ? romaji(w.kana) : null,
-    english: how === 'type' && w.level <= 2 ? w.english : null,
+    english: how === 'type' && (w.level <= 2 || LEVELS[state.levels[by]].choose) ? w.english : null,
   };
   return {
-    n, cell, by, kind, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
-    ...(done && { ok, answer, late, right, earned: earned ?? false, again: ok && state.armed, solution: learned(state, word) }),
+    n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
+    ...(done && { ok, answer, late, right, earned: earned ?? false, defender, again: Boolean(taker) && state.armed, solution: learned(state, word) }),
   };
 }
 
 export default {
   id: 'hanko',
   name: 'Hanko battle',
-  about: 'Answer words to stamp squares. Four in a row wins, and rivals can take yours.',
+  about: 'Answer words to stamp squares. Four in a row wins, and rivals can challenge yours.',
   rules: [
     'On your turn, pick a square. Its kanji is the theme of the word you’ll get, at your own level. Beginners choose an answer, and everyone else types how it’s read. Get it right and you stamp the square.',
     'Four in a row wins the round. If the board fills up, the most stamps wins, and a tie goes to whoever missed fewer words.',
-    'You can attack a rival’s stamp. You always type the reading for that, even as a beginner. Take it and it’s locked for the round.',
+    'You can challenge a rival’s stamp. You get one word from a level above yours, and always type how it’s read. If you’re an Expert or use your own deck, you get less time instead.',
+    'Get it right and the owner has one chance to defend, with a word at their own level. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
     'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
     'Everyone chooses their own level in the lobby, or their own Anki deck. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
   ],
@@ -254,7 +271,14 @@ export default {
     state.own.forEach((x, i) => { if (x === id) { state.own[i] = null; state.locked[i] = false; } });
     if (state.first === id) state.first = next(state, id);
     if (state.phase === 'round') { if (allReady(state)) startRound(state, tools); return; }
-    if (state.phase === 'pick' ? state.turn === id : state.question.by === id) toPick(state, next(state, id), tools.now);
+    if (state.phase === 'pick') { if (state.turn === id) toPick(state, next(state, id), tools.now); return; }
+    const q = state.question;
+    if (state.turn === id) return toPick(state, next(state, id), tools.now);
+    // A defender who leaves loses the square
+    if (q.by === id) {
+      if (state.phase === 'ask') take(state, q.from);
+      carryOn(state, tools);
+    }
   },
 
   /** What a test player does now (npm run solo). */
@@ -269,7 +293,7 @@ export default {
     }
     const q = state.question;
     if (state.phase !== 'ask' || q.by !== id) return null; // answers stay up for their usual time, so you can read them
-    const right = random() < 0.7;
+    const right = random() < (q.kind === 'attack' ? 0.55 : 0.7);
     return { n: q.n, answer: q.ask === 'type' ? (right ? romaji(wordOf(state, q.word).kana) : 'nu') : right ? q.right : (q.right + 1) % q.options.length };
   },
 

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { openDictionary } from '../server/dictionary.js';
 import { romaji, toHiragana } from '../site/kana.js';
 import game, { lines } from '../games/hanko/game.js';
-import { LEVELS, WORDS, alsoRead, makeQuestion, mark, wrongMeanings } from '../games/hanko/questions.js';
+import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, wrongMeanings } from '../games/hanko/questions.js';
 import { ALSO } from '../games/hanko/words.js';
 
 const dictionary = openDictionary(process.env.DICTIONARY ?? fileURLToPath(new URL('../dictionary.db', import.meta.url)));
@@ -55,7 +55,8 @@ describe('hanko words', () => {
       assert.ok(q.options.length === 4 && q.options[q.right] && [1, 2].includes(WORDS[q.word].level));
     }
     for (const [level, words] of [[2, 3], [3, 4], [4, 5]]) assert.deepEqual([make(level).ask, WORDS[make(level).word].level], ['type', words]);
-    assert.equal(make(1, true).ask, 'type');
+    for (const [level, words] of [[1, 3], [2, 4], [3, 5], [4, 5]]) assert.deepEqual([make(level, true).ask, WORDS[make(level, true).word].level], ['type', words]); // a challenge is a level up
+    assert.deepEqual([1, 2, 3, 4, 5].map(harder), [[3], [4], [5], null, null]);
   });
 });
 
@@ -116,7 +117,70 @@ describe('hanko battle', () => {
     assert.deepEqual([state.own[0], state.phase, state.turn], [null, 'pick', 'b']);
   });
 
-  it('attacks by typing, and locks what was taken', () => {
+  it('lets the owner defend, then locks the square for whoever won', () => {
+    for (const saved of [true, false]) {
+      const state = begin();
+      state.own[7] = 'b';
+      game.act(state, 'a', { pick: 7 }, tools());
+      const seen = game.view(state, 'a').question;
+      assert.deepEqual([seen.kind, seen.ask, WORDS[state.question.word].level, Boolean(seen.prompt.english)], ['attack', 'type', 3, true]); // a beginner sees what it means
+      reply(state, true);
+      assert.deepEqual([state.own[7], state.locked[7], game.view(state, 'a').question.defender], ['b', false, 'b']);
+      carryOn(state);
+      const q = state.question;
+      assert.deepEqual([state.phase, q.kind, q.by, q.from, q.ask, state.turn], ['ask', 'defend', 'b', 'a', 'mean', 'a']); // b's own level: a beginner chooses
+      assert.throws(() => game.act(state, 'a', { answer: 0, n: q.n }, tools()), /your question/);
+      reply(state, saved);
+      carryOn(state);
+      assert.deepEqual([state.own[7], state.locked[7], state.stats.a.taken, state.phase, state.turn], [saved ? 'b' : 'a', true, saved ? 0 : 1, 'pick', 'b']);
+      state.turn = 'c';
+      assert.throws(() => game.act(state, 'c', { pick: 7 }, tools()), /locked/);
+    }
+  });
+
+  it('wins the round, or goes again, only if the challenge gets past the owner', () => {
+    for (const saved of [true, false]) {
+      const state = begin();
+      state.own[0] = state.own[1] = state.own[2] = 'a';
+      state.own[3] = 'b';
+      turn(state, 'a', 3);
+      assert.equal(state.over, false);
+      reply(state, saved); carryOn(state);
+      assert.deepEqual([state.over, state.winner], saved ? [false, null] : [true, 'a']);
+      const two = begin();
+      two.own[3] = 'b';
+      game.act(two, 'a', { arm: true }, tools());
+      turn(two, 'a', 3);
+      reply(two, saved); 
+      assert.equal(game.view(two, 'a').question.again, !saved);
+      carryOn(two);
+      assert.deepEqual([two.turn, two.again.a], saved ? ['b', true] : ['a', false]);
+    }
+  });
+
+  it('settles a challenge when either player leaves', () => {
+    const start = (steps) => { const state = begin(); state.own[7] = 'b'; game.act(state, 'a', { pick: 7 }, tools()); if (steps > 0) reply(state, true); if (steps > 1) carryOn(state); return state; };
+    for (const steps of [0, 1, 2]) {
+      const owner = start(steps);
+      game.leave(owner, 'b', tools());
+      if (steps === 0) reply(owner, true);
+      if (steps < 2) carryOn(owner);
+      assert.deepEqual([owner.own[7], owner.locked[7], owner.phase, owner.turn], ['a', true, 'pick', 'c'], `owner, ${steps}`);
+      const challenger = start(steps);
+      game.leave(challenger, 'a', tools());
+      assert.deepEqual([challenger.own[7], challenger.phase, challenger.turn], ['b', 'pick', 'b'], `challenger, ${steps}`);
+    }
+  });
+
+  it('gives an Expert’s challenge less time, as there’s nothing harder', () => {
+    const state = begin();
+    state.own[7] = 'b';
+    state.levels.a = 4;
+    game.act(state, 'a', { pick: 7 }, tools());
+    assert.deepEqual([state.question.ms, game.view(state, 'a').question.rush], [13_000, true]);
+  });
+
+  it('challenges by typing', () => {
     const state = begin();
     state.levels.a = 2;
     state.own[7] = 'b';
@@ -124,17 +188,13 @@ describe('hanko battle', () => {
     assert.equal(state.question.ask, 'type');
     assert.throws(() => game.act(state, 'a', { answer: 'xx', n: state.question.n }, tools()), /kana or romaji/);
     assert.equal(state.phase, 'ask');
-    reply(state, true);
-    carryOn(state);
-    assert.deepEqual([state.own[7], state.locked[7], state.turn], ['a', true, 'b']);
-    assert.throws(() => game.act(state, 'b', { pick: 7 }, tools()), /locked/);
   });
 
-  it('leaves the stamp when an attack fails, with no steal', () => {
+  it('locks the stamp for its owner when a challenge misses', () => {
     const state = begin();
     state.own[7] = 'b';
     turn(state, 'a', 7, false);
-    assert.deepEqual([state.own[7], state.phase, state.turn], ['b', 'pick', 'b']);
+    assert.deepEqual([state.own[7], state.locked[7], state.phase, state.turn], ['b', true, 'pick', 'b']);
   });
 
   it('“Go again” gives one more turn, is used up when it works, and a miss earns it', () => {
@@ -259,10 +319,14 @@ describe('hanko battle', () => {
           const open = [...state.own.keys()].filter((i) => state.own[i] !== state.turn && !state.locked[i]);
           game.act(state, state.turn, { pick: open[Math.floor(random() * open.length)] }, tools(0, random));
           const w = WORDS[state.question.word];
-          if (seen.has(w.id)) assert.ok(WORDS.filter((x) => x.theme === w.theme && LEVELS[state.levels[state.question.by]].words.includes(x.level)).every((x) => seen.has(x.id)), w.word);
+          const level = state.levels[state.question.by];
+          const from = (state.question.kind === 'attack' && harder(level)) || LEVELS[level].words;
+          if (seen.has(w.id)) assert.ok(WORDS.filter((x) => x.theme === w.theme && from.includes(x.level)).every((x) => seen.has(x.id)), w.word);
           seen.add(w.id);
+        } else if (state.phase === 'ask' && state.question.kind === 'defend' && random() < 0.3) { seen.add(state.question.word); reply(state, false);
         } else if (state.phase === 'ask' && random() < 0.7) reply(state, true);
         else { game.timeUp(state, tools(0, random)); }
+        if (state.question) seen.add(state.question.word);
         if (seed % 10 === 0 && steps === 40) game.leave(state, ids[0], tools(0, random));
       }
       assert.ok(ids.includes(state.winner));
