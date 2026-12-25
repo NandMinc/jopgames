@@ -1,0 +1,9 @@
+# Only what the image needs
+*
+!package.json
+!server
+!games
+!site
+!scripts
+**/.env*
+**/*.db*

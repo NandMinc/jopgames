@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, describe, it } from 'node:test';
+import { games } from '../games/index.js';
+import { createApp } from '../server/app.js';
+import { LIMITS, makeRooms, problem } from '../server/rooms.js';
+
+/** The smallest game there is: first to say "win" wins. */
+const tiny = {
+  id: 'tiny', name: 'Tiny', glyph: '小', about: '', rules: [], players: [2, 3], settings: [{ id: 'speed', label: 'Speed', options: [[1, 'slow'], [2, 'fast']], default: 1 }, { id: 'loud', label: 'Loud', default: false }],
+  start: ({ players }) => ({ players, over: false, winner: null, gone: [] }),
+  act(state, id, move) { if (move.say !== 'win') throw problem('No.'); Object.assign(state, { over: true, winner: id }); },
+  timeUp() {},
+  leave: (state, id) => { state.gone.push(id); },
+  view: (state, you) => ({ winner: state.winner, gone: state.gone, you }),
+};
+
+describe('lobbies', () => {
+  let time;
+  let rooms;
+  beforeEach(() => { time = 0; rooms = makeRooms({ games: new Map([['tiny', tiny]]), tools: {}, now: () => time }); });
+  const page = (code, who) => { const seen = []; const stop = rooms.listen(code, who, { send: (s) => seen.push(structuredClone(s)), end: () => seen.push('end') }); return { now: () => seen.at(-1), stop }; };
+  function pair() {
+    const { code } = rooms.create('ann', { game: 'tiny', name: 'Ann' });
+    const a = page(code, 'ann');
+    rooms.join(code, 'ben', { name: 'Ben' });
+    return { code, a, b: page(code, 'ben') };
+  }
+
+  it('plays a whole game, twice', () => {
+    const { code, a, b } = pair();
+    rooms.start(code, 'ann');
+    assert.equal(b.now().playing, true);
+    assert.throws(() => rooms.act(code, 'ben', { say: 'no' }), /No/);
+    rooms.act(code, 'ben', { say: 'win' });
+    assert.deepEqual([a.now().playing, a.now().view.winner, a.now().view.you], [false, b.now().you, a.now().you]);
+    assert.notEqual(a.now().you, b.now().you);
+    rooms.start(code, 'ann');
+    assert.deepEqual([a.now().playing, a.now().view.winner], [true, null]);
+  });
+  it('only lets the host run things, and never shows anyone the secret', () => {
+    const { code, a, b } = pair();
+    for (const act of [() => rooms.start(code, 'ben'), () => rooms.change(code, 'ben', {}), () => rooms.kick(code, 'ben', { player: a.now().you }), () => rooms.start(code, 'stranger')]) assert.throws(act, { status: 403 });
+    rooms.kick(code, 'ann', { player: b.now().you });
+    assert.equal(b.now().you, null);
+    assert.ok(!JSON.stringify(a.now()).includes('ann'));
+  });
+  it('checks settings, and keeps them during a game', () => {
+    const { code, a } = pair();
+    rooms.change(code, 'ann', { settings: { speed: 2, loud: true }, listed: true });
+    assert.deepEqual([a.now().settings, a.now().listed], [{ speed: 2, loud: true }, true]);
+    for (const settings of [{ speed: 3 }, { speed: '2' }, { loud: 1 }, { __proto__: null, constructor: 1 }]) assert.throws(() => rooms.change(code, 'ann', { settings }), /exist/);
+    rooms.start(code, 'ann');
+    assert.throws(() => rooms.change(code, 'ann', { settings: { speed: 1 } }), { status: 409 });
+  });
+  it('names: needed, tidied, and never the same twice', () => {
+    const { code, a } = pair();
+    assert.throws(() => rooms.join(code, 'cat', { name: ' \u202e ' }), /name/);
+    rooms.join(code, 'cat', { name: '  ANN ' });
+    assert.equal(a.now().players[2].name, 'ANN 2');
+    assert.throws(() => rooms.join(code, 'dan', { name: 'Dan' }), /full/);
+  });
+  it('someone who joins during a game plays in the next one', () => {
+    const { code, a } = pair();
+    rooms.start(code, 'ann');
+    rooms.join(code, 'cat', { name: 'Cat' });
+    assert.equal(a.now().playing, true);
+    assert.equal(a.now().players.length, 3);
+  });
+  it('needs two people who are really there', () => {
+    const { code, b } = pair();
+    b.stop();
+    assert.throws(() => rooms.start(code, 'ann'), /at least 2/);
+  });
+  it('passes the host on, tells the game who left, and closes when empty', () => {
+    const { code, a, b } = pair();
+    rooms.start(code, 'ann');
+    const ann = a.now().you;
+    rooms.leave(code, 'ann');
+    assert.deepEqual([b.now().host, b.now().view.gone], [b.now().you, [ann]]);
+    rooms.leave(code, 'ben');
+    assert.equal(b.now(), 'end');
+    assert.throws(() => rooms.join(code, 'ann', { name: 'Ann' }), { status: 404 });
+  });
+  it('gives people time to come back, then lets them go', () => {
+    const { code, a, b } = pair();
+    a.stop();
+    time += LIMITS.awayMs - 1; rooms.sweep();
+    assert.equal(b.now().players.length, 2);
+    time += 2; rooms.sweep();
+    assert.deepEqual([b.now().players.map((p) => p.name), b.now().host], [['Ben'], b.now().you]);
+    b.stop();
+    time += LIMITS.emptyMs + 1; rooms.sweep();
+    assert.equal(rooms.count(), 0);
+    assert.ok(code);
+  });
+  it('lists only lobbies whose host said so', () => {
+    const { code } = pair();
+    assert.equal(rooms.listed().length, 0);
+    rooms.change(code, 'ann', { listed: true });
+    assert.deepEqual(rooms.listed(), [{ code, game: 'tiny', host: 'Ann', players: 2, max: 3, playing: false }]);
+  });
+});
+
+it('every game on the menu has what the lobby needs', () => {
+  for (const [id, game] of games) {
+    assert.equal(game.id, id);
+    assert.match(id, /^[a-z0-9-]+$/);
+    for (const part of ['start', 'act', 'timeUp', 'leave', 'view']) assert.equal(typeof game[part], 'function', `${id}.${part}`);
+    for (const s of game.settings) assert.ok(s.options ? s.options.some(([v]) => v === s.default) : typeof s.default === 'boolean', `${id}: ${s.id}`);
+  }
+});
+
+describe('the web side', () => {
+  let server;
+  let site;
+  let rooms;
+  before(async () => {
+    rooms = makeRooms({ games, tools: { dictionary: { find: () => [], starting: () => [] } } });
+    server = createApp({ rooms, games });
+    await new Promise((done) => server.listen(0, '127.0.0.1', done));
+    site = `http://127.0.0.1:${server.address().port}`;
+  });
+  after(() => { rooms.stop(); server.close(); server.closeAllConnections(); });
+  const person = async () => (await fetch(`${site}/api/menu`)).headers.get('set-cookie').split(';')[0];
+  const post = (path, cookie, body, origin = site) => fetch(site + path, { method: 'POST', headers: { cookie, origin }, body: JSON.stringify(body) });
+
+  it('serves pages and each game’s page half, and nothing else', async () => {
+    for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
+    for (const path of ['/games/shiritori/game.js', '/games/nope/client.js', '/%2e%2e/package.json', '/..%2fserver%2fapp.js', '/nope.js', '/%zz']) assert.equal((await fetch(site + path)).status, 404, path);
+  });
+  it('keeps a browser’s cookie, and marks it secure behind https', async () => {
+    const cookie = await person();
+    const again = await fetch(`${site}/api/menu`, { headers: { cookie, 'x-forwarded-proto': 'https' } });
+    assert.ok(again.headers.get('set-cookie').startsWith(cookie));
+    assert.match(again.headers.get('set-cookie'), /HttpOnly.*Secure/);
+  });
+  it('refuses other sites, strangers and nonsense', async () => {
+    const cookie = await person();
+    assert.equal((await post('/api/rooms', cookie, { game: 'shiritori', name: 'A' }, 'https://evil.example')).status, 403);
+    assert.equal((await post('/api/rooms', '', { game: 'shiritori', name: 'A' })).status, 403);
+    assert.equal((await post('/api/rooms', cookie, { game: 'nope', name: 'A' })).status, 400);
+    assert.equal((await post('/api/rooms', cookie, [1])).status, 400);
+    assert.equal((await post('/api/rooms', cookie, { name: 'x'.repeat(5000) })).status, 413);
+    assert.equal((await post('/api/rooms/ZZZZZ/sweep', cookie, {})).status, 404);
+    assert.equal((await fetch(`${site}/api/rooms/ZZZZZ/events`)).status, 404);
+  });
+  it('sends live updates', async () => {
+    const [ann, ben] = [await person(), await person()];
+    const { code } = await (await post('/api/rooms', ann, { game: 'shiritori', name: 'Ann' })).json();
+    const events = await fetch(`${site}/api/rooms/${code}/events`, { headers: { cookie: ann } });
+    const reader = events.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = '';
+    const until = async (what) => { while (!text.includes(what)) text += (await reader.read()).value; };
+    await until('"Ann"');
+    await post(`/api/rooms/${code}/join`, ben, { name: 'Ben' });
+    await until('"Ben"');
+    await reader.cancel();
+  });
+});

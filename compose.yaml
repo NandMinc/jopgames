@@ -1,0 +1,11 @@
+# For the server. No settings, no secrets and no data folder.
+services:
+  jopgames:
+    image: ghcr.io/nandminc/jopgames:main
+    restart: unless-stopped
+    user: "568:568"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ports:
+      - "4690:4690"
