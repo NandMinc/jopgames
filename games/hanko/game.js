@@ -256,6 +256,22 @@ export default {
     if (state.phase === 'pick' ? state.turn === id : state.question.by === id) toPick(state, next(state, id), tools.now);
   },
 
+  /** What a test player does now (npm run solo). */
+  bot(state, id, { random }) {
+    const any = (list) => list[Math.floor(random() * list.length)];
+    if (state.phase === 'round') return state.ready.includes(id) ? null : { ready: true };
+    if (state.phase === 'pick' && state.turn === id) {
+      if (state.again[id] && !state.armed) return { arm: true };
+      const open = [...state.own.keys()].filter((i) => !state.own[i]);
+      const rivals = [...state.own.keys()].filter((i) => state.own[i] && state.own[i] !== id && !state.locked[i]);
+      return { pick: any(rivals.length && random() < 0.25 ? rivals : open) };
+    }
+    const q = state.question;
+    if (state.phase !== 'ask' || q.by !== id) return null; // answers stay up for their usual time, so you can read them
+    const right = random() < 0.7;
+    return { n: q.n, answer: q.ask === 'type' ? (right ? romaji(wordOf(state, q.word).kana) : 'nu') : right ? q.right : (q.right + 1) % q.options.length };
+  },
+
   view: (state) => ({
     phase: state.phase, size: state.size, goal: state.settings.goal, rounds: state.settings.rounds, round: state.round, themes: state.themes, own: state.own, locked: state.locked,
     seats: state.seats, gone: state.gone, levels: state.levels, ready: state.ready, wins: state.wins, head: state.head, again: state.again, armed: state.armed,

@@ -15,6 +15,7 @@
 | `timeUp(state, tools)` | Called when `state.deadline` passes. Must move the deadline, clear it, or end the game |
 | `leave(state, player, tools)` | Someone left or was removed. Must not leave the game waiting for them |
 | `view(state, player)` | What this player's page gets. `player` is null for someone watching. Leave out anything they shouldn't know |
+| `bot(state, player, tools)` | Optional. The move a test player makes now, or null to wait. Only for `npm run solo`; without it test players let their time run out |
 
 The lobby reads two things in the state: `state.over` (true ends the game) and `state.deadline` (a time in ms, or null).
 Use the given `now` and `random`, never `Date.now()` or `Math.random()`, so the rules can be tested.

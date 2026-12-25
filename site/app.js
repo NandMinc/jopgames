@@ -5,6 +5,7 @@ import { api, button, el, fill } from './ui.js';
 const main = document.querySelector('#main');
 const where = document.querySelector('#where');
 let games = [];
+let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
 
 const nameBox = () => el('input', { id: 'name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
@@ -60,7 +61,7 @@ async function menu() {
 
   async function refresh() {
     const answer = await api('/api/menu');
-    games = answer.games;
+    ({ games, solo } = answer);
     if (!tiles.children.length) {
       fill(tiles, games.map((game) => {
         const tile = button('', () => enter(() => api('/api/rooms', { game: game.id, name: name.value })), 'tile');
@@ -86,7 +87,7 @@ async function menu() {
 async function room(code) {
   where.textContent = code;
   document.title = `${code} · jopgames`;
-  try { ({ games } = await api('/api/menu')); } catch (e) { return gone(e.message); } // also makes sure there's a cookie before the live updates start
+  try { ({ games, solo } = await api('/api/menu')); } catch (e) { return gone(e.message); } // also makes sure there's a cookie before the live updates start
   const post = (action, body = {}) => api(`/api/rooms/${code}/${action}`, body);
   const error = problem();
   const act = (action, body) => { error.textContent = ''; return post(action, body).catch((e) => { error.textContent = e.message; }); };
@@ -118,9 +119,30 @@ async function room(code) {
   let over = false;
   const events = new EventSource(`/api/rooms/${code}/events`);
   leavePage = () => { over = true; events.close(); mounted?.stop?.(); };
-  events.addEventListener('closed', () => { leavePage(); gone('This lobby has closed.'); });
+  // In solo mode an edit to the rules restarts the server, which ends every lobby. Make the same one again
+  async function again() {
+    leavePage();
+    leavePage = () => { cancelled = true; };
+    let cancelled = false;
+    where.textContent = 'Restarting…';
+    for (let tries = 0; tries < 600 && !cancelled; tries++) {
+      try {
+        await api('/api/menu');
+        const { code: fresh } = await api('/api/rooms', { game: was.game, name: was.names[was.you] });
+        const to = (action, body = {}) => api(`/api/rooms/${fresh}/${action}`, body);
+        await to('change', { settings: was.settings }).catch(() => {}); // a setting may be the thing that changed
+        for (let n = 2; n < was.players.length; n++) await to('bot').catch(() => {});
+        if (cancelled) return;
+        sessionStorage.startAgain = was.playing ? fresh : '';
+        history.replaceState(null, '', `/${fresh}`);
+        return location.reload(); // with the edited page too
+      } catch { await new Promise((done) => setTimeout(done, 500)); }
+    }
+  }
+  const closed = (message) => { if (solo && was?.you) again(); else { leavePage(); gone(message); } };
+  events.addEventListener('closed', () => closed('This lobby has closed.'));
   events.onerror = () => {
-    if (events.readyState === EventSource.CLOSED) { leavePage(); gone('That lobby has closed, or the code is wrong.'); } else where.textContent = `${code} (reconnecting…)`;
+    if (events.readyState === EventSource.CLOSED) closed('That lobby has closed, or the code is wrong.'); else where.textContent = `${code} (reconnecting…)`;
   };
   events.onmessage = async ({ data }) => {
     const now = JSON.parse(data);
@@ -131,6 +153,7 @@ async function room(code) {
     was = now;
     sendDeck(now);
     sendLevel(now);
+    if (sessionStorage.startAgain === code) { sessionStorage.startAgain = ''; act('start'); }
     drawLobby(game, now);
     if (fresh) {
       mounted?.stop?.();
@@ -183,7 +206,8 @@ async function room(code) {
       fill(lobby,
         now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }))),
         el('div', { className: 'columns' },
-          el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players, el('h2', { textContent: 'Invite friends' }), invite,
+          el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players,
+            solo && hosting && now.players.length < game.players[1] && button('Add a test player', () => act('bot')), el('h2', { textContent: 'Invite friends' }), invite,
             el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` }), el('h2', { textContent: 'You' }), level.box, decks),
           el('div', {}, el('h2', { textContent: 'Settings' }), settings(game, now, hosting),
             el('details', {}, el('summary', { textContent: 'How to play' }), el('ul', {}, game.rules.map((rule) => el('li', { textContent: rule })))))),

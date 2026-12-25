@@ -108,6 +108,13 @@ export default {
     if (state.order[state.turn] === id || alive(state).length <= 1) nextTurn(state, now);
   },
 
+  /** What a test player does now (npm run solo). */
+  bot(state, id, { random, dictionary }) {
+    if (state.order[state.turn] !== id) return null;
+    const words = dictionary.starting(state.kana).filter((w) => isKana(w.reading) && length(w) >= state.settings.min && lastKana(w.reading) !== 'ん' && !state.used.includes(toHiragana(w.reading)));
+    return words.length && random() < 0.9 ? { word: words[Math.floor(random() * words.length)].reading } : { pass: true };
+  },
+
   view: (state) => ({
     order: state.order, lives: state.lives, turn: state.over ? null : state.order[state.turn], kana: state.kana, chain: state.chain.slice(-60),
     count: state.chain.filter((e) => e.word && !e.why).length, seconds: state.settings.seconds, winner: state.winner,

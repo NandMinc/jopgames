@@ -15,9 +15,9 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const ACTIONS = ['level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
+const ACTIONS = ['bot', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
 
-export function createApp({ rooms, games }) {
+export function createApp({ rooms, games, solo = false }) {
   const menu = [...games.values()].map(({ id, name, about, rules, players, settings }) => ({ id, name, about, rules, players, settings }));
 
   return createServer(async (request, response) => {
@@ -43,7 +43,7 @@ export function createApp({ rooms, games }) {
         // The first thing every page asks for, so it's also where a browser gets its cookie
         const secure = request.headers['x-forwarded-proto'] === 'https' ? '; Secure' : '';
         const cookie = `jop=${secret ?? randomBytes(24).toString('base64url')}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure}`;
-        return json({ games: menu, rooms: rooms.listed() }, 200, { 'Set-Cookie': cookie });
+        return json({ games: menu, rooms: rooms.listed(), solo }, 200, { 'Set-Cookie': cookie });
       }
       const events = /^\/api\/rooms\/([A-Za-z]{5})\/events$/.exec(pathname);
       if (events) return stream(rooms, events[1], secret ?? '', response);

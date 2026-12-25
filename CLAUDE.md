@@ -9,6 +9,7 @@ Design: `docs/DESIGN.md` (read before feature work). Status: `docs/PROGRESS.md` 
 | --- | --- |
 | `npm run dictionary` | Once: download JMdict and build `dictionary.db` |
 | `npm start` | http://127.0.0.1:4690 (a second player needs a private window or another browser) |
+| `npm run solo` | The same, for working on a game alone: test players join in, and editing the rules restarts it and puts you back |
 | `npm test` | All tests, run before committing |
 
 No npm packages and no build step: plain Node (24 on the server) and plain JS pages.

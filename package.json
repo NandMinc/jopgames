@@ -6,6 +6,7 @@
   "scripts": {
     "dictionary": "node --disable-warning=ExperimentalWarning scripts/build-dictionary.js",
     "start": "node --disable-warning=ExperimentalWarning server/server.js",
+    "solo": "node --disable-warning=ExperimentalWarning --watch --watch-preserve-output server/server.js --solo",
     "test": "node --disable-warning=ExperimentalWarning --test"
   }
 }

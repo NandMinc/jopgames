@@ -29,11 +29,11 @@ function checkSettings(game, before, changes) {
   return settings;
 }
 
-export function makeRooms({ games, tools, now = Date.now, random = Math.random }) {
+export function makeRooms({ games, tools, now = Date.now, random = Math.random, solo = false, botMs = 1200 }) {
   const rooms = new Map();
   const toolbox = () => ({ ...tools, now: now(), random });
   const playing = (room) => room.state !== null && !room.state.over;
-  const online = (room, player) => [...room.pages].some((page) => page.player === player.secret);
+  const online = (room, player) => player.bot || [...room.pages].some((page) => page.player === player.secret);
 
   function get(code) {
     const room = rooms.get(String(code ?? '').toUpperCase());
@@ -63,6 +63,22 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
     return player;
   }
 
+  /** A stand-in that plays by itself, only with npm run solo. Nobody has its secret, so nobody can act as it. */
+  function addBot(room) {
+    addPlayer(room, randomBytes(24).toString('base64url'), 'Test player').bot = true;
+  }
+  function botTurn(room) {
+    for (const bot of room.players.filter((p) => p.bot)) {
+      const move = room.game.bot?.(room.state, bot.id, toolbox());
+      if (!move) continue;
+      room.botTimer = setTimeout(() => {
+        try { room.game.act(room.state, bot.id, move, toolbox()); } catch (error) { return console.error('Test player:', error); }
+        changed(room);
+      }, botMs);
+      return;
+    }
+  }
+
   function snapshot(room, page) {
     const you = room.players.find((p) => p.secret === page.player);
     return {
@@ -76,6 +92,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
 
   function changed(room) {
     clearTimeout(room.timer);
+    clearTimeout(room.botTimer);
     if (playing(room) && room.state.deadline) {
       room.timer = setTimeout(() => {
         try {
@@ -87,19 +104,22 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
         }
       }, Math.max(0, room.state.deadline - now()));
     }
+    if (solo && playing(room)) botTurn(room);
     for (const page of room.pages) page.send(snapshot(room, page));
   }
 
   function remove(room, player) {
     room.players = room.players.filter((p) => p !== player);
     if (playing(room)) room.game.leave(room.state, player.id, toolbox());
-    if (room.players.length === 0) return close(room);
-    if (room.host === player.id) room.host = (room.players.find((p) => online(room, p)) ?? room.players[0]).id;
+    const people = room.players.filter((p) => !p.bot);
+    if (people.length === 0) return close(room);
+    if (room.host === player.id) room.host = (people.find((p) => online(room, p)) ?? people[0]).id;
     changed(room);
   }
 
   function close(room) {
     clearTimeout(room.timer);
+    clearTimeout(room.botTimer);
     rooms.delete(room.code);
     for (const page of [...room.pages]) page.end();
   }
@@ -120,6 +140,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
       const room = { code, game, settings: defaults(game), listed: false, players: [], names: {}, state: null, pages: new Set(), timer: null, used: now() };
       room.host = addPlayer(room, secret, name).id;
       rooms.set(code, room);
+      if (solo) while (room.players.length < game.players[0]) addBot(room);
       return { code };
     },
 
@@ -131,6 +152,14 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
       addPlayer(room, secret, name); // during a game they watch, and play in the next one
       changed(room);
       return { code: room.code };
+    },
+
+    bot(code, secret) {
+      if (!solo) throw problem('Not found.', 404);
+      const room = hosting(code, secret);
+      if (room.players.length >= room.game.players[1]) throw problem('This lobby is full.', 409);
+      addBot(room);
+      changed(room);
     },
 
     leave(code, secret) {
@@ -212,7 +241,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
         if (room.pages.size === 0) { if (now() - room.used > LIMITS.emptyMs) close(room); continue; }
         const away = (p) => !online(room, p) && now() - p.seen > LIMITS.awayMs;
         const host = room.players.find((p) => p.id === room.host);
-        const next = room.players.find((p) => online(room, p));
+        const next = room.players.find((p) => !p.bot && online(room, p));
         if (away(host) && next) { room.host = next.id; changed(room); }
         if (playing(room)) continue;
         for (const p of [...room.players]) if (away(p)) remove(room, p);
