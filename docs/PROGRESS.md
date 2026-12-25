@@ -17,6 +17,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: Smaller header on the menu, and one bar for your name and level.
 - 2026-12-25 [Matt's Claude]: Shiritori's caterpillar table and sounds. Sounds are shared in `site/sound.js`.
 - 2026-12-25 [Matt's Claude]: `npm run solo` for working on a game alone, with test players.
 - 2026-12-24 [Matt's Claude]: Hanko has no steals and fairer turn order. Your Japanese level is next to your name, for every game.

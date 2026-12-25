@@ -7,12 +7,9 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; overflow-x: clip; }
 [lang=ja] { font-family: "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif; }
 /* The sky runs the full width, and ends in seigaiha waves */
-.top, .hero { background: var(--sky); }
+.top { background: var(--sky); }
 .top { position: relative; display: flex; align-items: center; gap: 1rem; padding: .8rem max(1.25rem, calc((100% - var(--page)) / 2 + 1.25rem)) 2.2rem; }
-.top::after, .hero::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 100vw; height: 1.35rem; translate: -50%; background: radial-gradient(circle 1.35rem at 50% 100%, var(--bg) 0 42%, var(--wave) 44% 56%, var(--bg) 58% 80%, var(--wave) 82% 97%, transparent) 50% 100% / 2.5rem 100% repeat-x; }
-body:has(.hero) .top { padding-bottom: .4rem; } body:has(.hero) .top::after { content: none; }
-.hero { position: relative; margin-top: -1px; box-shadow: 0 0 0 100vmax var(--sky); clip-path: inset(0 -100vmax); padding: 1rem 0 3.2rem; } .hero h1 { font-size: clamp(1.9rem, 6vw, 3rem); line-height: 1.1; font-weight: 800; letter-spacing: -.02em; margin: 0 0 1rem; text-wrap: balance; }
-.hero label { font-weight: 600; } .hero input { border-color: transparent; }
+.top::after { content: ""; position: absolute; left: 50%; bottom: -1px; width: 100vw; height: 1.35rem; translate: -50%; background: radial-gradient(circle 1.35rem at 50% 100%, var(--bg) 0 42%, var(--wave) 44% 56%, var(--bg) 58% 80%, var(--wave) 82% 97%, transparent) 50% 100% / 2.5rem 100% repeat-x; }
 .brand { display: flex; align-items: center; gap: .6rem; font-size: 1.5rem; font-weight: 800; color: inherit; text-decoration: none; } #where { margin-left: auto; font-weight: 700; letter-spacing: .1em; }
 #main { max-width: var(--page); margin: 0 auto; padding: 0 1.25rem 3rem; }
 h1 { font-size: 1.7rem; margin: 1.25rem 0 .75rem; } h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; } p { margin: .5rem 0; }
@@ -41,5 +38,17 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .setup select, .setup textarea { width: 100%; } textarea { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .7rem; padding: .6rem 1rem; }
 .decks { max-height: min(16rem, 40vh); overflow-y: auto; border: 2px solid var(--line); border-radius: .7rem; } .decks label { display: flex; align-items: center; gap: .8rem; padding: .55rem 1rem; cursor: pointer; overflow-wrap: anywhere; } .decks label:hover { background: light-dark(#eef8ff, #223258); }
 .decks .all { font-weight: 700; border-bottom: 2px solid var(--line); } .decks input { flex: none; width: 1.3rem; height: 1.3rem; min-height: 0; accent-color: var(--yellow); }
-.you { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .8rem 1.25rem; max-width: 40rem; } form .you { flex: 1 1 100%; }
-.field { display: grid; gap: .25rem; align-content: start; } .field label { font-weight: 600; } .field input, .field select { width: 100%; } .hero small { color: inherit; } .hero select { border-color: transparent; }
+
+/* Your name and level, side by side in one bar */
+.field { display: grid; gap: .25rem; align-content: start; } .field label { font-weight: 600; } .field input, .field select { width: 100%; }
+.you { display: flex; max-width: 34rem; margin: 1.25rem 0 1rem; background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; } form .you { flex: 1 1 100%; margin: 0; }
+.you .field { flex: 1 1 0; min-width: 0; gap: 0; padding: .55rem 0 .2rem; border-radius: 1rem; } .you .field + .field { border-left: 2px solid var(--line); border-radius: 0 1rem 1rem 0; } .you label { padding: 0 1.1rem; font-size: .8rem; color: var(--muted); } .you .about { padding: 0 1.1rem .4rem; }
+.you input, .you select { min-height: 2.3rem; padding: .1rem 1.1rem .3rem; border: 0; background: none; font-weight: 600; } .you :is(input, select):focus-visible { outline: none; } .you .field:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+/* The level menu. Browsers without base-select show their own, and the level's meaning under it */
+@supports (appearance: base-select) {
+  #level, #level::picker(select) { appearance: base-select; } #level { display: flex; align-items: center; justify-content: space-between; } #level + .about { display: none; }
+  #level::picker-icon { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.25rem .2rem 0 .75rem; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .15s; } #level:open::picker-icon { rotate: 225deg; margin-top: .25rem; }
+  #level::picker(select) { width: 21rem; max-width: calc(100vw - 2rem); margin-top: .6rem; padding: .4rem; color: var(--text); background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; box-shadow: 0 12px 32px light-dark(#14284b2e, #000a); }
+  #level option { display: grid; gap: 0; padding: .45rem .9rem; border-radius: .75rem; font-weight: 600; line-height: 1.35; } #level option::checkmark { display: none; } #level option::after { content: attr(data-about); font-size: .85rem; font-weight: 400; color: var(--muted); }
+  #level option:is(:hover, :focus-visible):not(:disabled) { background: light-dark(#e6f6ff, #26365f); outline: none; } #level option:checked { background: var(--yellow); color: var(--ink); } #level option:checked::after { color: var(--ink); } #level option:disabled { color: var(--muted); }
+}

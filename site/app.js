@@ -8,23 +8,28 @@ let games = [];
 let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
 
-const nameBox = () => el('input', { id: 'name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
+const nameBox = () => el('input', { id: 'name', placeholder: 'Type a name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
 const canUseDeck = () => (savedDeck()?.words.length ?? 0) >= LEAST_DECK;
 function savedLevel() {
   const level = Number(localStorage.level ?? localStorage.hankoLevel);
   return isLevel(level) && (level !== DECK_LEVEL || canUseDeck()) ? level : DEFAULT_LEVEL;
 }
-/** Your Japanese level, with what it means underneath. Call refresh() when the deck changes. */
+/** Your Japanese level. style.css draws each option's data-about in the menu, or `about` shows it where a browser can't. Call refresh() when the deck changes. */
 function levelBox(changed = () => {}) {
   const select = el('select', { id: 'level', onchange: () => { localStorage.level = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
-  const about = el('small');
+  const about = el('small', { className: 'about' });
   const refresh = () => {
-    fill(select, LEVELS.map(({ name }, i) => el('option', { value: i + 1, textContent: i + 1 === DECK_LEVEL && !canUseDeck() ? `${name} (add ${LEAST_DECK} words first)` : name, disabled: i + 1 === DECK_LEVEL && !canUseDeck() })));
+    fill(select, LEVELS.map(({ name, about: means }, i) => {
+      const locked = i + 1 === DECK_LEVEL && !canUseDeck();
+      const option = el('option', { value: i + 1, textContent: name, disabled: locked });
+      option.dataset.about = locked ? `Add ${LEAST_DECK} words from Anki first` : means;
+      return option;
+    }));
     select.value = savedLevel();
     about.textContent = LEVELS[savedLevel() - 1].about;
   };
   refresh();
-  return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Your Japanese'), select, about), refresh };
+  return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Japanese level'), select, about), refresh };
 }
 const field = (label, input) => el('div', { className: 'field' }, el('label', { htmlFor: input.id }, label), input);
 const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
@@ -52,12 +57,11 @@ async function menu() {
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('section', { className: 'hero' }, el('h1', { textContent: 'Japanese games with friends' }),
-      el('div', { className: 'you' }, field('Your name', name), level.box)),
-    error, deckBar(level.refresh),
-    el('h2', { textContent: 'Pick a game' }), tiles, open,
+    el('div', { className: 'you' }, field('Your name', name), level.box), error,
+    el('h1', { textContent: 'Pick a game' }), tiles, open,
     el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
-      el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })));
+      el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })),
+    deckBar(level.refresh));
 
   async function refresh() {
     const answer = await api('/api/menu');
