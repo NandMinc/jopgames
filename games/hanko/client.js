@@ -25,7 +25,7 @@ export function mount(root, { act }) {
   const bar = el('div', { className: 'hk-bar' }, el('span'));
   const problem = el('p', { className: 'hk-problem', role: 'alert' });
   const board = el('div', { className: 'hk-board' });
-  const panel = el('div', { className: 'hk-panel' });
+  const panel = el('div', { className: 'hk-panel', hidden: true });
   const players = el('ol', { className: 'hk-players' });
   const below = el('section', { className: 'hk-below' });
   const table = el('div', { className: 'hk', hidden: true },
