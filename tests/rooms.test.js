@@ -49,12 +49,12 @@ describe('lobbies', () => {
     const real = tiny.start;
     tiny.start = (o) => { got = o.levels; return real(o); };
     const { code, a, b } = pair();
-    rooms.level(code, 'ben', { level: 6 });
-    assert.deepEqual(a.now().players.map((p) => p.level), [3, 6]);
-    for (const level of [0, 9, 1.5, '3', null, undefined]) assert.throws(() => rooms.level(code, 'ben', { level }), /doesn’t exist/);
+    rooms.level(code, 'ben', { level: 5 });
+    assert.deepEqual(a.now().players.map((p) => p.level), [2, 5]);
+    for (const level of [0, 6, 1.5, '3', null, undefined]) assert.throws(() => rooms.level(code, 'ben', { level }), /doesn’t exist/);
     rooms.start(code, 'ann');
     tiny.start = real;
-    assert.deepEqual(got, { [a.now().you]: 3, [b.now().you]: 6 });
+    assert.deepEqual(got, { [a.now().you]: 2, [b.now().you]: 5 });
   });
   it('checks settings, and keeps them during a game', () => {
     const { code, a } = pair();

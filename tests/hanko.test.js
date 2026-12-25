@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { openDictionary } from '../server/dictionary.js';
 import { romaji, toHiragana } from '../site/kana.js';
 import game, { lines } from '../games/hanko/game.js';
-import { LEVELS, WORDS, alsoRead, goodReadings, makeQuestion, mark, parts, wrongMeanings, wrongReadings } from '../games/hanko/questions.js';
+import { LEVELS, WORDS, alsoRead, makeQuestion, mark, wrongMeanings } from '../games/hanko/questions.js';
 import { ALSO } from '../games/hanko/words.js';
 
 const dictionary = openDictionary(process.env.DICTIONARY ?? fileURLToPath(new URL('../dictionary.db', import.meta.url)));
@@ -24,12 +24,11 @@ describe('hanko words', () => {
       assert.ok(w.english, w.word);
       assert.ok(dictionary.find(w.word).some((x) => toHiragana(x.reading) === toHiragana(w.kana)), `${w.word} ${w.kana}`);
       assert.match(romaji(w.kana), /^[a-z']+$/, w.word);
-      if (w.mixed) assert.ok(parts(w), `${w.word} ${w.kana} doesn't line up`);
     }
     for (const text of Object.keys(ALSO)) assert.ok(word(text), text);
   });
   it('have enough for each theme and level', () => {
-    for (const theme of new Set(WORDS.map((w) => w.theme))) for (const { word: level } of Object.values(LEVELS)) assert.ok(WORDS.filter((w) => w.theme === theme && w.level === level).length >= 10, `${theme} ${level}`);
+    for (const theme of new Set(WORDS.map((w) => w.theme))) for (const level of Object.values(LEVELS).flatMap((l) => l.words ?? [])) assert.ok(WORDS.filter((w) => w.theme === theme && w.level === level).length >= 10, `${theme} ${level}`);
   });
   it('get wrong answers that are wrong and give nothing away', () => {
     const random = dice();
@@ -37,12 +36,6 @@ describe('hanko words', () => {
       const wrong = wrongMeanings(w, random);
       assert.equal(new Set([w.english, ...wrong.map((x) => x.english)]).size, 4, w.word);
       assert.ok(wrong.every((x) => x.kind === w.kind), w.word);
-      if (w.level < 3) continue;
-      const good = goodReadings(w, dictionary);
-      const readings = wrongReadings(w, good, random);
-      assert.equal(new Set(readings).size, 3, w.word);
-      assert.ok(readings.every((x) => !good.has(toHiragana(x))), w.word);
-      if (w.mixed) assert.ok(readings.every((x) => new RegExp(`^${w.word.replace(/[^ぁ-んァ-ヶー]+/g, '.+')}$`).test(x)), `${w.word} ${readings}`);
     }
   });
   it('marks typed readings kindly', () => {
@@ -55,17 +48,21 @@ describe('hanko words', () => {
     assert.equal(alsoRead(word('辛い')), 'つらい');
     for (const w of WORDS) assert.equal(mark(w, romaji(w.kana), dictionary), true, `${w.word} ${romaji(w.kana)}`);
   });
-  it('asks at the player’s level, and types instead of choosing for Boss, Yokai and attacks', () => {
+  it('come at the player’s level, and everyone types except beginners', () => {
     const make = (level, attack = false) => makeQuestion({ theme: 'food', level, attack, used: [], random: dice(level), dictionary });
-    for (const level of [1, 2, 3, 4, 6]) { const q = make(level); assert.deepEqual([q.options.length, WORDS[q.word].level], [4, LEVELS[level].word]); assert.ok(q.options[q.right]); }
-    for (const q of [make(5), make(7), make(1, true)]) assert.deepEqual([q.ask, q.options], ['type', []]);
+    for (let seed = 1; seed < 40; seed++) {
+      const q = makeQuestion({ theme: 'food', level: 1, attack: false, used: [], random: dice(seed), dictionary });
+      assert.ok(q.options.length === 4 && q.options[q.right] && [1, 2].includes(WORDS[q.word].level));
+    }
+    for (const [level, words] of [[2, 3], [3, 4], [4, 5]]) assert.deepEqual([make(level).ask, WORDS[make(level).word].level], ['type', words]);
+    assert.equal(make(1, true).ask, 'type');
   });
 });
 
 const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
 const tools = (now = 0, random = dice()) => ({ now, random, dictionary });
 function begin(ids = ['a', 'b', 'c', 'd'], extra = {}) {
-  const state = game.start({ players: ids, settings: { ...settings, ...extra }, ...tools() });
+  const state = game.start({ players: ids, settings: { ...settings, ...extra }, levels: Object.fromEntries(ids.map((id) => [id, 1])), ...tools() });
   // A plain start: nobody's stamps, everyone's "Go again", and a to go
   state.own.fill(null);
   for (const id of ids) state.again[id] = true;
@@ -90,8 +87,8 @@ describe('hanko battle', () => {
   it('knows its lines', () => assert.deepEqual([lines(5, 4).length, lines(6, 4).length, lines(5, 3).length], [28, 54, 48]));
 
   it('starts at once, at each player’s level', () => {
-    const state = game.start({ players: ['a', 'b', 'c'], settings, levels: { a: 7, b: 8, c: 99 }, ...tools() });
-    assert.deepEqual([state.phase, state.round, state.own.length, state.levels], ['pick', 1, 25, { a: 7, b: 3, c: 3 }]); // b has no deck
+    const state = game.start({ players: ['a', 'b', 'c'], settings, levels: { a: 4, b: 5, c: 99 }, ...tools() });
+    assert.deepEqual([state.phase, state.round, state.own.length, state.levels], ['pick', 1, 25, { a: 4, b: 2, c: 2 }]); // b has no deck
   });
 
   it('starts with no stamps and no “Go again”, which only a miss earns', () => {
@@ -121,6 +118,7 @@ describe('hanko battle', () => {
 
   it('attacks by typing, and locks what was taken', () => {
     const state = begin();
+    state.levels.a = 2;
     state.own[7] = 'b';
     game.act(state, 'a', { pick: 7 }, tools());
     assert.equal(state.question.ask, 'type');
@@ -172,7 +170,7 @@ describe('hanko battle', () => {
 
   it('never sends the answer before it’s given', () => {
     const state = begin();
-    for (const level of [1, 2, 3, 4, 5, 6, 7]) for (const attack of [false, true]) {
+    for (const level of [1, 2, 3, 4]) for (const attack of [false, true]) {
       state.levels.a = level;
       state.phase = 'pick'; state.turn = 'a'; state.own[0] = attack ? 'b' : null;
       game.act(state, 'a', { pick: 0 }, tools(0, dice(level)));
@@ -251,7 +249,7 @@ describe('hanko battle', () => {
       const random = dice(seed * 7919);
       const ids = ['a', 'b', 'c', 'd'].slice(0, 2 + (seed % 3));
       const state = game.start({ players: ids, settings: { ...settings, rounds: 3, size: 5 + (seed % 2), goal: 3 + (seed % 2) }, ...tools(0, random) });
-      ids.forEach((id, i) => { state.levels[id] = 1 + ((seed + i) % 7); });
+      ids.forEach((id, i) => { state.levels[id] = 1 + ((seed + i) % 4); });
       const seen = new Set();
       let steps = 0;
       while (!state.over) {
@@ -261,7 +259,7 @@ describe('hanko battle', () => {
           const open = [...state.own.keys()].filter((i) => state.own[i] !== state.turn && !state.locked[i]);
           game.act(state, state.turn, { pick: open[Math.floor(random() * open.length)] }, tools(0, random));
           const w = WORDS[state.question.word];
-          if (seen.has(w.id)) assert.ok(WORDS.filter((x) => x.theme === w.theme && x.level === w.level).every((x) => seen.has(x.id)), w.word);
+          if (seen.has(w.id)) assert.ok(WORDS.filter((x) => x.theme === w.theme && LEVELS[state.levels[state.question.by]].words.includes(x.level)).every((x) => seen.has(x.id)), w.word);
           seen.add(w.id);
         } else if (state.phase === 'ask' && random() < 0.7) reply(state, true);
         else { game.timeUp(state, tools(0, random)); }

@@ -11,12 +11,12 @@ let leavePage = () => {};
 const nameBox = () => el('input', { id: 'name', placeholder: 'Type a name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
 const canUseDeck = () => (savedDeck()?.words.length ?? 0) >= LEAST_DECK;
 function savedLevel() {
-  const level = Number(localStorage.level ?? localStorage.hankoLevel);
+  const level = Number(localStorage.japanese);
   return isLevel(level) && (level !== DECK_LEVEL || canUseDeck()) ? level : DEFAULT_LEVEL;
 }
 /** Your Japanese level. style.css draws each option's data-about in the menu, or `about` shows it where a browser can't. Call refresh() when the deck changes. */
 function levelBox(changed = () => {}) {
-  const select = el('select', { id: 'level', onchange: () => { localStorage.level = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
+  const select = el('select', { id: 'level', onchange: () => { localStorage.japanese = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
   const about = el('small', { className: 'about' });
   const refresh = () => {
     fill(select, LEVELS.map(({ name, about: means }, i) => {
@@ -29,7 +29,7 @@ function levelBox(changed = () => {}) {
     about.textContent = LEVELS[savedLevel() - 1].about;
   };
   refresh();
-  return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Japanese level'), select, about), refresh };
+  return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Your level'), select, about), refresh };
 }
 const field = (label, input) => el('div', { className: 'field' }, el('label', { htmlFor: input.id }, label), input);
 const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
@@ -46,7 +46,6 @@ async function menu() {
   document.title = 'jopgames';
   const error = problem();
   const name = nameBox();
-  const level = levelBox();
   const tiles = el('div', { className: 'tiles' });
   const open = el('section');
   const enter = async (action) => {
@@ -57,11 +56,11 @@ async function menu() {
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('div', { className: 'you' }, field('Your name', name), level.box), error,
+    el('div', { className: 'you' }, field('Your name', name)), error,
     el('h1', { textContent: 'Pick a game' }), tiles, open,
     el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
       el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })),
-    deckBar(level.refresh));
+    deckBar());
 
   async function refresh() {
     const answer = await api('/api/menu');
@@ -188,14 +187,14 @@ async function room(code) {
       }));
     const players = el('ul', { className: 'list' }, now.players.map((p) => el('li', {},
       el('span', { className: `dot ${p.online ? 'on' : ''}`, title: p.online ? 'Here' : 'Away' }),
-      el('span', { className: 'grow' }, p.name, p.id === now.you && el('small', { textContent: 'you' }), p.id === now.host && el('small', { textContent: 'host' }), el('small', { textContent: LEVELS[p.level - 1].name }), p.deck > 0 && el('small', { textContent: `${p.deck.toLocaleString('en')} deck words` }), !p.online && el('small', { textContent: 'away' })),
+      el('span', { className: 'grow' }, p.name, p.id === now.you && el('small', { textContent: 'you' }), p.id === now.host && el('small', { textContent: 'host' }), game.levels && el('small', { textContent: LEVELS[p.level - 1].name }), p.deck > 0 && el('small', { textContent: `${p.deck.toLocaleString('en')} deck words` }), !p.online && el('small', { textContent: 'away' })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 
     if (!now.you) {
       const name = nameBox();
       fill(lobby, el('div', { className: 'title' }, !now.view && logo(game), el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` })),
-        el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, el('div', { className: 'you' }, field('Your name', name), level.box), el('button', { className: 'primary', textContent: 'Join' })),
+        el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, el('div', { className: 'you' }, field('Your name', name)), el('button', { className: 'primary', textContent: 'Join' })),
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('h2', { textContent: 'Players' }), players);
     } else if (now.playing) {
@@ -211,8 +210,8 @@ async function room(code) {
         now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }))),
         el('div', { className: 'columns' },
           el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players,
-            solo && hosting && now.players.length < game.players[1] && button('Add a test player', () => act('bot')), el('h2', { textContent: 'Invite friends' }), invite,
-            el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` }), el('h2', { textContent: 'You' }), level.box, decks),
+            solo && hosting && now.players.length < game.players[1] && button('Add a test player', () => act('bot')), game.levels && level.box, el('h2', { textContent: 'Invite friends' }), invite,
+            el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` }), decks),
           el('div', {}, el('h2', { textContent: 'Settings' }), settings(game, now, hosting),
             el('details', {}, el('summary', { textContent: 'How to play' }), el('ul', {}, game.rules.map((rule) => el('li', { textContent: rule })))))),
         !now.view && actions);

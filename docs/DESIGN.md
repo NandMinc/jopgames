@@ -15,15 +15,16 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   When everyone fails on a kana, a new one is given. A lost life shows a word that would have worked.
 - 2026-12-24: Hanko battle comes from Matt's single-screen version, made for one person streaming to a call. What changed:
   - Everyone plays on their own device, 2 to 4 players. The fourth seat is 月, the moon's rabbit.
-  - Attacks and the no-choices levels are typed, and the server marks them. Rivals used to judge out loud. Any JMdict reading of the word counts.
+  - Every level but Beginner is typed, and so are attacks. The server marks them. Rivals used to judge out loud. Any JMdict reading of the word counts.
   - 5 × 5 with four in a row stays right for four players: bots took about 20 turns a round, and almost never filled the board. 6 × 6 wasn't longer.
-  - Kept from the original: no word twice until a theme runs out, wrong readings keep the same kana around the kanji, and wrong meanings are the same kind of word.
+  - Kept from the original: no word twice until a theme runs out, and wrong meanings are the same kind of word.
 - 2026-12-24: The site is plain and bright (white, sky blue, a yellow main button, one seigaiha wave edge) so the games' own logos and colors stand out.
 - 2026-12-24: Your Anki deck, without sign-ins. The page reads it through AnkiConnect on your own computer, whose `requestPermission` makes Anki
   ask you first, or from a text export or pasted list (phones have no AnkiConnect). It's kept in the browser's localStorage: a cookie holds only 4 KB.
   A lobby gets at most 2,000 words and readings, matched to JMdict ids and forgotten with the lobby. Games show JMdict's meanings, never card
   text, so nobody's notes reach others and nobody can put their own text on a friend's screen. The server still saves nothing.
-- 2026-12-24: Your Japanese level is set once, next to your name (`site/levels.js`), kept in the browser and given to every game. Hanko used to ask at the start of each match.
+- 2026-12-25: Japanese levels are one shared list (`site/levels.js`) that only says how hard the words are, by JLPT level. Each game decides what to do with
+  them. You choose yours in the lobby of a game that uses them (`levels: true`), and the browser remembers it. It was on the menu for a day: wrong place (Matt).
 - 2026-12-24: Hanko has no steals (Matt's call). Instead, missing a word earns you "Go again" (nobody starts with it), and whoever won starts the
   next round, since the head start stamp goes to someone else. Before, the same player got the stamp and the first turn.
   Bots of equal skill, first round won by turn order, with steals and now: two players 55/45 and 57/43, three 37/36/27 and 36/39/25, four

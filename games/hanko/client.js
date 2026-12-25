@@ -127,7 +127,7 @@ export function mount(root, { act }) {
       return el('li', { className: `hk-player p${i} ${playing && active === id ? 'on' : ''} ${settled && winner === id ? 'on won' : ''} ${gone ? 'gone' : ''}` },
         face(i, mood),
         el('div', { className: 'hk-who' }, el('b', { textContent: now.names[id] ?? 'Someone' }), id === you && el('em', { textContent: 'you' }),
-          el('small', {}, `Level ${view.levels[id]}`, el('span', { className: 'hk-wide', textContent: `: ${LEVELS[view.levels[id] - 1].name}` })), note && el('small', { className: view.phase === 'round' || gone ? '' : 'hk-wide', textContent: note })),
+          el('small', {}, LEVELS[view.levels[id] - 1].name), note && el('small', { className: view.phase === 'round' || gone ? '' : 'hk-wide', textContent: note })),
         el('div', { className: 'hk-score' },
           view.rounds > 1 && el('span', { className: 'hk-wins', role: 'img', ariaLabel: `${view.wins[id]} of ${view.rounds} rounds won` }, Array.from({ length: view.rounds }, (_, n) => el('i', { className: n < view.wins[id] ? 'full' : '' }))),
           el('span', { className: 'hk-count', textContent: stamps }), el('small', { textContent: stamps === 1 ? 'stamp' : 'stamps' })));
@@ -156,7 +156,7 @@ export function mount(root, { act }) {
       done ? ruby(s.word, s.kana) : q.ask === 'word' ? prompt.english : ruby(prompt.word, prompt.kana));
 
     if (!done) {
-      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'read' ? 'How is it read?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
+      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
         : `${prompt.english ? `It means “${prompt.english}”. ` : ''}${mine ? 'Type' : 'They have to type'} how it’s read${q.latin ? ', in romaji' : ''}.`;
       fill(panel, tag, big, el('p', { className: 'hk-sub', textContent: task }), q.ask === 'type' ? typing(q, mine) : options(q, mine, false));
       return;

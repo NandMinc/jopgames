@@ -18,7 +18,7 @@ const HEADERS = {
 const ACTIONS = ['bot', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
 
 export function createApp({ rooms, games, solo = false }) {
-  const menu = [...games.values()].map(({ id, name, about, rules, players, settings }) => ({ id, name, about, rules, players, settings }));
+  const menu = [...games.values()].map(({ id, name, about, rules, players, levels = false, settings }) => ({ id, name, about, rules, players, levels, settings }));
 
   return createServer(async (request, response) => {
     const send = (status, body, type, extra) => response.writeHead(status, { ...HEADERS, 'Cache-Control': 'no-cache', 'Content-Type': type, ...extra }).end(body);

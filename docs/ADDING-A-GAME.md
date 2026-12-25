@@ -7,6 +7,7 @@
 ## game.js: the default export
 | Part | What |
 | --- | --- |
+| `levels` | `true` if players should choose a Japanese level in the lobby (`site/levels.js`) |
 | `id`, `name`, `about`, `rules` | For the menu. `rules` is a list of sentences |
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |

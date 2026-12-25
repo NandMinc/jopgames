@@ -17,6 +17,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: Five Japanese levels by JLPT, chosen in the lobby. Hanko is typed at every level but Beginner.
 - 2026-12-25 [Matt's Claude]: Smaller header on the menu, and one bar for your name and level.
 - 2026-12-25 [Matt's Claude]: Shiritori's caterpillar table and sounds. Sounds are shared in `site/sound.js`.
 - 2026-12-25 [Matt's Claude]: `npm run solo` for working on a game alone, with test players.
