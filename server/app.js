@@ -8,7 +8,7 @@ import { LIMITS, problem } from './rooms.js';
 
 const SITE = fileURLToPath(new URL('../site', import.meta.url));
 const GAMES = fileURLToPath(new URL('../games', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 const HEADERS = {
   'Content-Security-Policy': "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
@@ -48,9 +48,9 @@ export function createApp({ rooms, games }) {
       if (events) return stream(rooms, events[1], secret ?? '', response);
       if (pathname.startsWith('/api/')) throw problem('Not found.', 404);
 
-      // Of a game's folder, only the page's half is served
-      const client = /^\/games\/([a-z0-9-]+)\/client\.js$/.exec(pathname);
-      if (client && games.has(client[1])) return send(200, await readFile(join(GAMES, client[1], 'client.js')), TYPES['.js']);
+      // Of a game's folder, only the page's half is served: client.js, and whatever is in page/
+      const client = /^\/games\/([a-z0-9-]+)\/(client\.js|page\/[a-z0-9-]+(\.[a-z0-9]+))$/.exec(pathname);
+      if (client && games.has(client[1]) && TYPES[client[3] ?? '.js']) return send(200, await readFile(join(GAMES, client[1], client[2])), TYPES[client[3] ?? '.js']);
       const page = pathname === '/' || /^\/[A-Za-z]{5}$/.test(pathname);
       const file = join(SITE, page ? 'index.html' : normalize(decodeURIComponent(pathname)));
       if (!file.startsWith(SITE + sep) || !TYPES[extname(file)]) throw problem('Not found.', 404);

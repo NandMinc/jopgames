@@ -13,6 +13,13 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   (states are plain data) and give the container a data folder.
 - 2026-12-24: Shiritori: nouns only by default (the usual rule). Without it most verbs end in る and few words start with it.
   When everyone fails on a kana, a new one is given. A lost life shows a word that would have worked.
+- 2026-12-24: Hanko battle comes from Matt's single-screen version, made for one person streaming to a call. What changed:
+  - Everyone plays on their own device, 2 to 4 players. The fourth seat is 月, the moon's rabbit.
+  - Attacks and the no-choices levels are typed, and the server marks them. Rivals used to judge out loud. Any JMdict reading of the word counts.
+  - Everyone picks their own level, in the game, not the lobby: friends differ a lot, and the lobby's settings are the host's. Steals are at the stealer's level.
+  - 5 × 5 with four in a row stays right for four players: bots took about 20 turns a round, and almost never filled the board. 6 × 6 wasn't longer.
+  - Kept from the original: no word twice until a theme runs out, wrong readings keep the same kana around the kanji, and wrong meanings are the same kind of word.
 
 ## Credits
+Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.

@@ -1,0 +1,91 @@
+/* Hanko battle looks like a Japanese matchbox label, in light and dark mode alike. Everything is under .hk. */
+@font-face { font-family: Dela; src: url(dela-latin.woff2) format("woff2"); unicode-range: U+20-7e, U+2019-201d, U+2026; font-display: swap; }
+@font-face { font-family: Dela; src: url(dela-kanji.woff2) format("woff2"); unicode-range: U+5224, U+52d5, U+5b50, U+5fc3, U+6240, U+6708, U+6728, U+6c34, U+706b, U+7269, U+751f, U+98df; font-display: swap; }
+#main:has(.hk), body:has(.hk) .top { max-width: 74rem; }
+#main:has(.hk) .lobby { max-width: 58rem; margin: 0 auto; }
+
+.hk {
+  --y: #f7bf2d; --p: #fff6df; --i: #231815; --s0: #c21a26; --s1: #1c4f9c; --s2: #17693a; --s3: #6b2d86;
+  --display: Dela, "Hiragino Kaku Gothic StdN", "Yu Gothic UI", sans-serif;
+  color-scheme: light; color: var(--i); background: var(--y); border: 4px solid var(--i); border-radius: 1rem; overflow: clip; margin: .5rem 0 1.25rem; container-type: inline-size;
+}
+.hk small { color: inherit; } .hk p, .hk h2, .hk h3 { margin: 0; }
+.hk h2 { font: 400 1.5rem/1.2 var(--display); }
+.hk button, .hk input { color: var(--i); background: var(--p); border: 3px solid var(--i); border-radius: .4rem; }
+.hk button:hover:not(:disabled) { background: #fff; border-color: var(--i); } .hk button:disabled { opacity: 1; }
+.hk :focus-visible { outline: 4px solid var(--i); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+.hk .hk-go { background: var(--i); color: var(--p); } .hk .hk-go:hover:not(:disabled) { background: #4a342d; }
+.hk-row { display: flex; flex-wrap: wrap; gap: .7rem; justify-content: center; align-items: center; }
+
+.hk-top { display: flex; align-items: center; gap: .3rem 1rem; padding: .5rem 1rem; background: var(--s0); color: var(--p); border-bottom: 4px solid var(--i); }
+.hk-top strong { font: 400 1.3rem/1.2 var(--display); } .hk-top [lang=ja] { font-family: inherit; } .hk-round { margin-left: auto; font-weight: 700; white-space: nowrap; } .hk .hk-small { min-height: 2.2rem; padding: 0 .7rem; font-size: .85rem; white-space: nowrap; }
+
+.hk-main { display: grid; grid-template-columns: minmax(0, 38rem) minmax(15rem, 1fr); gap: 1.25rem; padding: 1rem; justify-content: center; align-items: start; }
+.hk-status { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.9rem; }
+.hk-say { font: 400 1.35rem/1.25 var(--display); overflow-wrap: anywhere; } .hk-hint { font-weight: 600; min-height: 1.5em; }
+.hk .hk-again { flex: none; } .hk .hk-again[aria-pressed=true] { background: var(--i); color: var(--p); }
+.hk-bar { height: .9rem; margin: .5rem 0; border: 3px solid var(--i); border-radius: .3rem; background: var(--p); overflow: hidden; }
+.hk-bar span { display: block; height: 100%; background: var(--i); transform-origin: left; } .hk-bar.low span { background: var(--s0); } .hk-bar.off { visibility: hidden; }
+.hk-problem { font-weight: 700; color: #8d0f19; } .hk-problem:not(:empty) { margin-bottom: .5rem; }
+
+/* The board and the panel share one place, so the page doesn't jump when a question comes up */
+.hk-stage { display: grid; } .hk-stage > * { grid-area: 1 / 1; min-width: 0; }
+.hk-board { display: grid; grid-template-columns: 1.4rem repeat(5, minmax(0, 1fr)); gap: .4rem; align-content: start; transition: opacity .15s; }
+.hk-board.six { grid-template-columns: 1.4rem repeat(6, minmax(0, 1fr)); gap: .3rem; } .hk-board.covered { opacity: .1; }
+.hk-board > i { display: grid; place-items: center; font: 400 1rem/1.3 var(--display); }
+.hk .hk-cell { position: relative; display: grid; place-content: center; justify-items: center; aspect-ratio: 1; min-height: 0; padding: 0; font-weight: 700; touch-action: manipulation; }
+.hk-kanji { font: 400 clamp(1.3rem, 6cqi, 2.9rem)/1.05 var(--display); } .hk .hk-cell small { font-size: clamp(.62rem, 1.8cqi, .85rem); line-height: 1.2; }
+.hk-cell.taken .hk-kanji, .hk-cell.taken small { opacity: .16; }
+.hk-board.mine .hk-cell:not(:disabled) { box-shadow: 0 4px 0 var(--i); } .hk-board.mine .hk-cell:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 6px 0 var(--i); } .hk-board.mine .hk-cell:not(:disabled):active { translate: 0 4px; box-shadow: none; }
+.hk .hk-cell.column { background: #fff; outline: 4px solid #fff; }
+.hk .hk-cell.win { background: #fff; outline: 4px solid var(--i); z-index: 1; } .hk-cell.win .hk-stamp { animation: hk-win .5s ease-in-out 3 alternate; }
+.hk-stamp { position: absolute; inset: 8%; display: grid; place-items: center; font: 400 clamp(1.4rem, 6.5cqi, 3.2rem)/1 var(--display); color: var(--p); background: var(--c); box-shadow: inset 0 0 0 4px var(--c), inset 0 0 0 6px var(--p); }
+.s0, .t0, .p0 { --c: var(--s0); } .s1, .t1, .p1 { --c: var(--s1); } .s2, .t2, .p2 { --c: var(--s2); } .s3, .t3, .p3 { --c: var(--s3); }
+/* A shape each as well as a color, so nobody has to tell them apart by color */
+.hk-stamp.s0 { border-radius: 50%; rotate: -7deg; } .hk-stamp.s1 { border-radius: 12%; rotate: 5deg; } .hk-stamp.s2 { border-radius: 50% 8%; rotate: -3deg; } .hk-stamp.s3 { border-radius: 50% 50% 12% 12%; rotate: 4deg; }
+.hk-stamp.new { animation: hk-stamp .32s cubic-bezier(.5, 0, .9, .5); }
+.hk-lock { position: absolute; right: -2px; bottom: -2px; padding: 0 .3rem; background: var(--i); color: var(--p); font-size: .7rem; line-height: 1.5; }
+@keyframes hk-stamp { from { scale: 2.4; opacity: 0; } 80% { scale: .94; opacity: 1; } } @keyframes hk-win { to { scale: 1.1; } } @keyframes hk-in { from { translate: 0 .8rem; opacity: 0; } }
+
+.hk-panel { z-index: 2; align-self: center; display: grid; gap: .8rem; padding: 1rem; text-align: center; background: var(--p); border: 4px solid var(--i); border-radius: .8rem; }
+.hk-panel.in { animation: hk-in .2s ease-out; }
+.hk .hk-tag { justify-self: center; padding: .2rem .9rem; background: var(--c); color: var(--p); border-radius: .3rem; font-weight: 700; overflow-wrap: anywhere; }
+.hk-word { font-weight: 800; font-size: clamp(2.6rem, 11cqi, 5.6rem); line-height: 1.35; overflow-wrap: anywhere; } .hk-word.long { font-size: clamp(1.7rem, 7cqi, 3.6rem); } .hk-word.english { font-size: clamp(1.8rem, 6cqi, 3rem); }
+.hk-word rt { font-size: .3em; font-weight: 700; } .hk-sub { font-size: 1.1rem; font-weight: 600; } .hk-sub small { display: block; }
+.hk-outcome { font: 400 1.35rem/1.25 var(--display); } .hk-outcome.right { color: var(--s2); } .hk-outcome.wrong { color: var(--s0); } .hk-struck { text-decoration: line-through; }
+.hk-options { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.hk .hk-options button { display: flex; align-items: center; gap: .7rem; min-height: 4rem; padding: .4rem .8rem; text-align: left; font-size: 1.15rem; line-height: 1.25; background: #fff; overflow-wrap: anywhere; }
+.hk-options button > :last-child { min-width: 0; } .hk-options b { font: 400 1.1rem var(--display); } .hk-options [lang=ja] { font-size: 1.3rem; }
+.hk .hk-options .right { background: #cdeccf; outline: 3px solid var(--s2); } .hk .hk-options .wrong { background: #f9d3cf; text-decoration: line-through; } .hk .hk-options .dim { opacity: .5; }
+.hk-type { margin: 0; } .hk .hk-type input { flex: 1 1 12rem; min-width: 0; font-size: 1.4rem; background: #fff; text-align: center; } .hk .hk-preview { min-height: 2.2rem; margin-top: .4rem; font-size: 1.4rem; font-weight: 700; } .hk-dots { font-weight: 700; font-size: 1.1rem; }
+
+.hk-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .4rem; }
+.hk .hk-levels button { display: flex; align-items: center; gap: .8rem; padding: .35rem .8rem; text-align: left; line-height: 1.25; background: #fff; } .hk-levels button > span { display: grid; } .hk-levels b { font: 400 1.3rem var(--display); } .hk-levels small { font-weight: 500; }
+.hk .hk-levels .chosen { background: var(--y); box-shadow: inset 0 0 0 2px var(--i); }
+
+.hk-players { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.hk-player { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .5rem .8rem; border: 4px solid transparent; border-radius: .9rem; transition: background .2s; }
+.hk-player svg { display: block; width: 100%; } .hk-player.on { background: var(--p); border-color: var(--i); } .hk-player.gone { opacity: .45; } .hk-player.won svg { animation: hk-hop .4s ease-out 6 alternate; }
+@keyframes hk-hop { to { translate: 0 -.6rem; } }
+.hk-who { min-width: 0; line-height: 1.3; } .hk-who b { font-size: 1.2rem; color: color-mix(in srgb, var(--c), var(--i) 25%); overflow-wrap: anywhere; } .hk-who em { margin-left: .4rem; padding: 0 .4rem; background: var(--i); color: var(--p); border-radius: .3rem; font-size: .75rem; font-style: normal; font-weight: 700; } .hk-who small { display: block; font-weight: 600; }
+.hk-score { display: grid; justify-items: center; line-height: 1.1; } .hk-count { font: 400 2.1rem/1 var(--display); } .hk-score small { font-weight: 600; }
+.hk-wins { display: flex; gap: .2rem; margin-bottom: .3rem; } .hk-wins i { width: .8rem; height: .8rem; border: 2px solid var(--i); border-radius: 50%; background: var(--p); } .hk-wins .full { background: var(--c); }
+
+.hk-below:not(:empty) { display: grid; gap: .8rem; padding: 1rem; background: var(--p); border-top: 4px solid var(--i); } .hk-below details { margin: 0; }
+.hk-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; } .hk-study h3 { font-size: 1.1rem; color: var(--c); overflow-wrap: anywhere; } .hk-study ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+.hk-study li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-top: 1px solid #23181533; } .hk-study li > span { font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .hk-study li small { display: block; } .hk .hk-hear { flex: none; width: 2.4rem; min-height: 2.4rem; padding: 0; }
+
+@container (max-width: 52rem) {
+  .hk-main { grid-template-columns: minmax(0, 38rem); padding: .7rem; gap: .7rem; }
+  .hk-players { grid-row: 1; display: flex; gap: .3rem; }
+  .hk-player { flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: .1rem; padding: .3rem .15rem; border-width: 3px; text-align: center; }
+  .hk .hk-wide { display: none; }
+  .hk-player svg { width: 3.2rem; } .hk-who b { display: block; font-size: .95rem; line-height: 1.15; max-height: 2.3em; overflow: hidden; } .hk-who em { margin: 0; } .hk-who small { font-size: .72rem; }
+  .hk-score { display: flex; align-items: center; gap: .35rem; } .hk-score small { display: none; } .hk-count { font-size: 1.3rem; } .hk-wins { margin: 0; gap: .1rem; } .hk-wins i { width: .6rem; height: .6rem; }
+  .hk-panel { padding: .8rem .6rem; } .hk-board { grid-template-columns: 1rem repeat(5, minmax(0, 1fr)); gap: .3rem; } .hk-board.six { grid-template-columns: 1rem repeat(6, minmax(0, 1fr)); }
+}
+@container (max-width: 30rem) {
+  .hk-top { padding: .4rem .6rem; gap: .5rem; } .hk .hk-small { padding: 0 .5rem; font-size: .75rem; } .hk-top strong { font-size: .9rem; white-space: nowrap; } .hk-top [lang=ja] { display: none; } .hk-round { font-size: .75rem; } .hk-say { font-size: 1.1rem; } .hk-hint { font-size: .9rem; } .hk .hk-again { padding: .3rem .6rem; font-size: .9rem; }
+  .hk-options { gap: .4rem; } .hk .hk-options button { min-height: 3.4rem; padding: .3rem .5rem; gap: .4rem; font-size: 1rem; } .hk-levels small { font-size: .8rem; }
+}
+@media (prefers-reduced-motion: reduce) { .hk *, .hk { animation: none !important; transition: none !important; } }
