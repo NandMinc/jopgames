@@ -19,6 +19,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: Grown-up tiles, and tables to match (#13). The drawing game is now called アート・イミテーツ・ライフ.
 - 2026-12-25 [Matt's Claude]: Oekaki, a drawing game (#11). `act` can now return a small change to send by itself (docs/ADDING-A-GAME.md).
 - 2026-12-25 [Matt's Claude]: Crossword, a co-op game (#9). `games/crossword/grid.js` lays it out.
 - 2026-12-25 [Matt's Claude]: Avatars for lobbies: 20 drawings in 10 colors (`site/avatars.js`), chosen in the header.

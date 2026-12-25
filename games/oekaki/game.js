@@ -1,4 +1,4 @@
-// Oekaki: one player draws a word and the others say it in Japanese.
+// アート・イミテーツ・ライフ (Art Imitates Life; oekaki in the code): one player draws a word and the others say it in Japanese.
 //
 // The word comes from another player's level or Anki deck, never the drawer's. So the drawer meets a new word, and someone
 // is sure to know it. Each round everyone draws once, and everyone's words are used once.
@@ -123,7 +123,7 @@ const FACE = [{ line: circle(400, 300, 200), color: 0, size: 1 }, { line: circle
 
 export default {
   id: 'oekaki',
-  name: 'Oekaki',
+  name: 'アート・イミテーツ・ライフ',
   about: 'Draw a word from a friend’s deck while everyone races to say it in Japanese.',
   rules: [
     'Take turns drawing. The word is always from another player’s level or Anki deck, so you may learn one, and someone is sure to know it.',
