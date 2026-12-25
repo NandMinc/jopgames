@@ -1,4 +1,4 @@
-import { deckBar, deckButton, savedDeck, wordsToSend } from './deck.js';
+import { deckButton, savedDeck, wordsToSend } from './deck.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
 import { api, button, el, fill, picture } from './ui.js';
 
@@ -7,8 +7,19 @@ const where = document.querySelector('#where');
 let games = [];
 let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
+let changedMe = () => {}; // the lobby you're in hears about a new name or deck
 
-const nameBox = () => el('input', { id: 'name', placeholder: 'Type a name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
+// Your name and Anki deck, at the top of every page
+const name = el('input', { id: 'name', ariaLabel: 'Your name', placeholder: 'Your name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', spellcheck: false,
+  onkeydown: (e) => { if (e.key === 'Enter') name.blur(); },
+  onchange: () => { name.value = name.value.trim() || (localStorage.name ?? ''); localStorage.name = name.value; changedMe(); } });
+document.querySelector('.top').append(name, deckButton(() => changedMe()));
+function named(error) {
+  if (name.value.trim()) return true;
+  error.textContent = 'Type your name at the top first, so your friends know who you are.';
+  name.focus();
+  return false;
+}
 const canUseDeck = () => (savedDeck()?.words.length ?? 0) >= LEAST_DECK;
 function savedLevel() {
   const level = Number(localStorage.japanese);
@@ -16,7 +27,7 @@ function savedLevel() {
 }
 /** Your Japanese level. style.css draws each option's data-about in the menu, or `about` shows it where a browser can't. Call refresh() when the deck changes. */
 function levelBox(changed = () => {}) {
-  const select = el('select', { id: 'level', onchange: () => { localStorage.japanese = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
+  const select = el('select', { id: 'level', ariaLabel: 'Your level', onchange: () => { localStorage.japanese = select.value; about.textContent = LEVELS[select.value - 1].about; changed(); } });
   const about = el('small', { className: 'about' });
   const refresh = () => {
     fill(select, LEVELS.map(({ name, about: means }, i) => {
@@ -29,9 +40,8 @@ function levelBox(changed = () => {}) {
     about.textContent = LEVELS[savedLevel() - 1].about;
   };
   refresh();
-  return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Your level'), select, about), refresh };
+  return { box: el('div', { className: 'level' }, select, about), refresh };
 }
-const nameField = (input) => el('div', {}, el('label', { htmlFor: 'name' }, 'Name'), input);
 const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
 const problem = () => el('p', { className: 'problem', role: 'alert' });
 function go(path) {
@@ -45,21 +55,19 @@ async function menu() {
   where.textContent = '';
   document.title = 'jopgames';
   const error = problem();
-  const name = nameBox();
   const tiles = el('div', { className: 'tiles' });
   const open = el('section');
   const enter = async (action) => {
     error.textContent = '';
-    if (!name.value.trim()) { error.textContent = 'Type your name first, so your friends know who you are.'; name.focus(); return; }
+    if (!named(error)) return;
     try { go(`/${(await action()).code}`); } catch (e) { error.textContent = e.message; }
   };
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('div', { className: 'card home' }, nameField(name), deckButton(),
+    el('div', { className: 'pick' }, el('h1', { textContent: 'Pick a game' }),
       el('form', { onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
-        el('label', { htmlFor: 'code' }, 'Code'), code, el('button', { textContent: 'Join' }))), error,
-    el('h1', { textContent: 'Pick a game' }), tiles, open);
+        el('label', { htmlFor: 'code' }, 'Code'), code, el('button', { textContent: 'Join' }))), error, tiles, open);
 
   async function refresh() {
     const answer = await api('/api/menu');
@@ -87,7 +95,6 @@ async function menu() {
 // A lobby and its game
 
 async function room(code) {
-  where.textContent = code;
   document.title = `${code} · jopgames`;
   try { ({ games, solo } = await api('/api/menu')); } catch (e) { return gone(e.message); } // also makes sure there's a cookie before the live updates start
   const post = (action, body = {}) => api(`/api/rooms/${code}/${action}`, body);
@@ -112,7 +119,14 @@ async function room(code) {
     if (mine.level !== level) post('level', { level }).catch((e) => { error.textContent = e.message; });
   };
   const level = levelBox(() => { if (was) sendLevel(was); });
-  const decks = deckBar(() => { level.refresh(); if (was) { sendDeck(was); sendLevel(was); } });
+  changedMe = () => {
+    level.refresh();
+    if (!was?.you) return;
+    sendDeck(was);
+    sendLevel(was);
+    if (name.value !== sentName) { sentName = name.value; act('rename', { name: name.value }); }
+  };
+  let sentName = name.value;
   fill(main, table, error, lobby);
 
   let mounted = null;
@@ -144,11 +158,11 @@ async function room(code) {
   const closed = (message) => { if (solo && was?.you) again(); else { leavePage(); gone(message); } };
   events.addEventListener('closed', () => closed('This lobby has closed.'));
   events.onerror = () => {
-    if (events.readyState === EventSource.CLOSED) closed('That lobby has closed, or the code is wrong.'); else where.textContent = `${code} (reconnecting…)`;
+    if (events.readyState === EventSource.CLOSED) closed('That lobby has closed, or the code is wrong.'); else where.textContent = 'Reconnecting…';
   };
   events.onmessage = async ({ data }) => {
     const now = JSON.parse(data);
-    where.textContent = code;
+    where.textContent = '';
     const game = games.find((g) => g.id === now.game);
     if (was?.you && !now.you) { leavePage(); return gone('You left this lobby.'); }
     const fresh = now.view && (!was?.view || (now.playing && !was.playing));
@@ -191,16 +205,17 @@ async function room(code) {
     copy.ariaLabel = copy.title = 'Copy the invite link';
     copy.append(picture('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>'));
     const invite = el('section', { className: 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
+    const choosing = (p) => game.levels && p.id === now.you && !now.playing;
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       el('span', { className: 'face', ariaHidden: 'true', textContent: [...p.name][0].toUpperCase() }),
-      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
+      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && !choosing(p) && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
+      choosing(p) && level.box,
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 
     if (!now.you) {
-      const name = nameBox();
       fill(lobby, el('div', { className: 'title' }, !now.view && logo(game), el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` })),
-        el('form', { className: 'card home', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, nameField(name), el('button', { className: 'primary', textContent: 'Join' })),
+        button('Join', () => { error.textContent = ''; if (named(error)) { sentName = name.value; act('join', { name: name.value }); } }, 'primary big join'),
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
@@ -217,8 +232,7 @@ async function room(code) {
         now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), howTo(game))),
         el('div', { className: 'columns' },
           el('div', {}, invite,
-            card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players),
-            card('You', '', game.levels && level.box, decks)),
+            card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players)),
           card('Settings', hosting ? '' : `${now.names[now.host]} chooses`, settings(game, now, hosting),
             hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed })), now.view && howTo(game))),
         !now.view && actions);
@@ -260,6 +274,7 @@ function gone(message) {
 function route() {
   leavePage();
   leavePage = () => {};
+  changedMe = () => {};
   const code = /^\/([A-Za-z]{5})$/.exec(location.pathname)?.[1].toUpperCase();
   if (code) room(code); else menu();
 }

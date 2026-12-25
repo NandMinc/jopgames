@@ -59,7 +59,7 @@ export default {
   rules: [
     'Type a word in kana, kanji or romaji. It has to be in the dictionary, and nobody can say it twice.',
     'Your word starts with the last kana of the one before. しゃ passes on や, and コーヒー passes on ひ.',
-    'Add your Anki deck in the lobby and words from it get a star. Lose a life, and you’ll see one from your deck that would have worked.',
+    'Add your Anki deck at the top of the page and words from it get a star. Lose a life, and you’ll see one from your deck that would have worked.',
     'Run out of time or say a word ending in ん, and you lose a life. The last player with lives left wins.',
   ],
   players: [2, 8],

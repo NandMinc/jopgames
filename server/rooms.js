@@ -53,10 +53,14 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     return room;
   }
 
-  function addPlayer(room, secret, name) {
-    const taken = new Set(room.players.map((p) => p.name.toLowerCase()));
+  function freeName(room, name, own = null) {
+    const taken = new Set(room.players.filter((p) => p !== own).map((p) => p.name.toLowerCase()));
     let free = name;
     for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${[...name].slice(0, LIMITS.name - 3).join('')} ${n}`;
+    return free;
+  }
+  function addPlayer(room, secret, name) {
+    const free = freeName(room, name);
     const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now(), level: DEFAULT_LEVEL, deck: [], deckAt: -Infinity };
     room.players.push(player);
     room.names[player.id] = free;
@@ -179,6 +183,12 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       if (playing(room)) throw problem('Settings can change once this game is over.', 409);
       room.settings = checkSettings(room.game, room.settings, settings);
       if (typeof listed === 'boolean') room.listed = listed;
+      changed(room);
+    },
+
+    rename(code, secret, { name }) {
+      const { room, player } = mine(code, secret);
+      player.name = room.names[player.id] = freeName(room, cleanName(name), player);
       changed(room);
     },
 

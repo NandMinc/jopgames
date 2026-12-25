@@ -44,6 +44,17 @@ describe('lobbies', () => {
     assert.equal(b.now().you, null);
     assert.ok(!JSON.stringify(a.now()).includes('ann'));
   });
+  it('lets you change your name, kept unique, even during a game', () => {
+    const { code, a, b } = pair();
+    rooms.rename(code, 'ben', { name: ' ANN ' });
+    assert.deepEqual(a.now().players.map((p) => p.name), ['Ann', 'ANN 2']);
+    rooms.rename(code, 'ann', { name: 'Ann' }); // your own name isn't taken
+    rooms.start(code, 'ann');
+    rooms.rename(code, 'ben', { name: 'Benny' });
+    assert.equal(a.now().names[b.now().you], 'Benny');
+    assert.throws(() => rooms.rename(code, 'ben', { name: '  ' }), /name/);
+    assert.throws(() => rooms.rename(code, 'zed', { name: 'Zed' }), { status: 403 });
+  });
   it('gives each game its players’ levels', () => {
     let got;
     const real = tiny.start;

@@ -17,7 +17,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
-- 2026-12-25 [Matt's Claude]: Tidier lobby: Players, You and Settings cards, and Start always in view. The menu's name, Anki deck and join code share one bar at the top.
+- 2026-12-25 [Matt's Claude]: Tidier lobby: Players, You and Settings cards, and Start always in view. Your name and Anki deck are in the header of every page.
 - 2026-12-25 [Matt's Claude]: Five Japanese levels by JLPT, chosen in the lobby. Hanko is typed at every level but Beginner.
 - 2026-12-25 [Matt's Claude]: Smaller header on the menu, and one bar for your name and level.
 - 2026-12-25 [Matt's Claude]: Shiritori's caterpillar table and sounds. Sounds are shared in `site/sound.js`.
