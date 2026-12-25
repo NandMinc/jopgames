@@ -1,5 +1,5 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
-import { deckBar, deckLabel, savedDeck, savedLevel, wordsToSend } from './deck.js';
+import { deckBar, deckInUse, deckLabel, savedLevel, wordsToSend } from './deck.js';
 import { api, button, el, fill, picture } from './ui.js';
 
 const main = document.querySelector('#main');
@@ -111,10 +111,16 @@ async function room(code) {
   const table = el('section', { className: 'table' });
   const lobby = el('section', { className: 'lobby' });
   let sentDeck; // when the deck this lobby has was saved
+  let deckWait = null;
+  let deckSentAt = -Infinity;
   const sendDeck = (now) => {
-    const deck = savedDeck();
+    const deck = deckInUse();
     const mine = now.players.find((p) => p.id === now.you);
     if (!mine || sentDeck === (deck?.at ?? null)) return;
+    // The server takes one a second, and the switch in the deck window can be quicker
+    const early = deckSentAt + 1200 - performance.now();
+    if (early > 0) { deckWait ??= setTimeout(() => { deckWait = null; if (!over) sendDeck(was); }, early); return; }
+    deckSentAt = performance.now();
     sentDeck = deck?.at ?? null;
     if (deck || mine.deck) post('deck', { words: wordsToSend(deck) }).catch((e) => { error.textContent = e.message; });
   };

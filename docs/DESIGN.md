@@ -46,10 +46,11 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   59/41, three 26/42/32 and 39/32/29, four 19/34/24/23 and 28/25/23/23. About one challenge in six now takes the stamp; before, seven in ten did.
 - 2026-12-25: Preset decks replace the level and stand in for Anki, so anyone can play (Matt): Gaijin, Beginner (N5 to N4), Intermediate (N3 to N2), Hard (N1),
   Kanji Mans (N1 and obscure). You choose at the top of every page, not in the lobby, and Anki cards are mixed into the preset: up to half the words, each
-  once in Hanko. "Only my cards" shows up with 20 cards or more, for people whose deck is all they want. In the code a preset is still a `level`.
+  once in Hanko. With 20 cards or more the preset can be None, for people whose deck is all they want. In the code a preset is still a `level`.
   - Gaijin is for people who don't study Japanese: words known from anime, shown in romaji, always with answers to choose from, even in challenges.
   - Why JLPT and not word frequency: people know roughly where they are on it, and frequency says how common a word is, not how hard. There's no official
     list, so words the usual one has in odd places, or lacks, were placed by hand. Its translations were often poor and many are rewritten.
+- 2026-12-25: Your Anki deck has a switch, so it can sit out a game without being deleted, and each deck's cards are kept apart, so one can be removed (Matt).
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).

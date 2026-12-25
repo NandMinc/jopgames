@@ -6,7 +6,7 @@ export const LEVELS = [
   { name: 'Intermediate', about: 'JLPT N3 to N2' },
   { name: 'Hard', about: 'JLPT N1' },
   { name: 'Kanji Mans', about: 'N1 and obscure kanji' },
-  { name: 'Only my cards', about: 'Your Anki cards and nothing else' },
+  { name: 'My Anki deck', about: 'Your own cards and nothing else' },
 ];
 export const DECK_LEVEL = 6;
 export const LEAST_DECK = 20; // cards it takes to play with only those
