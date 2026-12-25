@@ -1,6 +1,6 @@
 :root {
   --bg: light-dark(#fff, #0f1930); --card: light-dark(#fff, #1a2747); --text: light-dark(#14284b, #eef4ff); --muted: light-dark(#55678a, #a9b8d6);
-  --line: light-dark(#d5e3f0, #33456f); --sky: light-dark(#6fd3ff, #17508c); --wave: light-dark(#b5e9ff, #2f74b8); --yellow: #ffd02e; --ink: #14284b; --red: light-dark(#c4301f, #ff8f7a); --green: light-dark(#12915c, #4fe0a0);
+  --line: light-dark(#d5e3f0, #33456f); --sky: light-dark(#6fd3ff, #17508c); --wave: light-dark(#b5e9ff, #2f74b8); --soft: light-dark(#eff7fd, #17223f); --yellow: #ffd02e; --ink: #14284b; --red: light-dark(#c4301f, #ff8f7a); --green: light-dark(#12915c, #4fe0a0);
   --page: 58rem;
 }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
@@ -21,7 +21,7 @@ select:disabled, input:disabled { opacity: 1; color: var(--muted); }
 .quiet-button { min-height: 2.2rem; padding: .2rem .8rem; font-size: .9rem; }
 :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 .row { display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; margin: .8rem 0; } .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.row > input:not([size="7"]) { flex: 1 1 12rem; min-width: 0; } .intro { max-width: 26rem; } #code { text-transform: uppercase; letter-spacing: .1em; }
+.row > input:not([size="7"]) { flex: 1 1 12rem; min-width: 0; } #code { text-transform: uppercase; letter-spacing: .1em; }
 .problem { color: var(--red); font-weight: 600; } .problem:empty { display: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 1.25rem; margin-bottom: 2rem; }
 .tile { display: grid; align-content: start; padding: 0; overflow: hidden; text-align: left; border-radius: 1.25rem; font-weight: 400; transition: translate .15s, box-shadow .15s; } .tile:hover { translate: 0 -4px; box-shadow: 0 10px 24px light-dark(#14284b26, #0008); }
@@ -29,9 +29,7 @@ select:disabled, input:disabled { opacity: 1; color: var(--muted); }
 .logo { display: block; width: 100%; height: auto; } .title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 1rem 0; } .title .logo { width: 13rem; border-radius: 1rem; } .title h1 { margin: 0; } .title > div { flex: 1 1 14rem; }
 @media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 .list { list-style: none; margin: 0; padding: 0; } .list li { display: flex; gap: .8rem; align-items: center; padding: .55rem .9rem; margin-bottom: .4rem; background: var(--card); border: 2px solid var(--line); border-radius: .7rem; min-height: 3.2rem; }
-.list small { margin-left: .6rem; } .dot { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--muted); flex: none; } .dot.on { background: var(--green); border-color: var(--green); }
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0 2.5rem; }
-.setting { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.4rem; } .setting input { width: 1.4rem; height: 1.4rem; min-height: 0; flex: none; accent-color: var(--yellow); }
+.list small { margin-left: .6rem; }
 details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
 .deck { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1.25rem 0; padding: .8rem 1rem .8rem 1.25rem; border: 2px dashed var(--line); border-radius: 1rem; } .deck small { display: block; }
 .setup { width: min(34rem, calc(100% - 2rem)); padding: 1.25rem 1.5rem; border: 0; border-radius: 1.25rem; background: var(--card); color: var(--text); } .setup::backdrop { background: #14284b99; } .setup h2 { margin-top: 0; font-size: 1.4rem; }
@@ -39,15 +37,28 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .decks { max-height: min(16rem, 40vh); overflow-y: auto; border: 2px solid var(--line); border-radius: .7rem; } .decks label { display: flex; align-items: center; gap: .8rem; padding: .55rem 1rem; cursor: pointer; overflow-wrap: anywhere; } .decks label:hover { background: light-dark(#eef8ff, #223258); }
 .decks .all { font-weight: 700; border-bottom: 2px solid var(--line); } .decks input { flex: none; width: 1.3rem; height: 1.3rem; min-height: 0; accent-color: var(--yellow); }
 
-/* Your name, with its label inside the box */
-.you { flex: 1 1 14rem; max-width: 20rem; margin: 1.25rem 0 1rem; background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; } form .you { margin: 0; } .you:has(:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
-.you .field { gap: 0; padding: .55rem 0 .2rem; } .you label { padding: 0 1.1rem; font-size: .8rem; color: var(--muted); } .you input { min-height: 2.3rem; padding: .1rem 1.1rem .3rem; border: 0; background: none; font-weight: 600; } .you input:focus-visible { outline: none; }
-.columns .field { margin-top: 1.25rem; } .field { display: grid; gap: .25rem; align-content: start; } .field label { font-weight: 600; } .field input, .field select { width: 100%; }
-/* The level menu. Browsers without base-select show their own, and the level's meaning under it */
+/* Every drop-down. Browsers without base-select show their own, and the level's meaning under it */
 @supports (appearance: base-select) {
-  #level, #level::picker(select) { appearance: base-select; } #level { display: flex; align-items: center; justify-content: space-between; } #level + .about { display: none; }
-  #level::picker-icon { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.25rem .2rem 0 .75rem; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .15s; } #level:open::picker-icon { rotate: 225deg; margin-top: .25rem; }
-  #level::picker(select) { width: 21rem; max-width: calc(100vw - 2rem); margin-top: .6rem; padding: .4rem; color: var(--text); background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; box-shadow: 0 12px 32px light-dark(#14284b2e, #000a); }
-  #level option { display: grid; gap: 0; padding: .45rem .9rem; border-radius: .75rem; font-weight: 600; line-height: 1.35; } #level option::checkmark { display: none; } #level option::after { content: attr(data-about); font-size: .85rem; font-weight: 400; color: var(--muted); }
-  #level option:is(:hover, :focus-visible):not(:disabled) { background: light-dark(#e6f6ff, #26365f); outline: none; } #level option:checked { background: var(--yellow); color: var(--ink); } #level option:checked::after { color: var(--ink); } #level option:disabled { color: var(--muted); }
+  select, select::picker(select) { appearance: base-select; } #level::picker(select) { width: 19rem; } select { display: flex; align-items: center; justify-content: space-between; } select + .about { display: none; }
+  select::picker-icon { content: ""; flex: none; width: .5rem; height: .5rem; margin: -.25rem .2rem 0 .75rem; border: solid var(--muted); border-width: 0 2.5px 2.5px 0; rotate: 45deg; transition: rotate .15s; } select:open::picker-icon { rotate: 225deg; margin-top: .25rem; }
+  select::picker(select) { min-width: anchor-size(width); max-width: calc(100vw - 2rem); margin-top: .6rem; padding: .4rem; color: var(--text); background: var(--card); border: 2px solid var(--line); border-radius: 1.1rem; box-shadow: 0 12px 32px light-dark(#14284b2e, #000a); }
+  select option { display: grid; gap: 0; padding: .45rem .9rem; border-radius: .75rem; font-weight: 600; line-height: 1.35; } select option::checkmark { display: none; } select option[data-about]::after { content: attr(data-about); font-size: .85rem; font-weight: 400; color: var(--muted); }
+  select option:is(:hover, :focus-visible):not(:disabled) { background: light-dark(#e6f6ff, #26365f); outline: none; } select option:checked { background: var(--yellow); color: var(--ink); } select option:checked::after { color: var(--ink); } select option:disabled { color: var(--muted); }
 }
+
+/* The menu's bar: your name, your Anki deck, and joining by code */
+.card.home { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin: 1.25rem 0; padding: .7rem 1rem; } .home > :is(div, form) { display: flex; align-items: center; gap: .6rem; } .home form { margin-left: auto; }
+.home label { font-size: .9rem; font-weight: 600; } .home :is(input, button) { min-height: 2.5rem; padding: .3rem .9rem; } .home #name { width: 11rem; }
+@media (max-width: 40rem) { .home form { margin-left: 0; } .home > div { flex: 1 1 9rem; min-width: 0; } .home #name { flex: 1; width: 6rem; min-width: 0; } .home form #code { width: 6.2rem; } }
+
+/* The lobby: two soft cards, and a bar with Start that stays in view */
+.card { min-width: 0; margin: 0 0 1.25rem; padding: 1.1rem 1.25rem; background: var(--soft); border-radius: 1.25rem; } .card h2 { display: flex; align-items: baseline; gap: .6rem; margin: 0 0 .5rem; font-size: 1.2rem; } .card h2 small { font-weight: 400; } .corner { float: right; margin-top: -2.45rem; }
+.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 0 1.25rem; align-items: start; }
+.seats { list-style: none; margin: 0; padding: 0; } .seats li { display: flex; align-items: center; gap: .8rem; padding: .4rem 0; } .seats strong, .seats small { display: block; line-height: 1.3; } .seats .away { opacity: .55; }
+.face { flex: none; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #ffe27a; color: var(--ink); font-weight: 800; font-size: 1.15rem; } li:nth-child(4n+2) .face { background: #8fe3c4; } li:nth-child(4n+3) .face { background: #ffb7a3; } li:nth-child(4n) .face { background: #c9b8f5; }
+.invite { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; margin: .5rem 0 .8rem; } .invite b { color: var(--text); letter-spacing: .08em; } .invite input { flex: 1 1 14rem; min-width: 0; }
+.setting, .card .field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem 1rem; min-height: 3.2rem; } .setting label, .setting > span { flex: 1; } .card .field label { font-weight: 400; } .card select { width: auto; min-height: 2.5rem; padding: .3rem .9rem; font-weight: 600; } .card .about { flex-basis: 100%; text-align: right; }
+.setting input { appearance: none; flex: none; position: relative; width: 3rem; height: 1.75rem; min-height: 0; padding: 0; border: 0; border-radius: 1rem; background: light-dark(#8195b3, #54678f); cursor: pointer; transition: background .15s; } .setting input::after { content: ""; position: absolute; top: .2rem; left: .2rem; width: 1.35rem; height: 1.35rem; border-radius: 50%; background: #fff; transition: translate .15s; } .setting input:checked { background: var(--green); } .setting input:checked::after { translate: 1.25rem; }
+.card .deck { flex-wrap: nowrap; margin: .4rem 0 0; padding: 0; border: 0; } .card .deck strong { font-weight: 400; } .card .deck button { flex: none; min-height: 2.5rem; padding: .3rem .9rem; }
+.actions { position: sticky; bottom: 0; z-index: 1; display: flex; align-items: center; gap: 1rem; padding: .8rem 0; background: var(--bg); } .actions .big { min-width: 12rem; }
+@media (max-width: 30rem) { .title { align-items: start; } .title .logo { width: 7.5rem; } .title > div { flex-basis: 10rem; } .title h1 { font-size: 1.5rem; } .card { padding: 1rem; } .actions .big { min-width: 0; flex: 1 1 auto; } .actions .grow:empty { display: none; } }

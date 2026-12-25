@@ -1,4 +1,4 @@
-import { deckBar, savedDeck, wordsToSend } from './deck.js';
+import { deckBar, deckButton, savedDeck, wordsToSend } from './deck.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
 import { api, button, el, fill } from './ui.js';
 
@@ -31,7 +31,7 @@ function levelBox(changed = () => {}) {
   refresh();
   return { box: el('div', { className: 'field' }, el('label', { htmlFor: 'level' }, 'Your level'), select, about), refresh };
 }
-const field = (label, input) => el('div', { className: 'field' }, el('label', { htmlFor: input.id }, label), input);
+const nameField = (input) => el('div', {}, el('label', { htmlFor: 'name' }, 'Name'), input);
 const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
 const problem = () => el('p', { className: 'problem', role: 'alert' });
 function go(path) {
@@ -56,11 +56,10 @@ async function menu() {
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('div', { className: 'you' }, field('Your name', name)), error,
-    el('h1', { textContent: 'Pick a game' }), tiles, open,
-    el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
-      el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })),
-    deckBar());
+    el('div', { className: 'card home' }, nameField(name), deckButton(),
+      el('form', { onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
+        el('label', { htmlFor: 'code' }, 'Code'), code, el('button', { textContent: 'Join' }))), error,
+    el('h1', { textContent: 'Pick a game' }), tiles, open);
 
   async function refresh() {
     const answer = await api('/api/menu');
@@ -180,57 +179,72 @@ async function room(code) {
     const hosting = now.you === now.host;
     const link = `${location.origin}/${code}`;
 
-    const invite = el('div', { className: 'row' }, el('input', { id: 'link', readOnly: true, value: link, ariaLabel: 'Invite link', onfocus: (e) => e.target.select() }),
-      button('Copy link', async (e) => {
-        const it = e.currentTarget;
-        try { await navigator.clipboard.writeText(link); it.textContent = 'Copied'; setTimeout(() => { it.textContent = 'Copy link'; }, 1500); } catch { document.querySelector('#link').focus(); }
-      }));
-    const players = el('ul', { className: 'list' }, now.players.map((p) => el('li', {},
-      el('span', { className: `dot ${p.online ? 'on' : ''}`, title: p.online ? 'Here' : 'Away' }),
-      el('span', { className: 'grow' }, p.name, p.id === now.you && el('small', { textContent: 'you' }), p.id === now.host && el('small', { textContent: 'host' }), game.levels && el('small', { textContent: LEVELS[p.level - 1].name }), p.deck > 0 && el('small', { textContent: `${p.deck.toLocaleString('en')} deck words` }), !p.online && el('small', { textContent: 'away' })),
+    const copy = button('Copy invite link', async () => {
+      try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy invite link'; }, 1500); } catch {
+        const box = el('input', { id: 'link', readOnly: true, value: link, ariaLabel: 'Invite link' }); // no clipboard here, so show it to copy by hand
+        copy.replaceWith(box);
+        box.select();
+      }
+    });
+    const invite = el('div', { className: 'invite' }, copy, el('small', {}, 'or tell them the code ', el('b', { textContent: code })));
+    const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
+      el('span', { className: 'face', ariaHidden: 'true', textContent: [...p.name][0].toUpperCase() }),
+      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels && LEVELS[p.level - 1].name, p.deck > 0 && `${p.deck.toLocaleString('en')} deck words`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 
     if (!now.you) {
       const name = nameBox();
       fill(lobby, el('div', { className: 'title' }, !now.view && logo(game), el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` })),
-        el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, el('div', { className: 'you' }, field('Your name', name)), el('button', { className: 'primary', textContent: 'Join' })),
+        el('form', { className: 'card home', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, nameField(name), el('button', { className: 'primary', textContent: 'Join' })),
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
-        el('h2', { textContent: 'Players' }), players);
+        el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
-      fill(lobby, el('details', {}, el('summary', { textContent: 'Lobby and invite link' }), invite, players, el('div', { className: 'row' }, leave)));
+      fill(lobby, el('details', {}, el('summary', { textContent: 'Players and invite link' }), el('section', { className: 'card' }, players, invite, el('div', { className: 'row' }, leave))));
     } else {
       const enough = now.players.filter((p) => p.online).length >= game.players[0];
       const start = button(now.view ? 'Play again' : 'Start game', () => act('start'), 'primary big');
       start.id = 'start';
       start.disabled = !enough;
-      const actions = el('div', { className: 'row' }, hosting ? start : el('p', { textContent: `Waiting for ${now.names[now.host]} to start.` }), leave,
-        hosting && !enough && el('span', { className: 'quiet', textContent: `You need at least ${game.players[0]} players.` }));
+      const actions = el('div', { className: 'actions' }, leave, el('span', { className: 'quiet grow', textContent: !hosting ? `Waiting for ${now.names[now.host]} to start` : enough ? '' : `You need at least ${game.players[0]} players` }), hosting && start);
+      const full = now.players.length >= game.players[1];
+      const card = (title, more, ...inside) => el('section', { className: 'card' }, el('h2', {}, title, more && el('small', { textContent: more })), inside);
       fill(lobby,
-        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }))),
+        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), howTo(game))),
         el('div', { className: 'columns' },
-          el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players,
-            solo && hosting && now.players.length < game.players[1] && button('Add a test player', () => act('bot')), game.levels && level.box, el('h2', { textContent: 'Invite friends' }), invite,
-            el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` }), decks),
-          el('div', {}, el('h2', { textContent: 'Settings' }), settings(game, now, hosting),
-            el('details', {}, el('summary', { textContent: 'How to play' }), el('ul', {}, game.rules.map((rule) => el('li', { textContent: rule })))))),
+          el('div', {},
+            card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players, !full && invite,
+              hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed }))),
+            card('You', '', game.levels && level.box, decks)),
+          card('Settings', hosting ? '' : `${now.names[now.host]} chooses`, settings(game, now, hosting), now.view && howTo(game))),
         !now.view && actions);
     }
     if (focused) document.getElementById(focused)?.focus();
   }
 
+  function howTo(game) {
+    return button('How to play', () => {
+      const dialog = el('dialog', { className: 'setup', ariaLabel: 'How to play', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+        el('h2', { textContent: `How to play ${game.name}` }), el('ul', {}, game.rules.map((rule) => el('li', { textContent: rule }))), button('Got it', () => dialog.close(), 'primary'));
+      document.body.append(dialog);
+      dialog.showModal();
+    }, 'quiet-button');
+  }
+
+  const setting = (id, label, control) => el('div', { className: 'setting' }, el(control.id ? 'label' : 'span', control.id ? { htmlFor: id, textContent: label } : { textContent: label }), control);
+  const toggle = (id, label, value, change) => setting(id, label, el('input', { id, type: 'checkbox', role: 'switch', checked: value, onchange: (e) => change(e.target.checked) }));
+  /** The host gets controls, everyone else just sees what was chosen. */
   function settings(game, now, hosting) {
-    const change = (id, value) => act('change', { settings: { [id]: value } });
-    const row = (id, label, control) => el('div', { className: 'setting' }, el('label', { htmlFor: id, textContent: label }), control);
-    const toggle = (id, label, value, onchange) => row(id, label, el('input', { id, type: 'checkbox', checked: value, disabled: !hosting, onchange: (e) => onchange(e.target.checked) }));
-    return el('div', { className: 'settings' }, game.settings.map((s) => {
+    return el('div', {}, game.settings.map((s) => {
       const id = `set-${s.id}`;
       const value = now.settings[s.id];
-      if (!s.options) return toggle(id, s.label, value, (v) => change(s.id, v));
-      const select = el('select', { id, disabled: !hosting, onchange: () => change(s.id, s.options[select.value][0]) }, s.options.map(([, label], i) => el('option', { value: i, textContent: label })));
+      const change = (to) => act('change', { settings: { [s.id]: to } });
+      if (!hosting) return setting(id, s.label, el('strong', { textContent: s.options ? s.options.find(([v]) => v === value)?.[1] : value ? 'On' : 'Off' }));
+      if (!s.options) return toggle(id, s.label, value, change);
+      const select = el('select', { id, onchange: () => change(s.options[select.value][0]) }, s.options.map(([, label], i) => el('option', { value: i, textContent: label })));
       select.value = s.options.findIndex(([v]) => v === value);
-      return row(id, s.label, select);
-    }), toggle('set-listed', 'Show on the menu, so anyone can join', now.listed, (listed) => act('change', { listed })));
+      return setting(id, s.label, select);
+    }));
   }
 }
 

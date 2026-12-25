@@ -96,13 +96,21 @@ async function readDecks(names, studied, progress) {
 
 const count = (n) => `${n.toLocaleString('en')} ${n === 1 ? 'word' : 'words'}`;
 
+/** Just a button, for the menu. */
+export function deckButton() {
+  const it = button('', () => setup(draw));
+  const draw = () => { const deck = savedDeck(); it.textContent = deck ? `Your Anki: ${count(deck.words.length)}` : 'Your Anki'; };
+  draw();
+  return it;
+}
+
 /** One line that says which deck is in use, with a button to set it up. */
 export function deckBar(changed = () => {}) {
   const bar = el('div', { className: 'deck' });
   const draw = () => {
     const deck = savedDeck();
-    fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: deck ? 'Your Anki deck' : 'Play with your own words' }),
-      el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.name}` : 'Games can use the words in your Anki deck.' })),
+    fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: deck ? 'Your Anki deck' : 'Your own words' }),
+      el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.name}` : 'From your Anki deck' })),
     button(deck ? 'Change' : 'Use my Anki deck', () => setup(() => { draw(); changed(); })));
   };
   draw();
