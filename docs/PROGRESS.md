@@ -20,6 +20,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-25 [Matt's Claude]: The host can change the lobby's game between games, and everyone stays.
 - 2026-12-25 [Matt's Claude]: Votes to restart a game or go back to the lobby, and a message when your new deck isn't in the game yet. Votes, sound and Exit are in each game's corner, and the invite link is under its players. Hanko's stamp lands with a seal, once the answer closes; the solo server plays animations even where the system has them off.
 - 2026-12-25 [Matt's Claude]: A clearer deck window: a switch for your Anki deck, None as a preset, decks added and removed one by one, and help when Anki can't be reached (#20).
 - 2026-12-25 [Matt's Claude]: Preset decks instead of levels, Gaijin to Kanji Mans, with Anki cards mixed in (#17).

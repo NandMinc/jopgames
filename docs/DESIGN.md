@@ -54,6 +54,8 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-25: During a game, any player can call a vote to restart it or go back to the lobby, for every game, and more than half of its players must agree
   (Matt). The lobby runs it, so games don't know about it. Against spam: one vote at a time, one answer each, and two minutes before someone whose vote
   failed can call another. It's a popup that leaves the game usable, since clocks keep running. A deck changed during a game counts after a restart, and the page says so.
+- 2026-12-25: The host changes the lobby's game, between games only (Matt asked for the switch; host only is like the other settings). Nobody is
+  dropped: a game that's too small for everyone there can't be picked. Settings start from that game's defaults.
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).

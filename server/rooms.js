@@ -231,10 +231,15 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       remove(room, player);
     },
 
-    change(code, secret, { settings, listed }) {
+    /** `game` switches the lobby to another game, with its usual settings. Everyone stays. */
+    change(code, secret, { game: id, settings, listed }) {
       const room = hosting(code, secret);
       if (playing(room)) throw problem('Settings can change once this game is over.', 409);
-      room.settings = checkSettings(room.game, room.settings, settings);
+      const game = id === undefined ? room.game : games.get(id);
+      if (!game) throw problem("That game isn't on the menu.");
+      if (room.players.length > game.players[1]) throw problem(`${game.name} is for up to ${game.players[1]} players, and there are ${room.players.length} here.`, 409);
+      room.settings = checkSettings(game, game === room.game ? room.settings : defaults(game), settings);
+      if (game !== room.game) Object.assign(room, { game, state: null, voted: null });
       if (typeof listed === 'boolean') room.listed = listed;
       changed(room);
     },

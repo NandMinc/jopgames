@@ -38,6 +38,28 @@ describe('lobbies', () => {
     rooms.start(code, 'ann');
     assert.deepEqual([a.now().playing, a.now().view.winner], [true, null]);
   });
+  it('lets the host change the game between games, and everyone stays', () => {
+    const duo = { ...tiny, id: 'duo', name: 'Duo', players: [2, 2], settings: [{ id: 'length', label: 'Length', options: [[5, 'short'], [9, 'long']], default: 9 }] };
+    rooms = makeRooms({ games: new Map([['tiny', tiny], ['duo', duo]]), tools: {}, now: () => time });
+    const { code, a, b } = pair();
+    const people = b.now().players;
+    assert.throws(() => rooms.change(code, 'ben', { game: 'duo' }), /Only the host/);
+    assert.throws(() => rooms.change(code, 'ann', { game: 'chess' }), /isn't on the menu/);
+    rooms.start(code, 'ann');
+    assert.throws(() => rooms.change(code, 'ann', { game: 'duo' }), /once this game is over/);
+    rooms.act(code, 'ben', { say: 'win' });
+    rooms.change(code, 'ann', { game: 'duo' });
+    assert.deepEqual([b.now().game, b.now().settings, b.now().view, b.now().players], ['duo', { length: 9 }, null, people]);
+    rooms.start(code, 'ann');
+    assert.deepEqual([a.now().playing, a.now().nth], [true, 2]);
+    rooms.act(code, 'ben', { say: 'win' });
+
+    rooms.change(code, 'ann', { game: 'tiny' });
+    rooms.join(code, 'cat', { name: 'Cat' });
+    rooms.change(code, 'ann', { settings: { speed: 2 } });
+    assert.throws(() => rooms.change(code, 'ann', { game: 'duo' }), /up to 2 players, and there are 3/);
+    assert.deepEqual([b.now().game, b.now().settings.speed, b.now().players.length], ['tiny', 2, 3]);
+  });
   describe('votes', () => {
     function three() {
       const { code, a, b } = pair();

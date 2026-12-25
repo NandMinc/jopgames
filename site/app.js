@@ -194,7 +194,7 @@ async function room(code) {
     const fresh = now.view && (!was?.view || (now.playing && !was.playing) || now.nth !== was.nth);
     const before = was;
     was = now;
-    if (!now.view && before?.view) { mounted?.stop?.(); mounted = null; mounting = null; fill(table); } // voted back to the lobby
+    if (!now.view && before?.view) { mounted?.stop?.(); mounted = null; mounting = null; fill(table); } // voted back to the lobby, or the host picked another game
     sendDeck(now);
     sendLevel(now);
     sendAvatar(now);
@@ -207,7 +207,7 @@ async function room(code) {
       mounted?.stop?.();
       mounted = null;
       mounting = import(`/games/${game.id}/client.js`).then((client) => {
-        if (over) return;
+        if (over || !was.view || was.game !== game.id || was.nth !== now.nth) return; // the lobby has moved on
         fill(table);
         mounted = client.mount(table, { act: (move) => post('act', move) });
         putVotes();
@@ -295,7 +295,7 @@ async function room(code) {
 
   let shape = '';
   function drawLobby(game, now) {
-    const next = JSON.stringify([now.players, now.settings, now.listed, now.host, now.you, now.playing, Boolean(now.view)]);
+    const next = JSON.stringify([now.game, now.players, now.settings, now.listed, now.host, now.you, now.playing, Boolean(now.view)]);
     if (next === shape) return;
     shape = next;
     const focused = document.activeElement?.id;
@@ -337,15 +337,32 @@ async function room(code) {
       const full = now.players.length >= game.players[1];
       const card = (title, more, ...inside) => el('section', { className: 'card' }, el('h2', {}, title, more && el('small', { textContent: more })), inside);
       fill(lobby,
-        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), howTo(game))),
+        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }), el('div', { className: 'row' }, howTo(game), hosting && changeGame(now)))),
         el('div', { className: 'columns' },
           el('div', {}, invite,
             card('Players', `${now.players.length} of ${game.players[1]}`, solo && hosting && !full && button('Add a test player', () => act('bot'), 'quiet-button corner'), players)),
           card('Settings', hosting ? '' : `${now.names[now.host]} chooses`, settings(game, now, hosting),
-            hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed })), now.view && howTo(game))),
+            hosting && toggle('set-listed', 'Anyone can join from the menu', now.listed, (listed) => act('change', { listed })), now.view && el('div', { className: 'row' }, howTo(game), hosting && changeGame(now)))),
         !now.view && actions);
     }
     if (focused) document.getElementById(focused)?.focus();
+  }
+
+  /** For the host: another game for the same people. */
+  function changeGame(now) {
+    return button('Change game', () => {
+      const dialog = el('dialog', { className: 'setup', ariaLabel: 'Change game', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+        el('h2', { textContent: 'Change game' }), el('p', { textContent: 'Everyone stays in the lobby.' }),
+        el('div', { className: 'swap' }, games.filter((g) => g.id !== now.game).map((g) => {
+          const crowded = now.players.length > g.players[1];
+          const it = button('', () => { dialog.close(); act('change', { game: g.id }); });
+          it.disabled = crowded;
+          fill(it, logo(g), el('span', {}, el('strong', { textContent: g.name }), el('small', { textContent: crowded ? `Only up to ${g.players[1]} players, and you’re ${now.players.length}` : `${g.players[0]} to ${g.players[1]} players` })));
+          return it;
+        })), el('div', { className: 'row' }, button('Cancel', () => dialog.close())));
+      document.body.append(dialog);
+      dialog.showModal();
+    }, 'quiet-button');
   }
 
   function howTo(game) {

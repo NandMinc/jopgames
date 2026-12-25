@@ -73,6 +73,9 @@ button.text-link { min-height: 0; padding: 0; border: 0; background: none; color
 .colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; margin-top: .7rem; padding-top: .8rem; border-top: 2px solid var(--line); } .colors button { min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; } .colors [aria-pressed=true] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
 @media (max-width: 40rem) { .me { flex-wrap: wrap; } .me #name { flex: 1; } .me .deck { flex: 1 1 100%; } }
 
+/* Another game for the same lobby */
+.swap { display: grid; gap: .6rem; margin: .8rem 0; } .swap button { display: flex; align-items: center; gap: 1rem; padding: .5rem; text-align: left; } .swap .logo { flex: none; width: 7.5rem; border-radius: .6rem; } .swap strong, .swap small { display: block; } .swap small { font-weight: 400; }
+
 /* Under a game's players */
 .with-invite { display: grid; gap: .6rem; align-content: start; min-width: 0; } .in-game { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .15rem .3rem .15rem .8rem; background: #ffffff80; border-radius: .7rem; font-weight: 600; } #main .in-game .link { width: 2.1rem; min-height: 2.1rem; background: #fff; color: var(--ink); border-color: transparent; } .in-game small { color: inherit; }
 
