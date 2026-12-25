@@ -76,9 +76,11 @@ button.text-link { min-height: 0; padding: 0; border: 0; background: none; color
 /* Under a game's players */
 .with-invite { display: grid; gap: .6rem; align-content: start; min-width: 0; } .in-game { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .15rem .3rem .15rem .8rem; background: #ffffff80; border-radius: .7rem; font-weight: 600; } #main .in-game .link { width: 2.1rem; min-height: 2.1rem; background: #fff; color: var(--ink); border-color: transparent; } .in-game small { color: inherit; }
 
-/* In a game's corner: votes and sound */
-.corner-buttons { flex: none; display: flex; gap: .4rem; margin-left: auto; } #main .symbol { display: grid; place-items: center; width: 2.4rem; min-height: 2.4rem; padding: 0; }
-@media (max-width: 40rem) { .corner-buttons { gap: .25rem; } #main .symbol { width: 2.1rem; min-height: 2.1rem; } }
+/* In a game's corner: votes, sound and the way out */
+.corner-buttons { flex: none; display: flex; align-items: center; gap: .5rem; margin-left: auto; } #main .symbol { display: grid; place-items: center; width: 2.4rem; min-height: 2.4rem; padding: 0; }
+#main .worded { align-content: center; width: auto; min-width: 3.3rem; min-height: 2.9rem; padding: .15rem .35rem; border-radius: .6rem; } .worded small { font-size: .7rem; font-weight: 700; line-height: 1.1; }
+.vote-box { display: flex; align-items: center; gap: .35rem; padding: .25rem .3rem .25rem .6rem; border: 2px dashed currentColor; border-radius: .9rem; } .vote-box[hidden] { display: none; } .vote-box b { font-size: .85rem; }
+@media (max-width: 40rem) { :has(> .corner-buttons) { flex-wrap: wrap; } .corner-buttons { flex: 1 0 100%; order: -1; } .vote-box { margin-right: auto; } }
 
 /* Votes: a popup that leaves the game usable. And word that a new deck isn't in this game yet */
 .vote { position: fixed; z-index: 5; left: 50%; bottom: 1.25rem; translate: -50%; width: min(24rem, calc(100vw - 2rem)); padding: 1rem 1.25rem; overflow: hidden; text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 1.25rem; box-shadow: 0 12px 32px light-dark(#14284b55, #000c); }

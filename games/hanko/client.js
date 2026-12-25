@@ -71,6 +71,27 @@ export function mount(root, { act }) {
 
   // Board
 
+  const LANDS = 0.38; // seconds until the seal hits the paper: 40% of hk-press in style.css
+  /** A seal comes down on a square, presses, and lifts off to leave its print. `old` is the stamp it lands on, if there was one. */
+  function stampOn(cell, owner, old) {
+    const drops = Array.from({ length: 10 }, (_, n) => {
+      const drop = el('i', { className: 'hk-drop' });
+      const angle = (n + Math.random()) * (Math.PI / 5);
+      const far = 60 + Math.random() * 45;
+      drop.style.setProperty('--to', `${Math.round(Math.cos(angle) * far)}cqw ${Math.round(Math.sin(angle) * far)}cqw`);
+      drop.style.setProperty('--big', (0.5 + Math.random()).toFixed(2));
+      return drop;
+    });
+    const ink = el('span', { className: `hk-ink s${seat(owner)}`, ariaHidden: 'true' }, old && el('span', { className: `hk-stamp s${seat(old)} crushed`, lang: 'ja', textContent: SEALS[seat(old)] }), el('i', { className: 'hk-ring' }), drops, el('span', { className: `hk-seal s${seat(owner)}` }));
+    cell.append(ink);
+    cell.classList.add('stamping');
+    board.classList.remove('thump');
+    void board.offsetWidth;
+    board.classList.add('thump');
+    play('stamp', 1, LANDS);
+    setTimeout(() => { ink.remove(); cell.classList.remove('stamping'); }, 1300);
+  }
+
   function drawBoard() {
     const { view, you } = now;
     if (cells.length !== view.size ** 2) {
@@ -82,18 +103,19 @@ export function mount(root, { act }) {
     }
     const mine = view.phase === 'pick' && view.turn === you;
     const first = shownOwn.length !== cells.length || view.themes.join() !== board.dataset.themes;
-    let stamped = false;
+    // The answer covers the board, so a new stamp waits until it's gone
+    const own = view.phase === 'shown' && !first ? view.own.map((id, i) => (i === view.question.cell ? shownOwn[i] : id)) : view.own;
     cells.forEach((cell, i) => {
-      const owner = view.own[i];
+      const owner = own[i];
       const [kanji, theme] = THEMES[view.themes[i]] ?? ['', ''];
-      const locked = view.locked[i];
+      const locked = view.locked[i] && !(view.phase === 'shown' && i === view.question.cell);
       const key = [owner, locked, kanji].join();
       if (cell.dataset.key !== key) {
         cell.dataset.key = key;
         const fresh = owner && !first && shownOwn[i] !== owner;
-        stamped ||= fresh;
         fill(cell, ja(kanji, 'hk-kanji'), el('small', { textContent: theme }), owner && el('span', { className: `hk-stamp s${seat(owner)} ${fresh ? 'new' : ''}`, lang: 'ja', textContent: SEALS[seat(owner)] }),
           locked && el('span', { className: 'hk-lock', textContent: 'locked' }));
+        if (fresh) stampOn(cell, owner, shownOwn[i]);
       }
       cell.ariaLabel = `${coord(i)}, ${theme}${owner ? `, ${owner === you ? 'yours' : `stamped by ${now.names[owner]}`}` : ''}${locked ? ', locked' : ''}`;
       cell.disabled = !mine || owner === you || locked;
@@ -101,8 +123,7 @@ export function mount(root, { act }) {
       cell.classList.toggle('win', Boolean(view.won?.line?.includes(i)) && ['round', 'over'].includes(view.phase));
       cell.classList.toggle('column', mine && column === i % view.size);
     });
-    if (stamped) play('stamp');
-    shownOwn = [...view.own];
+    shownOwn = [...own];
     board.dataset.themes = view.themes.join();
     board.classList.toggle('mine', mine);
   }

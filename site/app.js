@@ -106,6 +106,7 @@ async function menu() {
 async function room(code) {
   document.title = `${code} · jopgames`;
   try { ({ games, solo } = await api('/api/menu')); } catch (e) { return gone(e.message); } // also makes sure there's a cookie before the live updates start
+  if (solo) document.documentElement.dataset.motion = 'on'; // to try animations, also where the system has them off
   const post = (action, body = {}) => api(`/api/rooms/${code}/${action}`, body);
   const error = problem();
   const act = (action, body) => { error.textContent = ''; return post(action, body).catch((e) => { error.textContent = e.message; }); };
@@ -241,17 +242,30 @@ async function room(code) {
     box.append(...(list ? [list] : []), inviteSpot);
   }
 
-  // The vote buttons go in the game's corner, next to its sound button
-  const votes = [['restart', 'Vote to restart the game'], ['lobby', 'Vote to go back to the lobby']].map(([kind, label]) => symbol(button('', () => act('vote', { call: kind })), kind, label));
+  // The game's corner: votes in a box of their own, then its sound button, then the way out
+  const votes = [['restart', 'Vote to restart the game', 'Restart'], ['lobby', 'Vote to go back to the lobby', 'Lobby']].map(([kind, label, text]) => symbol(button('', () => act('vote', { call: kind })), kind, label, text));
+  const voteBox = el('span', { className: 'vote-box', role: 'group', ariaLabel: 'Call a vote' }, el('b', { textContent: 'Vote' }), ...votes);
+  const exit = symbol(button('', askExit), 'exit', 'Exit the game', 'Exit');
+  function askExit() {
+    const dialog = el('dialog', { className: 'setup', ariaLabel: 'Exit the game', onclose: () => dialog.remove(), onclick: (e) => { if (e.target === dialog) dialog.close(); } },
+      el('h2', { textContent: 'Exit the game?' }), el('p', { textContent: 'Only you leave. The others stay in the lobby.' }),
+      el('div', { className: 'row' }, button('Exit', async () => { dialog.close(); await leaveLobby(); }, 'primary'), button('Keep playing', () => dialog.close())));
+    document.body.append(dialog);
+    dialog.showModal();
+  }
+  const leaveLobby = async () => { await act('leave'); go('/'); };
+
   function putVotes() {
     const sound = table.querySelector('[data-sound]');
     const corner = el('span', { className: 'corner-buttons' });
     if (sound) sound.replaceWith(corner); else table.prepend(corner);
-    for (const it of votes) it.className = sound?.className ?? 'symbol';
-    corner.append(...votes, ...(sound ? [sound] : []));
+    for (const it of [...votes, exit]) it.className = `${sound?.className ?? 'symbol'} worded`;
+    corner.append(voteBox, ...(sound ? [sound] : []), exit);
   }
   function drawVotes(now) {
-    for (const it of votes) { it.hidden = !now.playing || !now.seated; it.disabled = Boolean(now.vote); }
+    voteBox.hidden = !now.playing || !now.seated;
+    exit.hidden = !now.playing || !now.you;
+    for (const it of votes) it.disabled = Boolean(now.vote);
   }
 
   const WHAT = { restart: 'restart the game', lobby: 'go back to the lobby' };
@@ -304,7 +318,7 @@ async function room(code) {
       face(p.avatar),
       el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
-    const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
+    const leave = now.you && button('Leave', leaveLobby);
 
     fill(inviteSpot, now.you && now.playing && invite);
     if (!now.you) {
@@ -313,7 +327,7 @@ async function room(code) {
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
-      fill(lobby, el('div', { className: 'row' }, leave));
+      fill(lobby); // Exit is in the game's corner
     } else {
       const enough = now.players.filter((p) => p.online).length >= game.players[0];
       const start = button(now.view ? 'Play again' : 'Start game', () => act('start'), 'primary big');
