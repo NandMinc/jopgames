@@ -61,6 +61,7 @@ body:has(.hk) { --page: 74rem; }
 
 .hk-levels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .4rem; }
 .hk .hk-levels button { display: flex; align-items: center; gap: .8rem; padding: .35rem .8rem; text-align: left; line-height: 1.25; background: #fff; } .hk-levels button > span { display: grid; } .hk-levels b { font: 400 1.3rem var(--display); } .hk-levels small { font-weight: 500; }
+.hk .hk-levels button:disabled { background: none; border-style: dashed; }
 .hk .hk-levels .chosen { background: var(--y); box-shadow: inset 0 0 0 2px var(--i); }
 
 .hk-players { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }

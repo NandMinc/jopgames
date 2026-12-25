@@ -4,10 +4,10 @@ import { button, el, fill } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
 import { play, setSound, soundOn } from './page/sound.js';
 
-const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'] };
+const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Anki deck'] };
 const LEVELS = [
   ['New', 'Everyday words, with romaji'], ['Beginner', 'N5 words, with furigana'], ['Intermediate', 'N4 to N3 words, no furigana'], ['Hard', 'N3 to N1 words, no furigana'],
-  ['Boss', 'Hard words, and you type the reading'], ['Oni', 'Obscure kanji'], ['Yokai', 'Obscure kanji, and you type the reading'],
+  ['Boss', 'Hard words, and you type the reading'], ['Oni', 'Obscure kanji'], ['Yokai', 'Obscure kanji, and you type the reading'], ['My deck', 'Words from your Anki deck'],
 ];
 const ORDINALS = ['', 'one', 'two', 'three', 'four'];
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
@@ -153,8 +153,9 @@ export function mount(root, { act }) {
     const { view, you } = now;
     return el('div', { className: 'hk-levels', role: 'group', ariaLabel: 'Your level' }, LEVELS.map(([title, about], i) => {
       const chosen = view.levels[you] === i + 1;
-      return el('button', { type: 'button', className: chosen ? 'chosen' : '', ariaPressed: String(chosen), onclick: () => { localStorage.hankoLevel = i + 1; play('tap'); send({ level: i + 1 }); } },
-        el('b', { textContent: i + 1 }), el('span', {}, el('strong', { textContent: title }), el('small', { textContent: about })));
+      const none = i === 7 && !view.decks[you];
+      return el('button', { type: 'button', disabled: none, className: chosen ? 'chosen' : '', ariaPressed: String(chosen), onclick: () => { localStorage.hankoLevel = i + 1; play('tap'); send({ level: i + 1 }); } },
+        el('b', { textContent: i + 1 }), el('span', {}, el('strong', { textContent: title }), el('small', { textContent: none ? 'Add your Anki deck in the lobby' : about })));
     }));
   }
   function readyButton() {
@@ -336,7 +337,7 @@ export function mount(root, { act }) {
       const { view, you } = now;
       // Start on the level this browser last played at
       const last = Number(localStorage.hankoLevel);
-      if (!sentLevel && view.phase === 'setup' && amIn()) { sentLevel = true; if (LEVELS[last - 1] && last !== view.levels[you]) send({ level: last }); }
+      if (!sentLevel && view.phase === 'setup' && amIn()) { sentLevel = true; if (LEVELS[last - 1] && last !== view.levels[you] && (last !== 8 || view.decks[you])) send({ level: last }); }
       if (view.phase !== 'pick' || view.turn !== you) column = null;
       drawStatus();
       drawPlayers();

@@ -91,7 +91,7 @@ describe('hanko battle', () => {
     const state = game.start({ players: ['a', 'b'], settings, ...tools() });
     game.act(state, 'a', { level: 7, ready: true }, tools());
     assert.deepEqual([state.phase, state.levels.a], ['setup', 7]);
-    assert.throws(() => game.act(state, 'a', { level: 8 }, tools()), /level/);
+    assert.throws(() => game.act(state, 'a', { level: 9 }, tools()), /level/);
     assert.throws(() => game.act(state, 'a', { pick: 0 }, tools()), /turn/);
     game.timeUp(state, tools());
     assert.deepEqual([state.phase, state.round, state.own.length], ['pick', 1, 25]);

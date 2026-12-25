@@ -33,12 +33,12 @@ export function mount(root, { act }) {
     bar.classList.toggle('low', part < 0.3);
   }, 100);
 
-  const said = (w) => [el('span', { className: 'word', lang: 'ja', textContent: w.word }), w.word !== w.reading && el('span', { lang: 'ja', textContent: w.reading }), el('small', { textContent: w.meaning })];
+  const said = (w) => [el('span', { className: 'word', lang: 'ja', textContent: w.word }), w.word !== w.reading && el('span', { lang: 'ja', textContent: w.reading }), w.deck && el('span', { className: 'star', textContent: '★ from their deck' }), el('small', { textContent: w.meaning })];
   function line(entry, names, you) {
     const who = names[entry.by] ?? 'Someone';
     if (!entry.why) return el('li', { className: entry.by === you ? 'mine' : '' }, el('b', { textContent: who }), said(entry));
     return el('li', { className: 'lost' }, el('b', { textContent: `${who} ${WHY[entry.why]}${entry.out && entry.why !== 'left' ? ' and is out' : ''}` }), entry.word && said(entry),
-      entry.example && el('small', {}, 'Could have said: ', el('span', { lang: 'ja', textContent: `${entry.example.word}${entry.example.word === entry.example.reading ? '' : ` (${entry.example.reading})`}` }), `, ${entry.example.meaning}`));
+      entry.example && el('small', {}, 'Could have said: ', el('span', { lang: 'ja', textContent: `${entry.example.word}${entry.example.word === entry.example.reading ? '' : ` (${entry.example.reading})`}` }), `, ${entry.example.meaning}`, entry.example.deck && el('span', { className: 'star', textContent: ' ★ from their deck' })));
   }
 
   return {

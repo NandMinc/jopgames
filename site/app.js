@@ -1,3 +1,4 @@
+import { deckBar, savedDeck, wordsToSend } from './deck.js';
 import { api, button, el, fill } from './ui.js';
 
 const main = document.querySelector('#main');
@@ -32,7 +33,7 @@ async function menu() {
   fill(main,
     el('section', { className: 'hero' }, el('h1', { textContent: 'Japanese games with friends' }),
       el('div', { className: 'row intro' }, el('label', { htmlFor: 'name' }, 'Your name'), name)),
-    error,
+    error, deckBar(),
     el('h2', { textContent: 'Pick a game' }), tiles, open,
     el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
       el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })));
@@ -71,6 +72,15 @@ async function room(code) {
   const act = (action, body) => { error.textContent = ''; return post(action, body).catch((e) => { error.textContent = e.message; }); };
   const table = el('section', { className: 'table' });
   const lobby = el('section', { className: 'lobby' });
+  let sentDeck; // when the deck this lobby has was saved
+  const sendDeck = (now) => {
+    const deck = savedDeck();
+    const mine = now.players.find((p) => p.id === now.you);
+    if (!mine || sentDeck === (deck?.at ?? null)) return;
+    sentDeck = deck?.at ?? null;
+    if (deck || mine.deck) post('deck', { words: wordsToSend(deck) }).catch((e) => { error.textContent = e.message; });
+  };
+  const decks = deckBar(() => { if (was) sendDeck(was); });
   fill(main, table, error, lobby);
 
   let mounted = null;
@@ -90,6 +100,7 @@ async function room(code) {
     if (was?.you && !now.you) { leavePage(); return gone('You left this lobby.'); }
     const fresh = now.view && (!was?.view || (now.playing && !was.playing));
     was = now;
+    sendDeck(now);
     drawLobby(game, now);
     if (fresh) {
       mounted?.stop?.();
@@ -120,7 +131,7 @@ async function room(code) {
       }));
     const players = el('ul', { className: 'list' }, now.players.map((p) => el('li', {},
       el('span', { className: `dot ${p.online ? 'on' : ''}`, title: p.online ? 'Here' : 'Away' }),
-      el('span', { className: 'grow' }, p.name, p.id === now.you && el('small', { textContent: 'you' }), p.id === now.host && el('small', { textContent: 'host' }), !p.online && el('small', { textContent: 'away' })),
+      el('span', { className: 'grow' }, p.name, p.id === now.you && el('small', { textContent: 'you' }), p.id === now.host && el('small', { textContent: 'host' }), p.deck > 0 && el('small', { textContent: `${p.deck.toLocaleString('en')} deck words` }), !p.online && el('small', { textContent: 'away' })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 
@@ -143,7 +154,7 @@ async function room(code) {
         now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }))),
         el('div', { className: 'columns' },
           el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players, el('h2', { textContent: 'Invite friends' }), invite,
-            el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` })),
+            el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` }), decks),
           el('div', {}, el('h2', { textContent: 'Settings' }), settings(game, now, hosting),
             el('details', {}, el('summary', { textContent: 'How to play' }), el('ul', {}, game.rules.map((rule) => el('li', { textContent: rule })))))),
         !now.view && actions);

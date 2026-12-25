@@ -3,7 +3,7 @@
 // A player is one browser, known by a secret cookie. Others only ever see a player's public id.
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
-export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000 };
+export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000, deck: 2000, deckMs: 1000 };
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O
 
 export const problem = (message, status = 400) => Object.assign(new Error(message), { status, expected: true });
@@ -56,7 +56,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
     const taken = new Set(room.players.map((p) => p.name.toLowerCase()));
     let free = name;
     for (let n = 2; taken.has(free.toLowerCase()); n++) free = `${[...name].slice(0, LIMITS.name - 3).join('')} ${n}`;
-    const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now() };
+    const player = { id: randomBytes(6).toString('base64url'), secret: hash(secret), name: free, seen: now(), deck: [], deckAt: -Infinity };
     room.players.push(player);
     room.names[player.id] = free;
     return player;
@@ -66,7 +66,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
     const you = room.players.find((p) => p.secret === page.player);
     return {
       code: room.code, game: room.game.id, settings: room.settings, listed: room.listed, host: room.host, you: you?.id ?? null, playing: playing(room),
-      players: room.players.map((p) => ({ id: p.id, name: p.name, online: online(room, p) })), names: room.names,
+      players: room.players.map((p) => ({ id: p.id, name: p.name, online: online(room, p), deck: p.deck.length })), names: room.names,
       view: room.state && room.game.view(room.state, you?.id ?? null),
       // Time left, not a time of day: people's clocks differ
       left: room.state?.deadline ? Math.max(0, room.state.deadline - now()) : null,
@@ -152,6 +152,18 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
       changed(room);
     },
 
+    /** A player's own words, as [word, reading] pairs. Kept as dictionary ids, so nothing they typed is ever shown to others. */
+    deck(code, secret, { words }) {
+      const { room, player } = mine(code, secret);
+      const text = (x) => typeof x === 'string' && x.length <= 40;
+      if (!Array.isArray(words) || words.length > LIMITS.deck || !words.every((w) => Array.isArray(w) && text(w[0]) && text(w[1]))) throw problem('That deck can’t be used.');
+      if (now() - player.deckAt < LIMITS.deckMs) throw problem('Wait a moment, then try again.', 429);
+      player.deckAt = now();
+      player.deck = words.length ? tools.dictionary.match(words) : [];
+      changed(room);
+      return { used: player.deck.length };
+    },
+
     start(code, secret) {
       const room = hosting(code, secret);
       if (playing(room)) return;
@@ -159,7 +171,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random }
       const [min] = room.game.players;
       if (players.length < min) throw problem(`You need at least ${min} players here to start.`, 409);
       room.names = Object.fromEntries(room.players.map((p) => [p.id, p.name]));
-      room.state = room.game.start({ players: players.map((p) => p.id), settings: room.settings, ...toolbox() });
+      room.state = room.game.start({ players: players.map((p) => p.id), settings: room.settings, decks: Object.fromEntries(players.map((p) => [p.id, p.deck])), ...toolbox() });
       changed(room);
     },
 

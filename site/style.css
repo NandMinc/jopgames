@@ -47,3 +47,7 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .done .chain { max-height: 14rem; }
 .chain li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .8rem; padding: .6rem 1rem; background: var(--card); border-radius: .8rem; border: 2px solid var(--line); border-left: 5px solid var(--line); } .chain .mine { border-left-color: var(--yellow); } .chain .lost { border-left-color: var(--red); }
 .chain b { color: var(--muted); font-size: .9rem; } .word { font-size: 1.4rem; } .chain small { flex-basis: 100%; }
+.deck { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 1.25rem 0; padding: .8rem 1rem .8rem 1.25rem; border: 2px dashed var(--line); border-radius: 1rem; } .deck small { display: block; }
+.setup { width: min(34rem, calc(100% - 2rem)); padding: 1.25rem 1.5rem; border: 0; border-radius: 1.25rem; background: var(--card); color: var(--text); } .setup::backdrop { background: #14284b99; } .setup h2 { margin-top: 0; font-size: 1.4rem; }
+.setup select, .setup textarea { width: 100%; } textarea { font: inherit; color: inherit; background: var(--card); border: 2px solid var(--line); border-radius: .7rem; padding: .6rem 1rem; }
+.star { color: light-dark(#8a5a00, #ffd76a); font-size: .85rem; font-weight: 700; }

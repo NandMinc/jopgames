@@ -20,6 +20,10 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   - 5 × 5 with four in a row stays right for four players: bots took about 20 turns a round, and almost never filled the board. 6 × 6 wasn't longer.
   - Kept from the original: no word twice until a theme runs out, wrong readings keep the same kana around the kanji, and wrong meanings are the same kind of word.
 - 2026-12-24: The site is plain and bright (white, sky blue, a yellow main button, one seigaiha wave edge) so the games' own logos and colors stand out.
+- 2026-12-24: Your Anki deck, without sign-ins. The page reads it through AnkiConnect on your own computer, whose `requestPermission` makes Anki
+  ask you first, or from a text export or pasted list (phones have no AnkiConnect). It's kept in the browser's localStorage: a cookie holds only 4 KB.
+  A lobby gets at most 2,000 words and readings, matched to JMdict ids and forgotten with the lobby. Games show JMdict's meanings, never card
+  text, so nobody's notes reach others and nobody can put their own text on a friend's screen. The server still saves nothing.
 
 ## Credits
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.

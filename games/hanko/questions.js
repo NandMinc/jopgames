@@ -11,6 +11,7 @@ export const LEVELS = {
   5: { name: 'Boss', about: 'Hard words, and you type the reading', word: 4, typed: true },
   6: { name: 'Oni', about: 'Obscure kanji', word: 5 },
   7: { name: 'Yokai', about: 'Obscure kanji, and you type the reading', word: 5, typed: true },
+  8: { name: 'My deck', about: 'Words from your own Anki deck', word: 3, deck: true },
 };
 
 const KANA = /[ぁ-んァ-ヶー]+/;
@@ -23,11 +24,15 @@ export function parts({ word, kana }) {
   return match && split.map((x) => (KANA.test(x) ? { kana: x } : { kanji: x, reading: match[i++] }));
 }
 
+/** Kanji with kana around it, and what kind of word it is. */
+function shape(word, reading, english) {
+  const mixed = Boolean(reading) && KANA.test(word);
+  return { mixed, kind: mixed && english.startsWith('to ') ? 'verb' : mixed && word.endsWith('い') ? 'adjective' : 'noun' };
+}
+
 export const WORDS = Object.entries(LIST).flatMap(([theme, levels]) => Object.entries(levels).flatMap(([level, text]) => text.trim().split('\n').map((line) => {
   const [word, reading, english, note] = line.split('|');
-  const mixed = Boolean(reading) && KANA.test(word); // kanji with kana around it
-  const kind = mixed && english.startsWith('to ') ? 'verb' : mixed && word.endsWith('い') ? 'adjective' : 'noun';
-  return { theme, level: Number(level), word, kana: reading || word, english, note, mixed, kind };
+  return { theme, level: Number(level), word, kana: reading || word, english, note, ...shape(word, reading, english) };
 }))).map((word, id) => ({ ...word, id }));
 
 const STEMS = WORDS.filter((w) => w.mixed).flatMap((w) => {
@@ -87,9 +92,42 @@ export function pickWord(theme, level, used, random) {
   return from[upTo(from.length, random)];
 }
 
+/** A word from someone's own deck, from its dictionary row. The meaning is cut short, to fit an answer button. */
+export function deckWord({ id, word, reading, meaning }) {
+  const kana = toHiragana(word) === toHiragana(reading) ? word : reading;
+  const english = meaning.split('; ')[0].split(', ').slice(0, 2).join(', ');
+  return { id: `deck${id}`, theme: 'deck', level: 3, word, kana, english, note: null, ...shape(word, kana === word ? '' : kana, english) };
+}
+
+const some = (list, n, random) => (list.length <= n ? shuffle(list, random) : Array.from({ length: n }, () => list[upTo(list.length, random)]));
+
+function deckQuestion({ deck, attack, used, random, dictionary }) {
+  const fresh = deck.filter((id) => !used.includes(`deck${id}`));
+  const choices = dictionary.byIds(some(fresh.length ? fresh : deck, 30, random)).map(deckWord);
+  const word = (attack && choices.find((w) => w.word !== w.kana)) || choices[0]; // typing a word already in kana is no test
+  if (attack) return { word, ask: 'type' };
+  if (word.word !== word.kana && (!word.mixed || parts(word)) && random() < 0.5) {
+    const readings = wrongReadings(word, goodReadings(word, dictionary), random);
+    if (readings.length === 3) return { word, ask: 'read', wrong: readings };
+  }
+  // Other words from the deck first. None that share a meaning, or there'd be two right answers
+  const seen = new Set(word.english.split(', '));
+  const apart = (w) => { const senses = w.english.split(', '); if (w.kind !== word.kind || w.word === word.word || senses.some((x) => seen.has(x))) return false; senses.forEach((x) => seen.add(x)); return true; };
+  const others = [...dictionary.byIds(some(deck, 80, random)).map(deckWord), ...shuffle(WORDS.filter((w) => w.level > 1), random)];
+  const wrong = [];
+  for (const w of others) if (wrong.length < 3 && apart(w)) wrong.push(w.english);
+  return { word, ask: 'mean', wrong };
+}
+
 /** `ask` is mean (choose the English), word (choose the Japanese), read (choose the reading) or type (write the reading). */
-export function makeQuestion({ theme, level, attack, used, random, dictionary }) {
-  const { word: wordLevel, typed } = LEVELS[level];
+export function makeQuestion({ theme, level, attack, used, random, dictionary, deck = [] }) {
+  const { word: wordLevel, typed, deck: own } = LEVELS[level];
+  if (own) {
+    const { word, ask, wrong } = deckQuestion({ deck, attack, used, random, dictionary });
+    if (ask === 'type') return { word: word.id, own: word, ask, options: [], right: null };
+    const options = shuffle([ask === 'read' ? word.kana : word.english, ...wrong], random);
+    return { word: word.id, own: word, ask, right: options.indexOf(ask === 'read' ? word.kana : word.english), options: options.map((text) => ({ text })) };
+  }
   const word = pickWord(theme, wordLevel, used, random);
   if (typed || attack) return { word: word.id, ask: 'type', options: [], right: null };
   const ask = wordLevel === 2 && random() < 0.4 ? 'word' : wordLevel > 2 && word.word !== word.kana && random() < (wordLevel === 5 ? 0.7 : 0.5) ? 'read' : 'mean';
