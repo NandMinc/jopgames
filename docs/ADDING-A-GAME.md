@@ -7,7 +7,7 @@
 ## game.js: the default export
 | Part | What |
 | --- | --- |
-| `id`, `name`, `glyph`, `about`, `rules` | For the menu. `glyph` is one or two characters; `rules` is a list of sentences |
+| `id`, `name`, `about`, `rules` | For the menu. `rules` is a list of sentences |
 | `players` | `[least, most]` |
 | `settings` | The host's choices. A list: `{ id, label, options: [[value, 'Label'], …], default }`. A switch: `{ id, label, default: true }` |
 | `start({ players, settings, now, random, dictionary })` | Returns the game's state. `players` is a list of ids |
@@ -31,5 +31,10 @@ export function mount(root, { act }) {            // called when a game starts; 
 }
 ```
 `act(move)` sends a move and throws an Error with a message fit to show. The page allows no outside scripts, fonts or pictures.
+
+## page/
+`page/logo.svg` is required: the game's picture on the menu and in its lobby, 320 × 150 and filled to the edges. Give it its own color and idea,
+so games are easy to tell apart. Draw any characters as paths: a picture can't use the site's fonts.
+
 A game's own styles, fonts and extra scripts go in `games/<id>/page/` (small letters, digits, dashes; `.js`, `.css`, `.svg`, `.woff2`), served at
 `/games/<id>/page/…`. Everything there is public, so no answers. `games/hanko/` is the example.

@@ -6,7 +6,7 @@ import { LIMITS, makeRooms, problem } from '../server/rooms.js';
 
 /** The smallest game there is: first to say "win" wins. */
 const tiny = {
-  id: 'tiny', name: 'Tiny', glyph: '小', about: '', rules: [], players: [2, 3], settings: [{ id: 'speed', label: 'Speed', options: [[1, 'slow'], [2, 'fast']], default: 1 }, { id: 'loud', label: 'Loud', default: false }],
+  id: 'tiny', name: 'Tiny', about: '', rules: [], players: [2, 3], settings: [{ id: 'speed', label: 'Speed', options: [[1, 'slow'], [2, 'fast']], default: 1 }, { id: 'loud', label: 'Loud', default: false }],
   start: ({ players }) => ({ players, over: false, winner: null, gone: [] }),
   act(state, id, move) { if (move.say !== 'win') throw problem('No.'); Object.assign(state, { over: true, winner: id }); },
   timeUp() {},
@@ -125,7 +125,7 @@ describe('the web side', () => {
   const post = (path, cookie, body, origin = site) => fetch(site + path, { method: 'POST', headers: { cookie, origin }, body: JSON.stringify(body) });
 
   it('serves pages and each game’s page half, and nothing else', async () => {
-    for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', '/games/hanko/page/style.css', '/games/hanko/page/dela-kanji.woff2', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
+    for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', ...[...games.keys()].map((id) => `/games/${id}/page/logo.svg`), '/games/hanko/page/style.css', '/games/hanko/page/dela-kanji.woff2', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
     for (const path of ['/games/shiritori/game.js', '/games/hanko/words.js', '/games/hanko/page/words.js', '/games/hanko/page/..%2fwords.js', '/games/nope/page/style.css', '/games/nope/client.js', '/%2e%2e/package.json', '/..%2fserver%2fapp.js', '/nope.js', '/%zz']) assert.equal((await fetch(site + path)).status, 404, path);
   });
   it('keeps a browser’s cookie, and marks it secure behind https', async () => {

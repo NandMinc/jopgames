@@ -6,6 +6,7 @@ let games = [];
 let leavePage = () => {};
 
 const nameBox = () => el('input', { id: 'name', value: localStorage.name ?? '', maxLength: 20, autocomplete: 'nickname', required: true, oninput: (e) => { localStorage.name = e.target.value.trim(); } });
+const logo = (game) => el('img', { className: 'logo', src: `/games/${game.id}/page/logo.svg`, alt: '', width: 320, height: 150 });
 const problem = () => el('p', { className: 'problem', role: 'alert' });
 function go(path) {
   history.pushState(null, '', path);
@@ -29,9 +30,10 @@ async function menu() {
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('div', { className: 'row intro' }, el('label', { htmlFor: 'name' }, 'Your name'), name),
+    el('section', { className: 'hero' }, el('h1', { textContent: 'Japanese games with friends' }),
+      el('div', { className: 'row intro' }, el('label', { htmlFor: 'name' }, 'Your name'), name)),
     error,
-    el('h1', { textContent: 'Pick a game' }), tiles, open,
+    el('h2', { textContent: 'Pick a game' }), tiles, open,
     el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
       el('label', { htmlFor: 'code' }, 'Got a code?'), code, el('button', { textContent: 'Join' })));
 
@@ -41,7 +43,7 @@ async function menu() {
     if (!tiles.children.length) {
       fill(tiles, games.map((game) => {
         const tile = button('', () => enter(() => api('/api/rooms', { game: game.id, name: name.value })), 'tile');
-        fill(tile, el('span', { className: 'glyph', lang: 'ja', textContent: game.glyph, ariaHidden: 'true' }),
+        fill(tile, logo(game),
           el('span', {}, el('strong', { textContent: game.name }), el('span', { textContent: game.about }), el('small', { textContent: `${game.players[0]} to ${game.players[1]} players` })));
         return tile;
       }));
@@ -124,7 +126,7 @@ async function room(code) {
 
     if (!now.you) {
       const name = nameBox();
-      fill(lobby, el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` }),
+      fill(lobby, el('div', { className: 'title' }, !now.view && logo(game), el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` })),
         el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); act('join', { name: name.value }); } }, el('label', { htmlFor: 'name' }, 'Your name'), name, el('button', { className: 'primary', textContent: 'Join' })),
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('h2', { textContent: 'Players' }), players);
@@ -138,7 +140,7 @@ async function room(code) {
       const actions = el('div', { className: 'row' }, hosting ? start : el('p', { textContent: `Waiting for ${now.names[now.host]} to start.` }), leave,
         hosting && !enough && el('span', { className: 'quiet', textContent: `You need at least ${game.players[0]} players.` }));
       fill(lobby,
-        now.view ? actions : el('h1', { textContent: game.name }),
+        now.view ? actions : el('div', { className: 'title' }, logo(game), el('div', {}, el('h1', { textContent: game.name }), el('p', { textContent: game.about }))),
         el('div', { className: 'columns' },
           el('div', {}, el('h2', { textContent: `Players (${now.players.length} of ${game.players[1]})` }), players, el('h2', { textContent: 'Invite friends' }), invite,
             el('p', { className: 'quiet', textContent: `Or tell them the code: ${code}` })),
