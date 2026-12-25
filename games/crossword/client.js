@@ -18,6 +18,7 @@ export function mount(root, { act }) {
   let doneBefore = null;
 
   const who = el('ul', { className: 'cw-who' });
+  who.dataset.players = ''; // the lobby puts the invite link under it
   const status = el('p', { className: 'cw-status', role: 'status' });
   const board = el('div', { className: 'cw-board' });
   const about = el('div', { className: 'cw-clue' });

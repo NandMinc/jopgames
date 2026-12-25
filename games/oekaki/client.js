@@ -66,6 +66,7 @@ export function mount(root, { act }) {
   const tools = el('div', { className: 'oe-tools' }, el('div', { className: 'oe-colors' }, colors), el('div', { className: 'oe-sizes' }, sizes), undo, clear);
   const next = button('Next', () => send({ next: true }), 'oe-go');
   const scores = el('ul', { className: 'oe-scores' });
+  scores.dataset.players = ''; // the lobby puts the invite link under it
   const log = el('ul', { className: 'oe-log', ariaLive: 'polite' });
   const stage = el('div', { className: 'oe-stage' }, el('div', { className: 'oe-paper' }, canvas, over), tools, form, problem, next);
   const end = el('div', { className: 'oe-end', hidden: true });

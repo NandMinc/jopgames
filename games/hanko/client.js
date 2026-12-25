@@ -27,6 +27,7 @@ export function mount(root, { act }) {
   const board = el('div', { className: 'hk-board' });
   const panel = el('div', { className: 'hk-panel', hidden: true });
   const players = el('ol', { className: 'hk-players' });
+  players.dataset.players = ''; // the lobby puts the invite link under it
   const below = el('section', { className: 'hk-below' });
   const table = el('div', { className: 'hk', hidden: true },
     el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, soundButton('hk-small')),

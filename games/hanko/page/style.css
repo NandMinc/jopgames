@@ -74,7 +74,7 @@ body:has(.hk) { --page: 74rem; }
 
 @container (max-width: 52rem) {
   .hk-main { grid-template-columns: minmax(0, 38rem); padding: .7rem; gap: .7rem; }
-  .hk-players { grid-row: 1; display: flex; gap: .3rem; }
+  .hk-main > .with-invite { grid-row: 1; } .hk-players { display: flex; gap: .3rem; }
   .hk-player { flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: .1rem; padding: .3rem .15rem; text-align: center; }
   .hk .hk-wide { display: none; }
   .hk-player svg { width: 3.2rem; } .hk-who b { display: block; font-size: .95rem; line-height: 1.15; max-height: 2.3em; overflow: hidden; } .hk-who em { margin: 0; } .hk-who small { font-size: .72rem; }
@@ -82,7 +82,7 @@ body:has(.hk) { --page: 74rem; }
   .hk-panel { padding: .8rem .6rem; } .hk-board { grid-template-columns: 1rem repeat(5, minmax(0, 1fr)); gap: .3rem; } .hk-board.six { grid-template-columns: 1rem repeat(6, minmax(0, 1fr)); }
 }
 @container (max-width: 30rem) {
-  .hk-top { padding: .4rem .6rem; gap: .5rem; } .hk .hk-small { padding: 0 .5rem; font-size: .75rem; } .hk-top strong { font-size: .9rem; white-space: nowrap; } .hk-top [lang=ja] { display: none; } .hk-round { font-size: .75rem; } .hk-say { font-size: 1.1rem; } .hk-hint { font-size: .9rem; } .hk .hk-again { padding: .3rem .6rem; font-size: .9rem; }
+  .hk-top { padding: .4rem .45rem; gap: .35rem; } .hk .hk-small { padding: 0 .5rem; font-size: .75rem; } .hk-top strong { font-size: .9rem; white-space: nowrap; } .hk-top [lang=ja] { display: none; } .hk-round { font-size: .75rem; } .hk-say { font-size: 1.1rem; } .hk-hint { font-size: .9rem; } .hk .hk-again { padding: .3rem .6rem; font-size: .9rem; }
   .hk-options { gap: .4rem; } .hk .hk-options button { min-height: 3.4rem; padding: .3rem .5rem; gap: .4rem; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { .hk *, .hk { animation: none !important; transition: none !important; } }

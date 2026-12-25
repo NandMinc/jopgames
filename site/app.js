@@ -1,6 +1,6 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
 import { deckBar, deckInUse, deckKey, deckLabel, savedLevel, wordsToSend } from './deck.js';
-import { api, button, el, fill, picture } from './ui.js';
+import { api, button, el, fill, picture, symbol } from './ui.js';
 
 const main = document.querySelector('#main');
 const where = document.querySelector('#where');
@@ -201,6 +201,7 @@ async function room(code) {
     drawLobby(game, now);
     drawNewDeck(now);
     drawVote(now, before);
+    drawVotes(now);
     if (fresh) {
       mounted?.stop?.();
       mounted = null;
@@ -208,6 +209,8 @@ async function room(code) {
         if (over) return;
         fill(table);
         mounted = client.mount(table, { act: (move) => post('act', move) });
+        putVotes();
+        putInvite();
       });
     }
     await mounting;
@@ -227,6 +230,28 @@ async function room(code) {
     if (newDeck.dataset.text === text) return;
     newDeck.dataset.text = text;
     fill(newDeck, text, text && button('Vote to restart', () => act('vote', { call: 'restart' }), 'quiet-button'));
+  }
+
+  // The invite link goes under the game's own list of players
+  const inviteSpot = el('div');
+  function putInvite() {
+    const list = table.querySelector('[data-players]');
+    const box = el('div', { className: 'with-invite' });
+    if (list) list.replaceWith(box); else table.append(box);
+    box.append(...(list ? [list] : []), inviteSpot);
+  }
+
+  // The vote buttons go in the game's corner, next to its sound button
+  const votes = [['restart', 'Vote to restart the game'], ['lobby', 'Vote to go back to the lobby']].map(([kind, label]) => symbol(button('', () => act('vote', { call: kind })), kind, label));
+  function putVotes() {
+    const sound = table.querySelector('[data-sound]');
+    const corner = el('span', { className: 'corner-buttons' });
+    if (sound) sound.replaceWith(corner); else table.prepend(corner);
+    for (const it of votes) it.className = sound?.className ?? 'symbol';
+    corner.append(...votes, ...(sound ? [sound] : []));
+  }
+  function drawVotes(now) {
+    for (const it of votes) { it.hidden = !now.playing || !now.seated; it.disabled = Boolean(now.vote); }
   }
 
   const WHAT = { restart: 'restart the game', lobby: 'go back to the lobby' };
@@ -256,7 +281,7 @@ async function room(code) {
 
   let shape = '';
   function drawLobby(game, now) {
-    const next = JSON.stringify([now.players, now.settings, now.listed, now.host, now.you, now.playing, now.seated, Boolean(now.vote), Boolean(now.view)]);
+    const next = JSON.stringify([now.players, now.settings, now.listed, now.host, now.you, now.playing, Boolean(now.view)]);
     if (next === shape) return;
     shape = next;
     const focused = document.activeElement?.id;
@@ -274,21 +299,21 @@ async function room(code) {
     copy.id = 'copy';
     copy.ariaLabel = copy.title = 'Copy the invite link';
     copy.append(picture('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.700 1.700"/><path d="M14 11a5 5 0 0 0-7.500-.5l-3 3a5 5 0 0 0 7 7l1.700-1.700"/></svg>'));
-    const invite = el('section', { className: 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
+    const invite = el('section', { className: now.playing && now.you ? 'invite in-game' : 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       face(p.avatar),
       el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', async () => { await act('leave'); go('/'); });
 
+    fill(inviteSpot, now.you && now.playing && invite);
     if (!now.you) {
       fill(lobby, el('div', { className: 'title' }, !now.view && logo(game), el('h1', { textContent: `Join ${now.names[now.host]}’s ${game.name}` })),
         button('Join', () => { error.textContent = ''; if (named(error)) { sentName = name.value; act('join', { name: name.value }); } }, 'primary big join'),
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
-      const call = (kind, label) => { const it = button(label, () => act('vote', { call: kind }), 'quiet-button'); it.id = `vote-${kind}`; it.disabled = Boolean(now.vote); return it; };
-      fill(lobby, now.seated && el('div', { className: 'row' }, call('restart', 'Vote to restart'), call('lobby', 'Vote to go back to the lobby')), el('details', { open: Boolean(lobby.querySelector('details')?.open) }, el('summary', { textContent: 'Players and invite link' }), invite, el('section', { className: 'card' }, players, el('div', { className: 'row' }, leave))));
+      fill(lobby, el('div', { className: 'row' }, leave));
     } else {
       const enough = now.players.filter((p) => p.online).length >= game.players[0];
       const start = button(now.view ? 'Play again' : 'Start game', () => act('start'), 'primary big');
