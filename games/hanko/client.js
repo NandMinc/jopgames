@@ -154,10 +154,10 @@ export function mount(root, { act }) {
     const s = q.solution;
     const { prompt } = q;
     const big = el('p', { className: `hk-word ${!done && q.ask === 'word' ? 'english' : ''} ${[...(s?.word ?? prompt.word ?? '')].length > 6 ? 'long' : ''}` },
-      done ? ruby(s.word, s.kana) : q.ask === 'word' ? prompt.english : ruby(prompt.word, prompt.kana));
+      done ? ruby(s.word, prompt.romaji ? s.romaji : s.kana) : q.ask === 'word' ? prompt.english : ruby(prompt.word, prompt.romaji ?? prompt.kana));
 
     if (!done) {
-      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'mean' ? `${prompt.romaji ? `${prompt.romaji}: what` : 'What'} does it mean?`
+      const task = q.ask === 'word' ? 'Which one is it in Japanese?' : q.ask === 'mean' ? 'What does it mean?'
         : `${prompt.english ? `It means “${prompt.english}”. ` : ''}${mine ? 'Type' : 'They have to type'} how it’s read${q.latin ? ', in romaji' : ''}${q.rush ? ', and quickly' : ''}.`;
       fill(panel, tag, big, el('p', { className: 'hk-sub', textContent: task }), q.ask === 'type' ? typing(q, mine) : options(q, mine, false));
       return;

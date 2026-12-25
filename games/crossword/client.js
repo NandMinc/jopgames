@@ -8,6 +8,7 @@ import { button, el, fill, picture, stylesheet } from '/ui.js';
 const COLORS = ['#a9cdff', '#ffc2ab', '#a8e6bf', '#ffe48a']; // by seat: whose words they are
 const BIG = { ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お', っ: 'つ', ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', ゎ: 'わ' };
 const ja = (text) => el('span', { lang: 'ja', textContent: text });
+const over = (text, reading) => el('ruby', { lang: 'ja' }, text, el('rt', { textContent: reading }));
 const tint = (node, color) => { node.style.setProperty('--who', color); return node; };
 
 export function mount(root, { act }) {
@@ -40,11 +41,11 @@ export function mount(root, { act }) {
 
   const amIn = () => now.playing && now.view.seats.includes(now.you) && !now.view.gone.includes(now.you);
   const color = (id) => COLORS[now.view.seats.indexOf(id)];
-  /** Kana, or romaji for someone who can't read it. */
+  /** Kana, with romaji over it for someone who can't read it. */
   const latin = () => needsRomaji(now.view.levels[now.you]);
-  const say = (kana) => (latin() ? el('span', { textContent: romaji(kana) }) : ja(kana));
-  const inSquare = (letter) => (latin() ? el('span', { className: 'cw-latin', textContent: letter === 'ー' ? '–' : romaji(letter) }) : ja(letter));
-  const ruby = (word, kana) => (!kana || (word === kana && !latin()) ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', {}, say(kana))));
+  const say = (kana) => (latin() ? over(kana, romaji(kana)) : ja(kana));
+  const inSquare = (letter) => (latin() && letter !== 'ー' && !/[a-z]/.test(letter) ? el('span', { className: 'cw-latin' }, over(letter, romaji(letter))) : ja(letter));
+  const ruby = (word, kana) => (!kana || (word === kana && !latin()) ? ja(word) : over(word, latin() ? romaji(kana) : kana));
   const name = (id) => now.names[id] ?? 'Someone';
   const label = (clue) => `${clue.n} ${clue.across ? 'across' : 'down'}`;
 
