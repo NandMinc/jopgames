@@ -135,15 +135,21 @@ const count = (n) => `${n.toLocaleString('en')} ${n === 1 ? 'card' : 'cards'}`;
 /** A deck in a few words: "Beginner + 812 cards". */
 export const deckLabel = (level, cards) => (level === DECK_LEVEL || !cards ? LEVELS[level - 1].name : `${LEVELS[level - 1].name} + ${count(cards)}`);
 
-/** Which deck is in use, with a button to change it or add cards. */
-export function deckBar(changed) {
+/** What's in play, to tell if it changed: the preset, if the game uses one, and your cards. */
+export function deckKey(levels) {
+  const cards = deckInUse()?.decks.map((d) => [d.name, d.from, d.words.length]) ?? [];
+  return JSON.stringify([levels ? savedLevel() : null, cards]);
+}
+
+/** Which deck is in use, with a button to change it or add cards. `note` gives a message to show in the deck window, or ''. */
+export function deckBar(changed, note) {
   const bar = el('div', { className: 'deck' });
   const draw = () => {
     const level = savedLevel();
     const { name, about } = LEVELS[level - 1];
     const cards = deckInUse()?.words.length;
     fill(bar, el('span', { className: 'grow' }, el('strong', { textContent: `Deck: ${name}` }), el('small', { textContent: !cards ? about : level === DECK_LEVEL ? count(cards) : `plus ${count(cards)} of yours` })),
-      button('Change', () => setup(() => { draw(); changed(); })));
+      button('Change', () => setup(() => { draw(); changed(); }, note)));
   };
   draw();
   return bar;
@@ -175,10 +181,11 @@ const HELP = [
   'Some browsers, like Safari, block this. Try Chrome or Edge, or use a file.',
 ];
 
-function setup(changed) {
+function setup(tell, note) {
   const body = el('div');
   const problem = el('p', { className: 'problem', role: 'alert' });
-  const dialog = el('dialog', { className: 'setup', ariaLabel: 'Your deck', onclose: () => dialog.remove() }, problem, body);
+  const dialog = el('dialog', { className: 'setup', ariaLabel: 'Your deck', onclose: () => dialog.remove() }, problem, body, el('p', { className: 'deck-note', role: 'status' }));
+  const changed = () => { tell(); dialog.lastChild.textContent = note(); };
 
   function store(decks, on) {
     if (!decks.length) localStorage.removeItem(KEY);
@@ -269,6 +276,7 @@ function setup(changed) {
   }
 
   main();
+  dialog.lastChild.textContent = note();
   document.body.append(dialog);
   dialog.showModal();
 }

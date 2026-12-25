@@ -15,7 +15,7 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'act'];
+const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'vote', 'act'];
 
 export function createApp({ rooms, games, solo = false }) {
   const menu = [...games.values()].map(({ id, name, about, rules, players, levels = false, settings }) => ({ id, name, about, rules, players, levels, settings }));

@@ -1,5 +1,5 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
-import { deckBar, deckInUse, deckLabel, savedLevel, wordsToSend } from './deck.js';
+import { deckBar, deckInUse, deckKey, deckLabel, savedLevel, wordsToSend } from './deck.js';
 import { api, button, el, fill, picture } from './ui.js';
 
 const main = document.querySelector('#main');
@@ -7,6 +7,7 @@ const where = document.querySelector('#where');
 let games = [];
 let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
+let deckNote = () => ''; // in a game: that the deck you just chose isn't in it yet
 let changedMe = () => {}; // the lobby you're in hears about a new name, avatar or deck
 
 // Your avatar, name and deck, at the top of every page
@@ -43,7 +44,7 @@ function avatarPicker() {
   menu.addEventListener('beforetoggle', () => { const at = opener.getBoundingClientRect(); menu.style.top = `${at.bottom + scrollY + 8}px`; menu.style.left = `${at.left + scrollX}px`; });
   return [opener, menu];
 }
-document.querySelector('.top').append(el('div', { className: 'me' }, avatarPicker(), name, deckBar(() => changedMe())));
+document.querySelector('.top').append(el('div', { className: 'me' }, avatarPicker(), name, deckBar(() => changedMe(), () => deckNote())));
 function named(error) {
   if (name.value.trim()) return true;
   error.textContent = 'Type your name at the top first, so your friends know who you are.';
@@ -110,6 +111,8 @@ async function room(code) {
   const act = (action, body) => { error.textContent = ''; return post(action, body).catch((e) => { error.textContent = e.message; }); };
   const table = el('section', { className: 'table' });
   const lobby = el('section', { className: 'lobby' });
+  const newDeck = el('p', { className: 'new-deck', role: 'status' });
+  const poll = el('section', { className: 'vote', role: 'status', hidden: true });
   let sentDeck; // when the deck this lobby has was saved
   let deckWait = null;
   let deckSentAt = -Infinity;
@@ -145,9 +148,10 @@ async function room(code) {
     sendLevel(was);
     sendAvatar(was);
     if (name.value !== sentName) { sentName = name.value; act('rename', { name: name.value }); }
+    drawNewDeck(was);
   };
   let sentName = name.value;
-  fill(main, table, error, lobby);
+  fill(main, newDeck, table, error, lobby, poll);
 
   let mounted = null;
   let mounting = null;
@@ -186,13 +190,17 @@ async function room(code) {
     where.textContent = '';
     const game = games.find((g) => g.id === now.game);
     if (was?.you && !now.you) { leavePage(); return gone('You left this lobby.'); }
-    const fresh = now.view && (!was?.view || (now.playing && !was.playing));
+    const fresh = now.view && (!was?.view || (now.playing && !was.playing) || now.nth !== was.nth);
+    const before = was;
     was = now;
+    if (!now.view && before?.view) { mounted?.stop?.(); mounted = null; mounting = null; fill(table); } // voted back to the lobby
     sendDeck(now);
     sendLevel(now);
     sendAvatar(now);
     if (sessionStorage.startAgain === code) { sessionStorage.startAgain = ''; act('start'); }
     drawLobby(game, now);
+    drawNewDeck(now);
+    drawVote(now, before);
     if (fresh) {
       mounted?.stop?.();
       mounted = null;
@@ -203,12 +211,52 @@ async function room(code) {
       });
     }
     await mounting;
-    if (was === now) mounted?.update(now);
+    if (was === now && now.view) mounted?.update(now);
   };
+
+  // Your deck is dealt when a game starts. Kept through a refresh, to tell if you've changed it since
+  function dealt(now) {
+    const key = deckKey(games.find((g) => g.id === now.game).levels);
+    const game = `${code} ${now.nth} `;
+    if (!sessionStorage.dealt?.startsWith(game)) sessionStorage.dealt = game + key;
+    return sessionStorage.dealt === game + key;
+  }
+  function drawNewDeck(now) {
+    const text = now.playing && now.seated && !dealt(now) ? 'Your new deck isn’t in this game yet. Restart the game to use it.' : '';
+    deckNote = () => text;
+    if (newDeck.dataset.text === text) return;
+    newDeck.dataset.text = text;
+    fill(newDeck, text, text && button('Vote to restart', () => act('vote', { call: 'restart' }), 'quiet-button'));
+  }
+
+  const WHAT = { restart: 'restart the game', lobby: 'go back to the lobby' };
+  let voteKey = '';
+  let hideVote;
+  function drawVote({ vote, voted, names, you }, before) {
+    const news = before && voted && voted.n !== before.voted?.n;
+    const key = JSON.stringify(vote && { ...vote, left: 0 });
+    if (key === voteKey && !news) return;
+    voteKey = key;
+    clearTimeout(hideVote);
+    poll.hidden = !vote && !news;
+    if (!vote) {
+      if (news) {
+        fill(poll, el('strong', { textContent: voted.passed ? `Vote passed: ${WHAT[voted.kind]}.` : `The vote to ${WHAT[voted.kind]} didn’t pass.` }));
+        hideVote = setTimeout(() => { poll.hidden = true; }, 5000);
+      }
+      return;
+    }
+    const answer = (yes) => act('vote', { n: vote.n, yes });
+    const bar = el('i', { ariaHidden: 'true' });
+    bar.style.animationDuration = `${vote.left}ms`;
+    bar.style.setProperty('--from', vote.left / 30_000);
+    fill(poll, el('strong', { textContent: `${vote.by === you ? 'You want' : `${names[vote.by]} wants`} to ${WHAT[vote.kind]}` }), el('small', { textContent: `${vote.yes} of the ${vote.need} votes needed` }),
+      vote.asked && el('div', { className: 'row' }, button('Yes', () => answer(true), 'primary'), button('No', () => answer(false))), bar);
+  }
 
   let shape = '';
   function drawLobby(game, now) {
-    const next = JSON.stringify([now.players, now.settings, now.listed, now.host, now.you, now.playing, Boolean(now.view)]);
+    const next = JSON.stringify([now.players, now.settings, now.listed, now.host, now.you, now.playing, now.seated, Boolean(now.vote), Boolean(now.view)]);
     if (next === shape) return;
     shape = next;
     const focused = document.activeElement?.id;
@@ -239,7 +287,8 @@ async function room(code) {
         now.playing && el('p', { className: 'quiet', textContent: 'They’re playing now. You can watch, and you’re in from the next game.' }),
         el('section', { className: 'card' }, el('h2', { textContent: 'Players' }), players));
     } else if (now.playing) {
-      fill(lobby, el('details', {}, el('summary', { textContent: 'Players and invite link' }), invite, el('section', { className: 'card' }, players, el('div', { className: 'row' }, leave))));
+      const call = (kind, label) => { const it = button(label, () => act('vote', { call: kind }), 'quiet-button'); it.id = `vote-${kind}`; it.disabled = Boolean(now.vote); return it; };
+      fill(lobby, now.seated && el('div', { className: 'row' }, call('restart', 'Vote to restart'), call('lobby', 'Vote to go back to the lobby')), el('details', { open: Boolean(lobby.querySelector('details')?.open) }, el('summary', { textContent: 'Players and invite link' }), invite, el('section', { className: 'card' }, players, el('div', { className: 'row' }, leave))));
     } else {
       const enough = now.players.filter((p) => p.online).length >= game.players[0];
       const start = button(now.view ? 'Play again' : 'Start game', () => act('start'), 'primary big');
@@ -295,6 +344,7 @@ function route() {
   leavePage();
   leavePage = () => {};
   changedMe = () => {};
+  deckNote = () => '';
   const code = /^\/([A-Za-z]{5})$/.exec(location.pathname)?.[1].toUpperCase();
   if (code) room(code); else menu();
 }

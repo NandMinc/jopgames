@@ -38,6 +38,75 @@ describe('lobbies', () => {
     rooms.start(code, 'ann');
     assert.deepEqual([a.now().playing, a.now().view.winner], [true, null]);
   });
+  describe('votes', () => {
+    function three() {
+      const { code, a, b } = pair();
+      rooms.join(code, 'cat', { name: 'Cat' });
+      const c = page(code, 'cat');
+      rooms.start(code, 'ann');
+      return { code, a, b, c };
+    }
+    it('restart the game, or go back to the lobby, once more than half agree', () => {
+      for (const kind of ['restart', 'lobby']) {
+        const { code, a, b, c } = three();
+        rooms.vote(code, 'ben', { call: kind });
+        const { vote } = a.now();
+        assert.deepEqual([vote.kind, vote.by, vote.yes, vote.need, vote.asked, b.now().vote.asked, a.now().nth], [kind, b.now().you, 1, 2, true, false, 1]);
+        rooms.vote(code, 'cat', { n: vote.n, yes: true });
+        assert.deepEqual([c.now().vote, c.now().voted.passed, c.now().playing, c.now().nth], [null, true, kind === 'restart', kind === 'restart' ? 2 : 1]);
+        assert.equal(c.now().view === null, kind === 'lobby');
+        rooms.stop();
+      }
+    });
+    it('need both of two players, and a refresh doesn’t change that', () => {
+      const { code, a, b } = pair();
+      rooms.start(code, 'ann');
+      b.stop();
+      rooms.vote(code, 'ann', { call: 'restart' });
+      assert.deepEqual([a.now().vote.need, a.now().nth], [2, 1]);
+      rooms.vote(code, 'ben', { n: a.now().vote.n, yes: false });
+      assert.deepEqual([a.now().vote, a.now().voted.passed, a.now().nth], [null, false, 1]);
+    });
+    it('can’t be spammed: one at a time, one answer each, and a wait after one fails', () => {
+      const { code, a } = three();
+      rooms.vote(code, 'ann', { call: 'restart' });
+      const { n } = a.now().vote;
+      assert.throws(() => rooms.vote(code, 'ben', { call: 'lobby' }), /already a vote/);
+      assert.throws(() => rooms.vote(code, 'ann', { n, yes: true }), /already voted/);
+      rooms.vote(code, 'ben', { n, yes: false });
+      assert.throws(() => rooms.vote(code, 'ben', { n, yes: true }), /already voted/);
+      rooms.vote(code, 'cat', { n, yes: false });
+      assert.throws(() => rooms.vote(code, 'cat', { n, yes: true }), /is over/);
+      time += 5000;
+      assert.throws(() => rooms.vote(code, 'ann', { call: 'lobby' }), { status: 429 });
+      rooms.leave(code, 'ann');
+      rooms.join(code, 'ann', { name: 'Ann' });
+      assert.throws(() => rooms.vote(code, 'ann', { call: 'lobby' }), { status: 403 }); // watching now
+      rooms.vote(code, 'ben', { call: 'restart' }); // others may
+      rooms.vote(code, 'cat', { n: n + 1, yes: true });
+      assert.throws(() => rooms.vote(code, 'ann', { call: 'lobby' }), { status: 429 }); // leaving doesn't clear the wait
+      time += LIMITS.voteAgainMs;
+      rooms.vote(code, 'ann', { call: 'lobby' });
+      rooms.stop();
+    });
+    it('take only real votes, and end with the game', () => {
+      const { code, a } = three();
+      assert.throws(() => rooms.vote(code, 'ann', { call: 'win' }), /no such vote/);
+      assert.throws(() => rooms.vote(code, 'zed', { call: 'restart' }), { status: 403 });
+      rooms.vote(code, 'ann', { call: 'restart' });
+      assert.throws(() => rooms.vote(code, 'ben', { n: a.now().vote.n, yes: 'yes' }), /yes or no/);
+      rooms.act(code, 'ben', { say: 'win' });
+      assert.deepEqual([a.now().vote, a.now().playing], [null, false]);
+      assert.throws(() => rooms.vote(code, 'ann', { call: 'restart' }), { status: 409 });
+    });
+    it('run out after a while', (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { code, a } = three();
+      rooms.vote(code, 'ann', { call: 'lobby' });
+      t.mock.timers.tick(LIMITS.voteMs);
+      assert.deepEqual([a.now().vote, a.now().voted.passed, a.now().playing], [null, false, true]);
+    });
+  });
   it('only lets the host run things, and never shows anyone the secret', () => {
     const { code, a, b } = pair();
     for (const act of [() => rooms.start(code, 'ben'), () => rooms.change(code, 'ben', {}), () => rooms.kick(code, 'ben', { player: a.now().you }), () => rooms.start(code, 'stranger')]) assert.throws(act, { status: 403 });

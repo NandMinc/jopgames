@@ -51,6 +51,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   - Why JLPT and not word frequency: people know roughly where they are on it, and frequency says how common a word is, not how hard. There's no official
     list, so words the usual one has in odd places, or lacks, were placed by hand. Its translations were often poor and many are rewritten.
 - 2026-12-25: Your Anki deck has a switch, so it can sit out a game without being deleted, and each deck's cards are kept apart, so one can be removed (Matt).
+- 2026-12-25: During a game, any player can call a vote to restart it or go back to the lobby, for every game, and more than half of its players must agree
+  (Matt). The lobby runs it, so games don't know about it. Against spam: one vote at a time, one answer each, and two minutes before someone whose vote
+  failed can call another. It's a popup that leaves the game usable, since clocks keep running. A deck changed during a game counts after a restart, and the page says so.
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).

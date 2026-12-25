@@ -72,3 +72,10 @@ button.text-link { min-height: 0; padding: 0; border: 0; background: none; color
 .models { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3rem; } .models button { display: grid; place-items: center; min-height: 0; padding: .25rem; border-color: transparent; border-radius: .9rem; } .models .face { width: 100%; height: auto; } .models [aria-pressed=true] { border-color: var(--text); }
 .colors { display: grid; grid-template-columns: repeat(10, 1fr); gap: .35rem; margin-top: .7rem; padding-top: .8rem; border-top: 2px solid var(--line); } .colors button { min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; } .colors [aria-pressed=true] { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
 @media (max-width: 40rem) { .me { flex-wrap: wrap; } .me #name { flex: 1; } .me .deck { flex: 1 1 100%; } }
+
+/* Votes: a popup that leaves the game usable. And word that a new deck isn't in this game yet */
+.vote { position: fixed; z-index: 5; left: 50%; bottom: 1.25rem; translate: -50%; width: min(24rem, calc(100vw - 2rem)); padding: 1rem 1.25rem; overflow: hidden; text-align: center; background: var(--card); border: 2px solid var(--line); border-radius: 1.25rem; box-shadow: 0 12px 32px light-dark(#14284b55, #000c); }
+.vote strong, .vote small { display: block; } .vote .row { justify-content: center; margin: .7rem 0 .3rem; } .vote .row button { min-width: 6rem; }
+.vote i { position: absolute; left: 0; bottom: 0; width: 100%; height: .3rem; background: var(--yellow); transform-origin: left; animation: vote-left linear forwards; } @keyframes vote-left { from { scale: var(--from) 1; } to { scale: 0 1; } }
+.new-deck, .deck-note { padding: .6rem 1rem; color: var(--ink); background: var(--yellow); border-radius: .7rem; font-weight: 600; } .new-deck:empty, .deck-note:empty { display: none; }
+.new-deck { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; } .new-deck button { color: var(--ink); background: #fff; border-color: transparent; } .deck-note { position: sticky; bottom: 0; margin: 0; }
