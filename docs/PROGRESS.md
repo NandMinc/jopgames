@@ -25,6 +25,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Hanko's sorting no longer takes adjectives like "common" for nouns (#33).
 - 2026-12-26 [Matt's Claude]: Hanko sorts your own cards into its themes, and has a new one, Ideas (#31).
 - 2026-12-26 [Matt's Claude]: Kanji Mans asks only obscure words, and compounds of easy words are rated easy (#29).
 - 2026-12-26 [Matt's Claude]: Only cards at your preset's level or harder are used, in every game (#25).

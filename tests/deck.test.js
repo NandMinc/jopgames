@@ -91,7 +91,7 @@ describe('what a card is about', () => {
   it('sorts words by their meaning', () => {
     const cards = {
       food: ['親子丼', '味噌汁', '食パン', '洋菓子'], thing: ['万年筆', '座布団', '新聞紙', '冷凍機'], place: ['小学校', '県庁', '売店', '練習場'], life: ['金魚', '太陽', '子猫', '地中海'],
-      act: ['投げ捨てる', '狩る', '自動運転', '盗む'], mind: ['警備員', '裁判官', '親友', '愛する'], idea: ['江戸時代', '可能', '言語学', '手数料'],
+      act: ['投げ捨てる', '狩る', '自動運転', '盗む'], mind: ['警備員', '裁判官', '親友', '愛する'], idea: ['江戸時代', '可能', '言語学', '手数料', '平凡', '簡単', '一般', '単純'],
     };
     for (const [theme, words] of Object.entries(cards)) for (const word of words) {
       const [id] = dictionary.match([[word, '']]);
