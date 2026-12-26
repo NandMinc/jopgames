@@ -9,7 +9,7 @@
 | Anki decks | #7 | Matt's Claude | `site/deck.js`, `server/`, both games | done |
 | Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
-| Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | in review |
+| Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | done |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
