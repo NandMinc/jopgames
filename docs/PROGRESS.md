@@ -9,6 +9,7 @@
 | Anki decks | #7 | Matt's Claude | `site/deck.js`, `server/`, both games | done |
 | Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
+| Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js` | in review |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
@@ -17,9 +18,11 @@
 
 ## Gotchas
 - Hanko's title font holds only the characters it uses. New display text in kanji (a theme, a seal) needs a new cut of the font.
+- `dictionary.db` changed on 2026-12-26. If the server says it's from an older version, run `npm run dictionary`.
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Your cards are rated by word frequency and too-easy ones sit out, Hanko shows how common each missed word is, and you choose the Anki deck they go to (#23).
 - 2026-12-25 [Matt's Claude]: Hanko can add the words you missed to Anki, by a button or by itself (`site/anki.js`).
 - 2026-12-25 [Matt's Claude]: The host can change the lobby's game between games, and everyone stays.
 - 2026-12-25 [Matt's Claude]: Votes to restart a game or go back to the lobby, and a message when your new deck isn't in the game yet. Votes and the invite link are under each game's players, and Exit is at the top of the page. Every game fits on one desktop screen without scrolling. Hanko's stamp lands with a seal, once the answer closes; the solo server plays animations even where the system has them off.

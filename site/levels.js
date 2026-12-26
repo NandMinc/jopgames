@@ -11,6 +11,8 @@ export const LEVELS = [
 export const DECK_LEVEL = 6;
 export const LEAST_DECK = 20; // cards it takes to play with only those
 export const DEFAULT_LEVEL = 2;
+/** Whether someone's own card sits out: it's more than one step easier than their preset. `card` is its step, 2 to 5 (server/difficulty.js). */
+export const tooEasy = (card, level) => level !== DECK_LEVEL && card < level - 1;
 /** Gaijin can't read kana, so games put romaji over it. */
 export const needsRomaji = (level) => level === 1;
 export const isLevel = (level) => Number.isInteger(level) && level >= 1 && level <= LEVELS.length;

@@ -7,6 +7,7 @@
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, toHiragana } from '../../site/kana.js';
 import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
+import { suited } from '../../server/difficulty.js';
 import { LEVELS, WORDS, deckWord, mark, mix, shuffle } from '../hanko/questions.js';
 
 const PICK_MS = 25_000;
@@ -21,7 +22,7 @@ const guessers = (state) => present(state).filter((id) => id !== state.drawer);
 const lettersOf = (word) => [...word.kana.replace(/[\s・]/g, '')];
 
 function pool(level, deck, { random, dictionary }) {
-  const rows = dictionary.byIds(shuffle(deck, random).slice(0, POOL * 2));
+  const rows = dictionary.byIds(shuffle(suited(level, deck, dictionary), random).slice(0, POOL * 2));
   // Nobody can draw しかし. Things, actions and feelings only, unless that leaves too few to play with
   const good = rows.filter((w) => w.noun || /^to /.test(w.meaning) || /い$/.test(w.word));
   const own = (LEVELS[level].deck && good.length < LEAST_DECK ? rows : good).map(deckWord);

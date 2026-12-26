@@ -41,6 +41,11 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .presets .off { cursor: default; } .presets .off strong { color: var(--muted); } .presets .off:hover { background: none; } .help li { margin: .5rem 0; } .setup .problem:empty { display: none; }
 .setting.mine { padding: .7rem 1rem; background: var(--soft); border-radius: .7rem; } .mine strong, .mine small { display: block; line-height: 1.35; } .setting input:disabled { opacity: .5; cursor: default; }
 .add { margin-top: 1.4rem; padding: 1rem; background: var(--soft); border-radius: .7rem; } .add h3 { margin-top: 0; } .add p { margin: .3rem 0; }
+.decks.presets.card-decks { max-height: min(24rem, 55vh); }
+/* How hard your cards are */
+.rated { padding: .7rem 1rem 0; } .rated:empty { display: none; } .rated-bar { display: flex; gap: 2px; height: .7rem; margin: .4rem 0; border-radius: .35rem; overflow: hidden; } .rated-bar i { flex: 1 1 0; background: var(--step); }
+.rated ul { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .9rem; } .rated li::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: .2rem; background: var(--step); }
+.step2 { --step: #35c98f; } .step3 { --step: #3aa0f0; } .step4 { --step: #f2b01e; } .step5 { --step: #ee6a5b; }
 button.text-link { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
 
 /* Every drop-down. Browsers without base-select show their own,  */

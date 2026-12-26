@@ -1,5 +1,6 @@
 // The hanko table: players, the board, and a panel over the board for questions.
 import { wordsToAnki } from '/anki.js';
+import { howCommon } from '/frequency.js';
 import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
 import { play, soundButton } from '/sound.js';
@@ -9,6 +10,8 @@ import { SEALS, face } from './page/faces.js';
 const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Own card'] };
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
+
+const common = (often) => { const { label, about } = howCommon(often); return el('small', { className: 'hk-often', textContent: label, title: about }); };
 
 function hear(kana) {
   try {
@@ -253,7 +256,7 @@ export function mount(root, { act }) {
         el('h3', { textContent: name(id) }),
         over && el('p', { textContent: `${view.stats[id].right} right, ${view.stats[id].wrong} missed, ${view.stats[id].taken} taken from rivals` }),
         view.study[id].length ? el('ul', {}, view.study[id].map((w) => el('li', {},
-          button('▶', () => hear(w.kana), 'hk-hear'), el('span', {}, ruby(w.word, w.kana), el('small', { textContent: `${w.romaji}: ${w.english}${w.note ? ` (${w.note})` : ''}` }))))) : el('p', { textContent: 'No misses.' })))));
+          button('▶', () => hear(w.kana), 'hk-hear'), el('span', {}, ruby(w.word, w.kana), el('small', { textContent: `${w.romaji}: ${w.english}${w.note ? ` (${w.note})` : ''}` }), w.often && common(w.often))))) : el('p', { textContent: 'No misses.' })))));
     for (const b of below.querySelectorAll('.hk-hear')) b.ariaLabel = 'Hear it';
     if (at >= 0) below.querySelectorAll('button')[at]?.focus();
   }

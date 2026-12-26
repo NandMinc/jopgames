@@ -3,6 +3,7 @@
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, romaji } from '../../site/kana.js';
 import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji } from '../../site/levels.js';
+import { suited } from '../../server/difficulty.js';
 import { LEVELS, WORDS, deckWord, goodReadings, mix, shuffle } from '../hanko/questions.js';
 import { layOut, squares } from './grid.js';
 
@@ -10,7 +11,7 @@ const WIDEST = { 10: 9, 16: 11, 24: 13 };
 const POOL = 90; // words to choose from for each player
 
 function pool(level, deck, { random, dictionary }) {
-  const words = mix(WORDS.filter((w) => LEVELS[level].words?.includes(w.level)), dictionary.byIds(shuffle(deck, random).slice(0, POOL)).map(deckWord), POOL, random);
+  const words = mix(WORDS.filter((w) => LEVELS[level].words?.includes(w.level)), dictionary.byIds(shuffle(suited(level, deck, dictionary), random).slice(0, POOL)).map(deckWord), POOL, random);
   return words.map(({ word, kana, english, note }) => ({ word, kana, english, note: note ?? null, letters: squares(kana) }))
     .map((w) => ({ ...w, readable: !needsRomaji(level) && /\p{Script=Han}/u.test(w.word) && [3, 4].includes(w.letters.length) }))
     .filter((w) => w.english && isKana(w.kana) && w.letters.length >= 2 && w.letters.length <= 8);
