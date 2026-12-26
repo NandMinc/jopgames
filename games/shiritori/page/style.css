@@ -37,4 +37,4 @@
   .sh-links { --h: 4.2rem; --next: 5.6rem; --lap: 1.1rem; padding: 1.1rem .75rem 1.3rem; } .sh-kana { font-size: 2.9rem; padding-left: .5rem; }
   .sh-body li { padding: 0 calc(var(--lap) + .35rem); font-size: 1.1rem; } .sh-body { mask-image: linear-gradient(90deg, transparent, #000 2rem); } .sh-ground { padding: .75rem; }
 }
-@media (prefers-reduced-motion: reduce) { .sh * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .sh * { animation: none !important; } }

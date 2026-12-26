@@ -59,4 +59,4 @@ body:has(.np) { --page: 74rem; }
   .np-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .np .np-spell { min-height: 7.6rem; padding: .4rem .2rem; } .np-hand .np-spell .np-word { font-size: 1.25rem; } .np-options { grid-template-columns: 1fr 1fr; } .np-cards { grid-template-columns: 1fr; }
 }
 @media (max-width: 40rem) { .np { padding: .75rem; } }
-@media (prefers-reduced-motion: reduce) { .np * { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .np * { animation: none !important; transition: none !important; } }

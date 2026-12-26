@@ -14,7 +14,7 @@ import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, shuffle } from './
 import { LIST } from './words.js';
 
 const PICK_MS = 45_000;
-const RIGHT_MS = 4_000; // how long an answer stays up
+const RIGHT_MS = 6_000; // how long an answer stays up. LINGER in client.js is the same
 const WRONG_MS = 9_000; // longer, to learn the word
 const RUSH = 2 / 3; // of the usual time, for a challenge when there are no harder words
 const ROUND_MS = 60_000;
@@ -95,7 +95,7 @@ function take(state, id) {
 
 function result(state, ok, answer, now) {
   const q = state.question;
-  Object.assign(q, { ok, answer });
+  Object.assign(q, { ok, answer, shownAt: now });
   state.phase = 'shown';
   state.deadline = now + (ok ? RIGHT_MS : WRONG_MS);
   // Who the square goes to, if it changes hands. An attack that's answered right still has to get past the owner
@@ -226,7 +226,10 @@ export default {
     if ('next' in move) { // only for the question it was pressed on, so a double click can't skip the next one
       if (state.phase !== 'shown' || q.n !== move.next) return;
       if (q.by !== id) throw refuse('Whoever answered presses that.');
-      return carryOn(state, tools);
+      carryOn(state, tools);
+      // The others can still read the answer for a while, so whoever is next doesn't lose that time
+      if (state.deadline && (state.phase === 'pick' || state.phase === 'ask')) state.deadline += Math.max(0, RIGHT_MS - (tools.now - q.shownAt));
+      return;
     }
     if ('answer' in move) {
       if (state.phase !== 'ask' || q.n !== move.n) throw refuse('That question is over.');

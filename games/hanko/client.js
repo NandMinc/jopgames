@@ -7,7 +7,9 @@ import { themePicture } from '/theme-art.js';
 import { THEMES } from '/themes.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
+import { linger } from './page/linger.js';
 
+const LINGER = 6000; // how long others can read an answer. RIGHT_MS in game.js is the same
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
 
@@ -185,7 +187,7 @@ export function mount(root, { act }) {
       el('p', { className: 'hk-sub' }, el('b', { textContent: s.romaji }), ' means ', el('b', { textContent: s.english }),
         s.also && el('small', {}, 'Also read ', ja(s.also.kana), ` (${s.also.romaji})`), s.note && el('small', { textContent: s.note })),
       q.ask === 'type' ? q.answer && el('p', { className: 'hk-sub' }, `${name(q.by)} typed `, el('b', { className: q.ok ? '' : 'hk-struck', textContent: q.answer })) : options(q, mine, true),
-      el('div', { className: 'hk-row' }, mine && button('Continue', () => send({ next: q.n }), 'hk-go hk-focus'), button('Hear it', () => hear(s.kana))));
+      el('div', { className: 'hk-row' }, mine ? button('Continue', () => send({ next: q.n }), 'hk-go hk-focus') : skip, button('Hear it', () => hear(s.kana))));
   }
 
   function options(q, mine, done) {
@@ -207,6 +209,10 @@ export function mount(root, { act }) {
       el('div', { className: 'hk-row' }, input, el('button', { className: 'hk-go', textContent: 'Answer' })), preview);
   }
 
+  // For everyone else, once whoever answered has carried on
+  const skip = button('Continue', () => reading.release(), 'hk-go');
+  const reading = linger(draw, () => { skip.hidden = false; }, LINGER);
+
   function drawPanel() {
     const { view, you } = now;
     const q = view.question;
@@ -218,6 +224,7 @@ export function mount(root, { act }) {
     board.classList.toggle('covered', Boolean(key));
     board.inert = Boolean(key);
     if (!key) return fill(panel);
+    skip.hidden = true;
     drawQuestion();
     focus();
     panel.classList.remove('in');
@@ -292,7 +299,7 @@ export function mount(root, { act }) {
     const key = e.key.toLowerCase();
     const number = /^[1-9]$/.test(key) ? Number(key) : 0;
     if (q) {
-      if (q.by !== you) return;
+      if (q.by !== you) { if (!skip.hidden && key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); reading.release(); } return; }
       if (view.phase === 'ask' && number && number <= q.options.length) answer(number - 1);
       else if (view.phase === 'shown' && (key === ' ' || key === 'enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); send({ next: q.n }); }
       return;
@@ -309,18 +316,20 @@ export function mount(root, { act }) {
   }
   document.addEventListener('keydown', onKey);
 
+  function draw(next) {
+    now = next;
+    const { view, you } = now;
+    if (view.phase !== 'pick' || view.turn !== you) column = null;
+    drawStatus();
+    drawPlayers();
+    drawPanel();
+    // While a question covers the board, new stamps wait, so they land when you can see them
+    if (!view.question || !cells.length) drawBoard();
+    drawBelow();
+  }
+
   return {
-    update(next) {
-      now = next;
-      const { view, you } = now;
-      if (view.phase !== 'pick' || view.turn !== you) column = null;
-      drawStatus();
-      drawPlayers();
-      drawPanel();
-      // While a question covers the board, new stamps wait, so they land when you can see them
-      if (!view.question || !cells.length) drawBoard();
-      drawBelow();
-    },
-    stop() { clearInterval(tick); document.removeEventListener('keydown', onKey); },
+    update: reading.update,
+    stop() { reading.stop(); clearInterval(tick); document.removeEventListener('keydown', onKey); },
   };
 }
