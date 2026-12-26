@@ -61,6 +61,19 @@ for (const line of lines('index.adj').filter((l) => /^\S/.test(l))) {
   if (!adjectives.has(word)) give(adjectives, word, 'i', 1);
 }
 
+// "common" is hardly ever the village green, nor "simple" a herb, so a noun that's also an adjective counts as both, by how often each turns up
+const asAdjective = new Map();
+for (const line of lines('index.sense')) {
+  const [, word, seen] = /^([^%]+)%[35]:\S+ \d{8} \d+ (\d+)/.exec(line) ?? [];
+  if (word) asAdjective.set(word.replaceAll('_', ' '), (asAdjective.get(word.replaceAll('_', ' ')) ?? 0) + Number(seen) + 0.5);
+}
+for (const [word, much] of asAdjective) {
+  if (!nouns.has(word) || !adjectives.has(word)) continue;
+  const shares = Object.entries(adjectives.get(word));
+  const total = shares.reduce((sum, [, n]) => sum + n, 0);
+  for (const [theme, n] of shares) give(nouns, word, theme, (much * n) / total);
+}
+
 // Only what the dictionary's usual words need
 const all = { noun: nouns, adjective: adjectives };
 const NAMES = { f: 'food', t: 'thing', p: 'place', l: 'life', a: 'act', m: 'mind', i: 'idea' };

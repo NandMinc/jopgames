@@ -3,6 +3,7 @@ import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
 import { play, soundButton } from '/sound.js';
 import { hear, wordsToLearn } from '/study.js';
+import { themePicture } from '/theme-art.js';
 import { THEMES } from '/themes.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
@@ -107,7 +108,7 @@ export function mount(root, { act }) {
       if (cell.dataset.key !== key) {
         cell.dataset.key = key;
         const fresh = owner && !first && shownOwn[i] !== owner;
-        fill(cell, ja(kanji, 'hk-kanji'), el('small', { textContent: theme }), owner && el('span', { className: `hk-stamp s${seat(owner)} ${fresh ? 'new' : ''}`, lang: 'ja', textContent: SEALS[seat(owner)] }),
+        fill(cell, el('span', { className: 'hk-art' }, themePicture(view.themes[i])), el('small', {}, ja(kanji, 'hk-kanji'), ` ${theme}`), owner && el('span', { className: `hk-stamp s${seat(owner)} ${fresh ? 'new' : ''}`, lang: 'ja', textContent: SEALS[seat(owner)] }),
           locked && el('span', { className: 'hk-lock', textContent: 'locked' }));
         if (fresh) stampOn(cell, owner, shownOwn[i]);
       }
