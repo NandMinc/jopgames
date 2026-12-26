@@ -1,0 +1,44 @@
+/* Karuta is cards on a tatami mat, in light and dark mode alike. Everything is under .ka. */
+@font-face { font-family: DelaKaruta; src: url(dela-karuta.woff2) format("woff2"); unicode-range: U+304b, U+305f, U+308b; font-display: swap; }
+body:has(.ka) { --page: 74rem; }
+#main:has(.ka) .lobby { max-width: 58rem; margin: 0 auto; }
+.ka {
+  --straw: #d6c475; --reed: #c9b564; --edge: #1d3b2c; --green: #1f6b45; --paper: #fffaf0; --i: #1c1a17; --red: #c52a17; --gold: #e0a100;
+  color-scheme: light; color: var(--i); background: repeating-linear-gradient(0deg, var(--straw) 0 6px, var(--reed) 6px 7px); border-radius: 1rem; overflow: clip; margin: .5rem 0 1.25rem; container: ka / inline-size; transition: background-color .3s;
+}
+.ka p, .ka ul { margin: 0; padding: 0; list-style: none; } .ka small { color: inherit; }
+.ka button { color: var(--i); background: var(--paper); border-color: transparent; border-radius: .4rem; } .ka button:hover:not(:disabled) { border-color: var(--i); } .ka :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.ka .ka-go { background: var(--red); color: #fff; } .ka .ka-go:disabled { background: #ffffff26; color: #fff; opacity: 1; }
+.ka-top { display: flex; align-items: center; gap: 1rem; padding: .55rem 1.25rem; background: var(--edge); color: #fff; } .ka-top strong span { font: 400 1.5rem/1.2 DelaKaruta, sans-serif; } .ka-status { flex: 1; font-size: 1.15rem; font-weight: 700; } .ka .ka-small { min-height: 2.2rem; padding: 0 .8rem; font-size: .85rem; }
+
+.ka-call { display: flex; align-items: center; gap: .5rem 1.5rem; min-height: 6.4rem; padding: .4rem 1.25rem .6rem; background: var(--green); color: #fff; }
+.ka-said { flex: 1; min-width: 0; font-size: 3.4rem; font-weight: 800; line-height: 1.25; letter-spacing: .04em; overflow-wrap: anywhere; } .ka-said rt { font-size: .3em; letter-spacing: 0; } .ka-said .new { display: inline-block; animation: ka-pop .25s ease-out; } .ka-dots { opacity: .5; }
+@keyframes ka-pop { from { scale: 1.7; opacity: 0; } }
+.ka-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: .5rem 1.2rem; font-size: 1.05rem; } .ka-more small { display: block; opacity: .85; }
+.ka-bar { height: .5rem; background: var(--edge); } .ka-bar i { display: block; height: 100%; background: var(--gold); transform-origin: left; } .ka-bar.off i { visibility: hidden; }
+
+.ka-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 1.25rem; align-items: start; padding: 1.1rem 1.25rem 1.25rem; }
+.ka-mat { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(var(--rows), clamp(6.4rem, calc((100dvh - 24rem) / var(--rows)), 9.5rem)); gap: .7rem; justify-items: center; }
+.ka .ka-card { position: relative; display: grid; place-items: center; align-content: center; gap: .2rem; width: min(100%, 7rem); min-height: 0; height: 100%; padding: .2rem; background: var(--paper); border: 5px solid var(--green); border-radius: .35rem; box-shadow: 0 3px 0 #0003; touch-action: manipulation; user-select: none; cursor: default; transition: opacity .2s; }
+.ka .live .ka-card { cursor: pointer; } .ka .live .ka-card:hover { border-color: var(--red); } .ka .ka-card.gold { border-color: var(--gold); background: #fff3c9; } .ka .ka-card.pressed { translate: 0 3px; box-shadow: none; background: #ffe3dc; }
+.ka-card kbd { position: absolute; left: .25rem; top: .1rem; font: 700 .72rem/1.4 inherit; font-family: inherit; opacity: .55; } .ka-card small { font-size: .72rem; line-height: 1.15; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
+.ka .ka-card { container-type: size; } .ka-word { writing-mode: vertical-rl; font-size: min(2.1rem, 48cqw, calc((100cqh - var(--room)) / var(--long))); font-weight: 700; line-height: 1.15; white-space: nowrap; } /* Beside romaji there's more room across than down */
+.ka-word.flat { writing-mode: horizontal-tb; font-size: min(1.6rem, calc((100cqw - .4rem) / var(--long))); } .ka-word rt { font-size: .68rem; font-weight: 600; }
+.ka .ka-card.faded { opacity: .45; } .ka .ka-card.right { border-color: var(--red); z-index: 2; } .ka .ka-card.wrong { background: #e8b1a6; animation: ka-no .3s; } .ka .ka-card.taken { opacity: .3; }
+@keyframes ka-no { 25% { translate: -.4rem; } 75% { translate: .4rem; } }
+.ka .ka-card.down { background: var(--green); animation: ka-flip .4s; } .ka-back { position: absolute; inset: 12% 18%; border: 2px solid #ffffff59; border-radius: .2rem; } .ka-card.down kbd { color: #fff; opacity: .9; } @keyframes ka-flip { from { transform: rotateY(90deg); } }
+.ka.dark { --straw: #28304a; --reed: #232a42; } .ka.dark .ka-card { --green: #3c4a78; } .ka.dark .ka-call { background: #171c30; }
+
+.ka-players { display: grid; gap: .5rem; } .ka-players li { display: flex; align-items: center; gap: .6rem; padding: .45rem .8rem .45rem .5rem; background: var(--paper); border-left: .4rem solid var(--green); border-radius: .4rem; }
+.ka-players .got { border-color: var(--gold); background: #fff3c9; } .ka-players .wrong { border-color: var(--red); } .ka-players .gone { opacity: .5; } .ka-players .won { border-color: var(--gold); background: #ffe58a; }
+.ka-face { flex: none; width: 2.4rem; } .ka-face svg { display: block; width: 100%; } .ka-who { flex: 1; min-width: 0; line-height: 1.3; } .ka-who b { overflow-wrap: anywhere; } .ka-who em { margin-left: .4rem; padding: 0 .4rem; background: var(--i); color: #fff; border-radius: .3rem; font-size: .72rem; font-style: normal; font-weight: 700; } .ka-who small { display: block; }
+.ka-pile { display: grid; justify-items: center; line-height: 1.1; } .ka-pile b { font-size: 1.6rem; } .ka-pile small { font-size: .72rem; }
+#main .ka :is(.in-game, .vote-box) { background: #fffaf0cc; } #main .ka .with-invite button { background: var(--edge); color: #fff; } #main .ka .with-invite button small { color: inherit; }
+.ka.over .ka-mat { display: none; } .ka.over .ka-main { grid-template-columns: minmax(0, 1fr); } .ka.over .ka-said:empty { display: none; } .ka.over .ka-call { min-height: 3.5rem; } .ka.over .ka-more { justify-content: start; } .ka .study { margin: 0 1.25rem 1.25rem; padding: 1rem 1.1rem; background: var(--paper); border-radius: .5rem; } .ka .study button { border-color: var(--i); }
+
+@container ka (max-width: 48rem) {
+  .ka-main { grid-template-columns: minmax(0, 1fr); padding: .7rem .6rem; gap: .8rem; } .ka-mat { gap: .35rem; grid-template-rows: repeat(var(--rows), 6.4rem); } .ka .ka-card { border-width: 3px; } .ka-card kbd { display: none; } .ka-players { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); }
+  .ka-top { padding: .5rem .7rem; } .ka-status { font-size: 1rem; } .ka-call { flex-direction: column; align-items: start; justify-content: center; min-height: 8.6rem; padding: .4rem .8rem .6rem; } .ka-said { flex: none; font-size: 2.4rem; min-height: 1.25em; } .ka-more { justify-content: start; }
+  .ka-word.flat { writing-mode: vertical-rl; font-size: calc((100cqh - var(--room)) / var(--long)); } .ka-card small { font-size: .62rem; } .ka-word rt { font-size: .58rem; }
+}
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .ka * { animation: none !important; transition: none !important; } }
