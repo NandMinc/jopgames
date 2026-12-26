@@ -83,6 +83,11 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   Kanji Mans. If that leaves few, the preset's words fill in. Words to learn still allow one step easier.
 - 2026-12-26: Kanji Mans is only the obscure list now, without N1 (Matt: words like 自信 and 天国 were far too simple). A card that's rare but made of easy words, like 天気予報, is rated as
   its hardest part, as the frequency list ranks compounds low or leaves them out. Words in kana alone are never Kanji Mans.
+- 2026-12-26: Your own cards are sorted into Hanko's themes and come up only on squares that match (Matt). Before, any card could come up anywhere.
+  - A seventh theme, 事 Ideas, as about four in ten dictionary words are abstract and fit none of the others. It has our own words at every level too.
+  - Sorted by English meaning (`games/hanko/themes.js`): WordNet says what kind of thing each English word is, and the last kanji helps (館 is a place). Our own words keep the
+    theme we gave them. It agrees with those about 7 times in 10, and many of the rest could go either way (岬: nature or a place).
+  - The deck window shows how many cards are in each, and some of them. With only your own cards, a square whose theme has run out asks any other card.
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
@@ -91,3 +96,4 @@ JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.
 Hanko battle's titles and Night Parade's signs use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.
+Hanko's sorting of cards uses WordNet 3.0 (© 2006 Princeton University, `games/hanko/WORDNET-LICENSE.txt`), cut down by `tools/theme-words.mjs`.

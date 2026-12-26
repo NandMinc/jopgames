@@ -5,6 +5,7 @@ import { ANKI_HELP, allow, anki, cardDeck, setCardDeck } from './anki.js';
 import { api, button, el, fill } from './ui.js';
 import { isKana } from './kana.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel, tooEasy } from './levels.js';
+import { THEMES } from './themes.js';
 
 const KEY = 'deck';
 export const MOST_SENT = 2000; // server/rooms.js has the same limit
@@ -216,9 +217,10 @@ function setup(tell, note) {
     const clear = button('Clear', remove);
     clear.disabled = !deck;
     const hard = el('div', { className: 'rated' });
+    const themes = el('div', { className: 'sorted' });
     const goes = cardDeck();
     fill(body, el('h2', { textContent: 'Your deck' }),
-      el('div', { className: 'setting mine' }, el('label', { htmlFor: 'deck-on' }, el('strong', { textContent: 'My Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.decks.length === 1 ? deck.decks[0].name : `${deck.decks.length} decks`}` : 'No cards yet. Add some below' })), onOff), hard,
+      el('div', { className: 'setting mine' }, el('label', { htmlFor: 'deck-on' }, el('strong', { textContent: 'My Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.decks.length === 1 ? deck.decks[0].name : `${deck.decks.length} decks`}` : 'No cards yet. Add some below' })), onOff), hard, themes,
       el('h3', { textContent: 'Presets' }),
       el('div', { className: 'decks presets', role: 'radiogroup', ariaLabel: 'Presets' }, preset(DECK_LEVEL, 'None', none, !canPlayAlone()), LEVELS.slice(0, DECK_LEVEL - 1).map(({ name, about }, i) => preset(i + 1, name, about))),
       el('section', { className: 'add' }, el('h3', { textContent: 'Add my cards' }),
@@ -233,17 +235,22 @@ function setup(tell, note) {
         el('p', { className: 'quiet', textContent: 'After any game, you can add the words you missed to Anki. They go to:' }),
         el('div', { className: 'row' }, el('strong', { className: 'grow', textContent: goes || 'Automatic' }), button('Choose deck', () => chooseCardDeck()))),
       el('div', { className: 'row' }, button('Done', () => dialog.close(), 'primary')));
-    if (deck) showRating(deck, hard);
+    if (deck) showRating(deck, hard, themes);
   }
 
   /** How hard your cards are, and which presets leave some out. The window doesn't wait for it. */
-  async function showRating(deck, box) {
+  async function showRating(deck, box, themes) {
     let about;
-    try { about = describe(await rateDeck(deck), deck.words.length); } catch { return; } // it's only extra
+    let rated;
+    try { rated = await rateDeck(deck); about = describe(rated, deck.words.length); } catch { return; } // it's only extra
     if (!about.name || !box.isConnected) return;
     fill(box, el('strong', { textContent: `Difficulty: ${about.name}` }),
       el('div', { className: 'rated-bar', ariaHidden: 'true' }, about.parts.map(({ step, percent }) => { const part = el('i', { className: `step${step}` }); part.style.flexGrow = percent; return part; })),
       el('ul', {}, about.parts.map(({ step, name, percent }) => el('li', { className: `step${step}`, textContent: `${name} ${percent}%` }))));
+    fill(themes, el('strong', { textContent: 'Categories' }), el('p', { className: 'quiet', textContent: 'Hanko battle asks your cards on squares that match. Open one to see some of its words.' + (deck.words.length > MOST_SENT ? ` This counts ${count(MOST_SENT)} of yours, as many as a lobby gets.` : '') }),
+      Object.entries(THEMES).map(([theme, [kanji, name]]) => { const { cards, some } = rated.themes[theme]; return el('details', {},
+        el('summary', {}, el('b', { lang: 'ja', textContent: kanji }), el('span', { className: 'grow', textContent: name }), el('small', { textContent: count(cards) })),
+        el('p', { lang: some.length ? 'ja' : 'en', textContent: some.length ? `${some.join('、')}${cards > some.length ? ' …' : ''}` : 'None of your cards.' })); }));
     if (!deck.on) return;
     for (const input of body.querySelectorAll('[name=preset]')) {
       const out = about.out(Number(input.value));

@@ -3,6 +3,7 @@
 // A player is one browser, known by a secret cookie. Others only ever see a player's public id.
 import { COLORS, MODELS, isAvatar } from '../site/avatars.js';
 import { DEFAULT_LEVEL, isLevel } from '../site/levels.js';
+import { byTheme } from '../games/hanko/questions.js';
 import { rate } from './difficulty.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
@@ -284,12 +285,14 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
       return { used: player.deck.length };
     },
 
-    /** How hard someone's cards are, for the deck window, which also opens outside a lobby. Nothing is kept. */
+    /** How hard someone's cards are, and how many are in each of Hanko's themes with some of them, for the deck window, which also opens outside a lobby. Nothing is kept. */
     rate({ words }) {
       checkWords(words);
       if (now() - ratedAt < LIMITS.rateMs) throw problem('Wait a moment, then try again.', 429);
       ratedAt = now();
-      return rate(tools.dictionary.match(words), tools.dictionary);
+      const ids = tools.dictionary.match(words);
+      const themes = Object.entries(byTheme(ids, tools.dictionary)).map(([theme, of]) => [theme, { cards: of.length, some: tools.dictionary.byIds(of.slice(0, 40)).map((w) => w.word) }]);
+      return { ...rate(ids, tools.dictionary), themes: Object.fromEntries(themes) };
     },
 
     start(code, secret) {

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import hanko from '../games/hanko/game.js';
-import { LEVELS as QUESTIONS, WORDS, deckWord, makeQuestion } from '../games/hanko/questions.js';
+import { LEVELS as QUESTIONS, WORDS, byTheme, deckWord, makeQuestion, themeOf } from '../games/hanko/questions.js';
+import { sortWord } from '../games/hanko/themes.js';
+import { THEMES } from '../site/themes.js';
 import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
@@ -85,6 +87,24 @@ it('cuts a long meaning short, but never inside brackets', () => {
   assert.deepEqual([short('stopping (of a train, car, etc.), halt, stop; other'), short('a, b, c')], ['stopping (of a train, car, etc.), halt', 'a, b']);
 });
 
+describe('what a card is about', () => {
+  it('sorts words by their meaning', () => {
+    const cards = {
+      food: ['親子丼', '味噌汁', '食パン', '洋菓子'], thing: ['万年筆', '座布団', '新聞紙', '冷凍機'], place: ['小学校', '県庁', '売店', '練習場'], life: ['金魚', '太陽', '子猫', '地中海'],
+      act: ['投げ捨てる', '狩る', '自動運転', '盗む'], mind: ['警備員', '裁判官', '親友', '愛する'], idea: ['江戸時代', '可能', '言語学', '手数料'],
+    };
+    for (const [theme, words] of Object.entries(cards)) for (const word of words) {
+      const [id] = dictionary.match([[word, '']]);
+      assert.equal(themeOf(dictionary.byIds([id])[0]), theme, word);
+    }
+  });
+  it('mostly agrees with how we sorted our own', () => {
+    const rows = WORDS.flatMap((w) => dictionary.byIds(dictionary.match([[w.word, w.kana]])).map((row) => [w.theme, sortWord(row)]));
+    assert.ok(rows.filter(([ours, theirs]) => ours === theirs).length / rows.length > 0.65);
+    assert.deepEqual(new Set(rows.map(([, theme]) => theme)), new Set(Object.keys(THEMES)));
+  });
+});
+
 describe('how hard a deck is', () => {
   const ids = dictionary.match([['猫', 'ねこ'], ['水', 'みず'], ['図書館', ''], ['矛盾', ''], ['檸檬', ''], ['濠太剌利', '']]);
   const words = (level) => dictionary.byIds(suited(level, ids, dictionary)).map((w) => w.word);
@@ -121,7 +141,9 @@ describe('how hard a deck is', () => {
     assert.deepEqual([state.decks.a, state.decks.b], [suited(5, ids, dictionary), ids]);
     let time = 0;
     const rooms = makeRooms({ games: new Map([['hanko', hanko]]), tools: { dictionary }, now: () => time });
-    assert.deepEqual(rooms.rate({ words: [['猫', 'ねこ']] }), { level: 2, counts: { 2: 1, 3: 0, 4: 0, 5: 0 } });
+    const { themes, ...rated } = rooms.rate({ words: [['猫', 'ねこ']] });
+    assert.deepEqual(rated, { level: 2, counts: { 2: 1, 3: 0, 4: 0, 5: 0 } });
+    assert.deepEqual([Object.keys(themes).sort(), themes.life, themes.food], [Object.keys(THEMES).sort(), { cards: 1, some: ['猫'] }, { cards: 0, some: [] }]);
     assert.throws(() => rooms.rate({ words: [] }), { status: 429 });
     time = 5000;
     assert.throws(() => rooms.rate({ words: 'x' }), /can’t be used/);
@@ -156,22 +178,29 @@ describe('hanko with your own deck', () => {
       assert.notEqual(WORDS[ask({ level: 1, seen: new Set(['猫']) }).word].word, '猫');
     }
   });
-  it('mixes your cards into a preset, each once, but never into a challenge', () => {
-    for (const level of [1, 2, 3, 4, 5]) {
-      const deck = DECK.slice(0, 30);
+  it('mixes your cards into a preset, each once and on squares of its theme, but never into a challenge', () => {
+    const themes = byTheme(DECK, dictionary);
+    assert.deepEqual(Object.values(themes).flat().sort(), [...DECK].sort());
+    for (const level of [1, 2, 3, 4, 5]) for (const theme of ['food', 'thing', 'idea']) {
       const used = [];
       const own = [];
-      for (let i = 0; i < 200; i++) {
-        const q = makeQuestion({ theme: 'food', level, attack: false, used, deck, random: Math.random, dictionary });
+      for (let i = 0; i < Math.max(200, themes[theme].length * 6); i++) {
+        const q = makeQuestion({ theme, level, attack: false, used, deck: DECK, random: Math.random, dictionary });
         used.push(q.word);
-        if (!q.own) continue;
+        if (!q.own) { assert.equal(WORDS[q.word].theme, theme); continue; }
         own.push(q.word);
+        assert.equal(q.own.theme, theme);
         assert.equal(q.ask, level <= 2 ? 'mean' : 'type');
         if (level <= 2) assert.deepEqual([q.options.length, q.options[q.right].text], [4, q.own.english]);
       }
-      assert.deepEqual([own.length, new Set(own).size], [30, 30]);
-      for (let i = 0; i < 20; i++) assert.ok(!makeQuestion({ theme: 'food', level, attack: true, used: [], deck, random: Math.random, dictionary }).own);
+      assert.deepEqual([own.length, new Set(own).size], [themes[theme].length, themes[theme].length]);
+      for (let i = 0; i < 20; i++) assert.ok(!makeQuestion({ theme, level, attack: true, used: [], deck: DECK, random: Math.random, dictionary }).own);
     }
+  });
+  it('asks a card from another theme only once this one has run out', () => {
+    const [sushi, cat] = dictionary.match([['寿司', ''], ['猫', '']]);
+    const ask = (used) => makeQuestion({ theme: 'food', level: 6, attack: false, used, deck: [cat, sushi], random: Math.random, dictionary }).own;
+    for (let i = 0; i < 20; i++) assert.deepEqual([ask([]).word, ask([`deck${sushi}`]).word, ask([`deck${sushi}`]).theme], ['寿司', '猫', 'life']);
   });
   it('needs a deck for that level, and plays through with one', () => {
     const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };

@@ -3,10 +3,10 @@ import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
 import { play, soundButton } from '/sound.js';
 import { hear, wordsToLearn } from '/study.js';
+import { THEMES } from '/themes.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
 
-const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Own card'] };
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
 
@@ -165,7 +165,7 @@ export function mount(root, { act }) {
     const at = coord(q.cell);
     const owner = view.own[q.cell];
     const title = q.kind === 'defend' ? `${does(q.by, 'defend', 'defends')} ${at} from ${q.from === you ? 'you' : now.names[q.from]}` : q.kind === 'attack' ? (done || !owner ? `${does(q.by, 'challenged', 'challenged')} ${at}` : `${does(q.by, 'challenge', 'challenges')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
-    const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}` });
+    const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}${q.card ? ', own card' : ''}` });
     const s = q.solution;
     const { prompt } = q;
     const big = el('p', { className: `hk-word ${!done && q.ask === 'word' ? 'english' : ''} ${[...(s?.word ?? prompt.word ?? '')].length > 6 ? 'long' : ''}` },
