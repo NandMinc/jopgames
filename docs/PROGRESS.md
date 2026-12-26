@@ -22,6 +22,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Only cards at your preset's level or harder are used, in every game (#25).
 - 2026-12-26 [Matt's Claude]: Every game ends with words to learn (`server/study.js`, `site/study.js`), as Hanko did (#23).
 - 2026-12-26 [Matt's Claude]: Your cards are rated by word frequency and too-easy ones sit out, Hanko shows how common each missed word is, and you choose the Anki deck they go to (#23).
 - 2026-12-25 [Matt's Claude]: Hanko can add the words you missed to Anki, by a button or by itself (`site/anki.js`).
