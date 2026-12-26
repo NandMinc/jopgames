@@ -61,7 +61,7 @@ export function pickWord(theme, levels, used, random, seen = new Set()) {
 /** A word from someone's own deck, from its dictionary row. The meaning is cut short, to keep the answer short. */
 export function deckWord({ id, word, reading, meaning }) {
   const kana = toHiragana(word) === toHiragana(reading) ? word : reading;
-  const english = meaning.split('; ')[0].split(', ').slice(0, 2).join(', ');
+  const english = meaning.split(/; (?![^(]*\))/)[0].split(/, (?![^(]*\))/).slice(0, 2).join(', '); // not inside brackets
   return { id: `deck${id}`, theme: 'deck', level: 3, word, kana, english, note: null, ...shape(word, kana === word ? '' : kana, english) };
 }
 
