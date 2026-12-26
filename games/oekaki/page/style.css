@@ -26,6 +26,6 @@
   .oe-colors { grid-template-columns: repeat(6, 2.1rem); }
 }
 @media (max-width: 40rem) { .oe { padding: .75rem; } .oe form button { padding: 0 .8rem; } }
-@media (prefers-reduced-motion: reduce) { .oe-bar i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) .oe-bar i { transition: none; } }
 
 .oe .study { margin-top: 1.1rem; padding: 1rem 1.1rem; background: #fff; border-radius: .4rem; } .oe .to-anki button, .oe .hear { border-color: var(--i); }

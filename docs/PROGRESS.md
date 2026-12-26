@@ -25,6 +25,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Hanko's answers linger for the other players, and a switch turns animations on where the computer has them off (`site/motion.js`, #35).
 - 2026-12-26 [Matt's Claude]: Hanko's themes have pictures (`site/theme-art.js`), on the board and in the deck window.
 - 2026-12-26 [Matt's Claude]: Hanko's sorting no longer takes adjectives like "common" for nouns (#33).
 - 2026-12-26 [Matt's Claude]: Hanko sorts your own cards into its themes, and has a new one, Ideas (#31).

@@ -89,6 +89,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
     theme we gave them. It agrees with those about 7 times in 10, and many of the rest could go either way (岬: nature or a place).
   - The deck window shows how many cards are in each, and some of them. With only your own cards, a square whose theme has run out asks any other card.
   - Each theme has a small picture, drawn like Hanko's characters, with its kanji in the label (Matt found big kanji alone a bit odd).
+- 2026-12-26: In Hanko an answer stays up for 6 seconds for everyone who didn't give it, even if whoever did carries on (Matt: words went by too fast to read). Each person can
+  move on sooner, and whoever is next gets the time back on their clock.
+- 2026-12-26: Animations still follow the computer's own setting, but a switch by the votes turns them on for this browser (Matt's Windows has them off).
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
