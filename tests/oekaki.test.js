@@ -117,6 +117,24 @@ describe('oekaki', () => {
     assert.ok(!hidden(b) && !hidden(null));
   });
 
+  it('ends with the words each player didn’t get, and new ones they drew', () => {
+    const state = drawing(SAKANA, { levels: { a: 5, b: 5, c: 5 } });
+    const { drawer } = state;
+    const [a, b] = others(state);
+    game.act(state, a, { guess: 'sakana' }, tools());
+    game.act(state, b, { pass: true }, tools());
+    assert.deepEqual([a, b, drawer].map((id) => state.study[id].map((w) => w.word)), [[], ['魚'], []]); // far too easy for whoever drew it
+    assert.equal(game.view(state, a).study, null);
+    game.timeUp(state, tools());
+    state.options[0] = { word: '檸檬', kana: 'れもん', english: 'lemon', note: null };
+    const second = state.drawer;
+    game.act(state, second, { pick: 0 }, tools());
+    game.leave(state, second, tools()); // nobody had a fair go at it
+    assert.deepEqual([others(state).some((id) => state.study[id].some((w) => w.word === '檸檬')), state.study[second].some((w) => w.word === '檸檬')], [false, true]);
+    game.leave(state, others(state).find((id) => !state.gone.includes(id)), tools());
+    assert.ok(state.over && game.view(state, null).study[b].some((w) => w.word === '魚' && w.often.rank));
+  });
+
   it('draws, and refuses what isn’t a drawing', () => {
     const state = drawing();
     const { drawer } = state;

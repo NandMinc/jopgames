@@ -230,7 +230,7 @@ function setup(tell, note) {
           el('label', { htmlFor: 'deck-list' }, 'Or paste words, one on each line'), list,
           el('div', { className: 'row' }, button('Add these words', () => add([{ name: 'My list', from: 'list', words: pasted() }]))))),
       el('section', { className: 'add' }, el('h3', { textContent: 'Words I miss' }),
-        el('p', { className: 'quiet', textContent: 'After a game of Hanko, you can add the words you missed to Anki. They go to:' }),
+        el('p', { className: 'quiet', textContent: 'After any game, you can add the words you missed to Anki. They go to:' }),
         el('div', { className: 'row' }, el('strong', { className: 'grow', textContent: goes || 'Automatic' }), button('Choose deck', () => chooseCardDeck()))),
       el('div', { className: 'row' }, button('Done', () => dialog.close(), 'primary')));
     if (deck) showRating(deck, hard);

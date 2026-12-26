@@ -67,6 +67,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   as a tokenizer does, so `scripts/frequency.js` adds up a verb's forms and guesses compounds like 映画館. A rank is for the spelling: 檸檬 is rare, レモン isn't.
   Rejected: Jiten's lists, a better match for anime and novels, because the site refuses automated downloads.
 - 2026-12-26: Players can choose the Anki deck for missed words (Matt). It's kept in the browser. Automatic is still Yomitan's deck, or one called jopgames.
+- 2026-12-26: Every game ends with words to learn, in one shared list (Matt). What counts: in Shiritori the word you could have said when you lost a life; in the
+  crossword what you got wrong or asked about, and what nobody got; in the drawing game what you didn't guess, and what you drew unless it's on your cards
+  or far too easy. Not every word that came up: with "Add automatically" on, that would flood people's decks with words they know.
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books

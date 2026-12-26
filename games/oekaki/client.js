@@ -3,6 +3,7 @@ import { avatarSvg } from '/avatars.js';
 import { romaji } from '/kana.js';
 import { LEVELS, needsRomaji } from '/levels.js';
 import { play, soundButton } from '/sound.js';
+import { wordsToLearn } from '/study.js';
 import { button, el, fill, picture, stylesheet } from '/ui.js';
 
 const [WIDTH, HEIGHT] = [800, 600]; // as in PAGE, game.js
@@ -70,9 +71,10 @@ export function mount(root, { act }) {
   const log = el('ul', { className: 'oe-log', ariaLive: 'polite' });
   const stage = el('div', { className: 'oe-stage' }, el('div', { className: 'oe-paper' }, canvas, over), tools, form, problem, next);
   const end = el('div', { className: 'oe-end', hidden: true });
+  const learning = wordsToLearn();
   const table = el('div', { className: 'oe', hidden: true },
     el('div', { className: 'oe-top' }, word, time, soundButton('oe-soft')), el('div', { className: 'oe-bar' }, bar),
-    end, el('div', { className: 'oe-main' }, stage, el('div', { className: 'oe-side' }, scores, log)));
+    end, el('div', { className: 'oe-main' }, stage, el('div', { className: 'oe-side' }, scores, log)), learning.box);
   fill(root, table);
   stylesheet('/games/oekaki/page/style.css').then(() => { table.hidden = false; });
   paper.wipe();
@@ -241,6 +243,7 @@ export function mount(root, { act }) {
       drawOver();
       drawSide();
       drawEnd();
+      learning.show({ study: view.study, you, name });
       drawTools();
       table.classList.toggle('over', view.phase === 'over');
       if ((focus || (turned && guessing)) && matchMedia('(hover: hover)').matches) input.focus({ preventScroll: true });

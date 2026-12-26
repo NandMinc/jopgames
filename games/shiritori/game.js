@@ -1,6 +1,8 @@
 // Shiritori: each word starts with the last kana of the one before. Run out of time, or end in ん, and you lose a life.
 import { firstKana, isKana, lastKana, normalize, toHiragana } from '../../site/kana.js';
 import { problem as refuse } from '../../server/rooms.js';
+import { learn } from '../../server/study.js';
+import { deckWord } from '../hanko/questions.js';
 
 const STARTS = [...'あいうえおかきくけこさしすせそたちつてとなにのはひふへほまみむもやゆよわ'];
 
@@ -42,7 +44,9 @@ function loseLife(state, id, entry, { now, random, dictionary }) {
   const deck = state.decks[id] ?? [];
   const own = !deck.length ? [] : dictionary.byIds(deck).filter((w) => isKana(w.reading) && firstKana(w.reading) === state.kana && (w.noun || !state.settings.nouns) && (w.common || !state.settings.common) && fits(w));
   const options = own.length ? own : dictionary.starting(state.kana).filter(fits);
-  const { word, reading, meaning } = options[Math.floor(random() * options.length)] ?? {};
+  const example = options[Math.floor(random() * options.length)];
+  const { word, reading, meaning } = example ?? {};
+  if (example) learn(state.study[id], deckWord(example), dictionary);
   state.chain.push({ by: id, out: state.lives[id] === 0, ...entry, example: word && { word, reading, meaning, deck: own.length > 0 } });
   state.stuck += 1;
   if (state.stuck >= alive(state).length) { // everyone has had a go at this kana
@@ -59,7 +63,7 @@ export default {
   rules: [
     'Type a word in kana, kanji or romaji. It has to be in the dictionary, and nobody can say it twice.',
     'Your word starts with the last kana of the one before. しゃ passes on や, and コーヒー passes on ひ.',
-    'Add your Anki deck at the top of the page and words from it get a star. Lose a life, and you’ll see one from your deck that would have worked.',
+    'Add your Anki deck at the top of the page and words from it get a star. Lose a life, and you’ll see one from your deck that would have worked. At the end, those are your words to learn.',
     'Run out of time or say a word ending in ん, and you lose a life. The last player with lives left wins.',
   ],
   players: [2, 8],
@@ -75,7 +79,7 @@ export default {
     const order = players.map((id) => ({ id, key: random() })).sort((a, b) => a.key - b.key).map((p) => p.id);
     return {
       settings, order, decks, turn: 0, lives: Object.fromEntries(order.map((id) => [id, settings.lives])),
-      kana: STARTS[Math.floor(random() * STARTS.length)], used: [], chain: [], stuck: 0,
+      kana: STARTS[Math.floor(random() * STARTS.length)], used: [], chain: [], stuck: 0, study: Object.fromEntries(order.map((id) => [id, []])),
       deadline: settings.seconds ? now + settings.seconds * 1000 : null, over: false, winner: null,
     };
   },
@@ -117,6 +121,6 @@ export default {
 
   view: (state) => ({
     order: state.order, lives: state.lives, turn: state.over ? null : state.order[state.turn], kana: state.kana, chain: state.chain.slice(-60),
-    count: state.chain.filter((e) => e.word && !e.why).length, seconds: state.settings.seconds, winner: state.winner,
+    count: state.chain.filter((e) => e.word && !e.why).length, seconds: state.settings.seconds, winner: state.winner, study: state.over ? state.study : null,
   }),
 };

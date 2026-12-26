@@ -38,3 +38,5 @@ body:has(.cw) { --page: 74rem; }
   .cw .cw-lists button { align-items: baseline; } .cw:not(.over) .cw-lists small { display: inline-block; margin-left: .7rem; }
   .cw-main { position: relative; } .cw:not(.over) .cw-side > button { position: absolute; right: 0; bottom: calc(100% + .5rem); min-height: 2.2rem; padding: .1rem .9rem; font-size: .9rem; }
 }
+
+.cw .study { margin-top: 1.25rem; padding: 1rem 1.1rem; background: var(--paper); border-radius: .6rem; } .cw .to-anki button, .cw .hear { border-color: var(--i); }
