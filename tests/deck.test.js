@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import hanko from '../games/hanko/game.js';
@@ -97,6 +98,10 @@ describe('what a card is about', () => {
       const [id] = dictionary.match([[word, '']]);
       assert.equal(themeOf(dictionary.byIds([id])[0]), theme, word);
     }
+  });
+  it('has a picture for every theme', () => {
+    const art = readFileSync(new URL('../site/theme-art.js', import.meta.url), 'utf8');
+    for (const theme of Object.keys(THEMES)) assert.match(art, new RegExp(`^  ${theme}: \`<`, 'm'), theme);
   });
   it('mostly agrees with how we sorted our own', () => {
     const rows = WORDS.flatMap((w) => dictionary.byIds(dictionary.match([[w.word, w.kana]])).map((row) => [w.theme, sortWord(row)]));

@@ -5,6 +5,7 @@ import { ANKI_HELP, allow, anki, cardDeck, setCardDeck } from './anki.js';
 import { api, button, el, fill } from './ui.js';
 import { isKana } from './kana.js';
 import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel, tooEasy } from './levels.js';
+import { themePicture } from './theme-art.js';
 import { THEMES } from './themes.js';
 
 const KEY = 'deck';
@@ -249,7 +250,7 @@ function setup(tell, note) {
       el('ul', {}, about.parts.map(({ step, name, percent }) => el('li', { className: `step${step}`, textContent: `${name} ${percent}%` }))));
     fill(themes, el('strong', { textContent: 'Categories' }), el('p', { className: 'quiet', textContent: 'Hanko battle asks your cards on squares that match. Open one to see some of its words.' + (deck.words.length > MOST_SENT ? ` This counts ${count(MOST_SENT)} of yours, as many as a lobby gets.` : '') }),
       Object.entries(THEMES).map(([theme, [kanji, name]]) => { const { cards, some } = rated.themes[theme]; return el('details', {},
-        el('summary', {}, el('b', { lang: 'ja', textContent: kanji }), el('span', { className: 'grow', textContent: name }), el('small', { textContent: count(cards) })),
+        el('summary', {}, themePicture(theme), el('span', { className: 'grow' }, el('b', { lang: 'ja', textContent: kanji }), ` ${name}`), el('small', { textContent: count(cards) })),
         el('p', { lang: some.length ? 'ja' : 'en', textContent: some.length ? `${some.join('、')}${cards > some.length ? ' …' : ''}` : 'None of your cards.' })); }));
     if (!deck.on) return;
     for (const input of body.querySelectorAll('[name=preset]')) {

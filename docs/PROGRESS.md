@@ -21,10 +21,11 @@
 - Hanko's title font holds only the characters it uses. New display text in kanji (a theme, a seal) needs a new cut of the font.
 - `dictionary.db` changed on 2026-12-26. If the server says it's from an older version, run `npm run dictionary`.
 - Night Parade's signs use a cut of the title font too (`games/parade/page/dela-parade.woff2`). A new `sign` needs a new cut and its code in `unicode-range`.
-- A new Hanko theme goes in `site/themes.js`, `words.js` (10 or more words a level), `themes.js` and `tools/theme-words.mjs`, and its kanji in the font.
+- A new Hanko theme goes in `site/themes.js`, `site/theme-art.js` (its picture), `words.js` (10 or more words a level), `themes.js` and `tools/theme-words.mjs`, and its kanji in the font.
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Hanko's themes have pictures (`site/theme-art.js`), on the board and in the deck window.
 - 2026-12-26 [Matt's Claude]: Hanko's sorting no longer takes adjectives like "common" for nouns (#33).
 - 2026-12-26 [Matt's Claude]: Hanko sorts your own cards into its themes, and has a new one, Ideas (#31).
 - 2026-12-26 [Matt's Claude]: Kanji Mans asks only obscure words, and compounds of easy words are rated easy (#29).

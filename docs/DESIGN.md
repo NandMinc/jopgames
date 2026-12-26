@@ -88,6 +88,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   - Sorted by English meaning (`games/hanko/themes.js`): WordNet says what kind of thing each English word is, and the last kanji helps (館 is a place). Our own words keep the
     theme we gave them. It agrees with those about 7 times in 10, and many of the rest could go either way (岬: nature or a place).
   - The deck window shows how many cards are in each, and some of them. With only your own cards, a square whose theme has run out asks any other card.
+  - Each theme has a small picture, drawn like Hanko's characters, with its kanji in the label (Matt found big kanji alone a bit odd).
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
