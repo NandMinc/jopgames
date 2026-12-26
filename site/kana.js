@@ -39,7 +39,7 @@ export function romajiToKana(text) {
 
 const SPELLING = {};
 for (const [text, kana] of Object.entries(ROMAJI)) if (!SPELLING[kana] || /^(sh|ch|ts|fu|j[iaueo])/.test(text)) SPELLING[kana] = text;
-Object.assign(SPELLING, { ぢ: 'ji', づ: 'zu', を: 'o', ん: 'n', てぃ: 'ti', でぃ: 'di' });
+Object.assign(SPELLING, { ぢ: 'ji', づ: 'zu', を: 'o', ん: 'n', てぃ: 'ti', でぃ: 'di', ぁ: 'a', ぃ: 'i', ぅ: 'u', ぇ: 'e', ぉ: 'o' });
 
 /** Kana to romaji, for people still learning kana. Long vowels are written out: ケーキ is keeki. */
 export function romaji(kana) {

@@ -70,6 +70,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-26: Every game ends with words to learn, in one shared list (Matt). What counts: in Shiritori the word you could have said when you lost a life; in the
   crossword what you got wrong or asked about, and what nobody got; in the drawing game what you didn't guess, and what you drew unless it's on your cards
   or far too easy. Not every word that came up: with "Add automatically" on, that would flood people's decks with words they know.
+- 2026-12-26: Karuta (かるた, folder `karuta`), a live race to touch the card that's called. Matt asked for "a fun new game", so this is a first version. The server lets out one sound at a time, so no page knows the word early. The words come from everyone's decks, and each player's level decides whether their cards show romaji, kana or neither. No two words in a game share a reading.
 - 2026-12-26: Night Parade (百鬼夜行, folder `parade`), a co-op roguelike. Matt asked for one without a set vision, so this is a first version to tune. The ideas:
   - Everyone acts at once, so nobody waits, and the yokai's next move is always shown, so there's something to plan together.
   - A word's stars are its place within its player's own deck, so a Gaijin and a Kanji Mans are worth the same in a party. Rarer words do more: that's the gamble.
@@ -97,7 +98,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
 Ngrams (books.google.com/ngrams), Wikipedia, OpenSubtitles (opensubtitles.org) and SUBTLEX, see its NOTICE.md.
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
-Hanko battle's titles and Night Parade's signs use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
+Hanko battle's titles, Night Parade's signs, and Karuta's name and tile use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.
 Hanko's sorting of cards uses WordNet 3.0 (© 2006 Princeton University, `games/hanko/WORDNET-LICENSE.txt`), cut down by `tools/theme-words.mjs`.
