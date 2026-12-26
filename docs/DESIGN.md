@@ -70,6 +70,8 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-26: Every game ends with words to learn, in one shared list (Matt). What counts: in Shiritori the word you could have said when you lost a life; in the
   crossword what you got wrong or asked about, and what nobody got; in the drawing game what you didn't guess, and what you drew unless it's on your cards
   or far too easy. Not every word that came up: with "Add automatically" on, that would flood people's decks with words they know.
+- 2026-12-26: Only your own cards at your preset's step or harder are used (Matt), not one step easier as well, as it was at first. So Kanji Mans takes only cards rated
+  Kanji Mans, though its own words include N1. If that leaves few, the preset's words fill in. Words to learn still allow one step easier.
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books

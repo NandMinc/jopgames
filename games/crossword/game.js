@@ -2,7 +2,7 @@
 // A clue is a definition, or a word in kanji to read. Nobody wins. It ends when the grid is full, or when everyone agrees to see the answers.
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, romaji } from '../../site/kana.js';
-import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji, tooEasy } from '../../site/levels.js';
+import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji, surelyKnown } from '../../site/levels.js';
 import { cardLevel, suited } from '../../server/difficulty.js';
 import { learn } from '../../server/study.js';
 import { LEVELS, WORDS, deckWord, goodReadings, mix, shuffle } from '../hanko/questions.js';
@@ -62,7 +62,7 @@ function study(state, dictionary) {
   const lists = Object.fromEntries(state.seats.map((id) => [id, []]));
   for (const clue of state.clues) {
     const card = clue.done ? null : cardLevel({ word: clue.word, ...dictionary.often(clue.word) });
-    for (const id of state.seats) if (clue.missed.includes(id) || (card && !tooEasy(card, state.levels[id]))) learn(lists[id], clue, dictionary);
+    for (const id of state.seats) if (clue.missed.includes(id) || (card && !surelyKnown(card, state.levels[id]))) learn(lists[id], clue, dictionary);
   }
   return lists;
 }

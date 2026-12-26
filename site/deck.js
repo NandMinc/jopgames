@@ -247,7 +247,7 @@ function setup(tell, note) {
     if (!deck.on) return;
     for (const input of body.querySelectorAll('[name=preset]')) {
       const out = about.out(Number(input.value));
-      if (out) input.nextSibling.append(el('small', { textContent: `Leaves out about ${count(out)} of yours that ${out === 1 ? 'is' : 'are'} too easy` }));
+      if (out) input.nextSibling.append(el('small', { textContent: `Leaves out about ${count(out)} of yours that ${out === 1 ? 'is' : 'are'} easier than this` }));
     }
   }
 

@@ -90,14 +90,15 @@ describe('how hard a deck is', () => {
     assert.equal(Object.values(counts).reduce((a, b) => a + b), ids.length);
     assert.deepEqual(rate([], dictionary), { level: null, counts: { 2: 0, 3: 0, 4: 0, 5: 0 } });
   });
-  it('keeps simple cards out of the hard presets only', () => {
-    for (const level of [1, 2, 3, 6]) assert.equal(words(level).length, ids.length, level);
-    assert.ok(!words(4).includes('猫') && !words(5).includes('猫') && !words(5).includes('矛盾'));
-    assert.ok(words(4).includes('矛盾') && words(5).includes('檸檬') && words(5).includes('濠太剌利'));
+  it('uses only cards at the preset’s level or harder', () => {
+    for (const level of [1, 2, 6]) assert.equal(words(level).length, ids.length, level);
+    for (const level of [3, 4, 5]) assert.ok(dictionary.byIds(suited(level, ids, dictionary)).every((w) => cardLevel(w) >= level), level);
+    assert.ok(!words(3).includes('猫') && !words(4).includes('矛盾'));
+    assert.ok(words(3).includes('矛盾') && words(5).includes('檸檬') && words(5).includes('濠太剌利'));
   });
   it('says so in the deck window', () => {
     const about = describeRating({ level: 3, counts: { 2: 50, 3: 30, 4: 20, 5: 0 } }, 1000);
-    assert.deepEqual([about.name, about.parts.map((p) => `${p.name} ${p.percent}`), [3, 4, 5, 6].map(about.out)], ['Intermediate', ['Beginner 50', 'Intermediate 30', 'Hard 20'], [0, 500, 800, 0]]);
+    assert.deepEqual([about.name, about.parts.map((p) => `${p.name} ${p.percent}`), [3, 4, 5, 6].map(about.out)], ['Intermediate', ['Beginner 50', 'Intermediate 30', 'Hard 20'], [500, 800, 1000, 0]]);
     assert.equal(describeRating(rate([], dictionary), 5).name, null);
   });
   it('is left out of Hanko’s questions and shown to a lobby only as a rating', () => {

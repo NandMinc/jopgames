@@ -6,7 +6,7 @@
 // state.phase goes pick → draw → shown → pick … until everyone has drawn in every round.
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, toHiragana } from '../../site/kana.js';
-import { DEFAULT_LEVEL, LEAST_DECK, tooEasy } from '../../site/levels.js';
+import { DEFAULT_LEVEL, LEAST_DECK, surelyKnown } from '../../site/levels.js';
 import { cardLevel, suited } from '../../server/difficulty.js';
 import { learn } from '../../server/study.js';
 import { LEVELS, WORDS, deckWord, mark, mix, shuffle } from '../hanko/questions.js';
@@ -73,7 +73,7 @@ function show(state, why, { now, dictionary }) {
   const { word, drawer } = state;
   // Whoever didn't get it learns it, and so does the drawer, unless they have it on a card or it's far too easy for them
   if (why !== 'left') for (const id of guessers(state)) if (!state.right.includes(id)) learn(state.study[id], word, dictionary);
-  if (!state.known[drawer].includes(word.word) && !tooEasy(cardLevel({ word: word.word, ...dictionary.often(word.word) }), state.levels[drawer])) learn(state.study[drawer], word, dictionary);
+  if (!state.known[drawer].includes(word.word) && !surelyKnown(cardLevel({ word: word.word, ...dictionary.often(word.word) }), state.levels[drawer])) learn(state.study[drawer], word, dictionary);
   Object.assign(state, { phase: 'shown', why, deadline: now + SHOWN_MS, times: [] });
   state.history.push({ ...state.word, turn: state.turn, drawer: state.drawer, owner: state.owner, right: state.right.length });
 }

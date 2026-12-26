@@ -18,5 +18,5 @@ export function rate(ids, dictionary) {
   return { level: levels[Math.floor(levels.length / 2)] ?? null, counts: Object.fromEntries([2, 3, 4, 5].map((n) => [n, levels.filter((x) => x === n).length])) };
 }
 
-/** The cards that go with a preset: without the ones that are too easy for it. */
+/** The cards that go with a preset: the ones at its step or harder. */
 export const suited = (level, ids, dictionary) => dictionary.byIds(ids).filter((w) => !tooEasy(cardLevel(w), level)).map((w) => w.id);
