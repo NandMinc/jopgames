@@ -116,4 +116,21 @@ describe('crossword', () => {
     for (const clue of [-1, 99, '1', null, undefined]) assert.throws(() => game.act(begin(), 'a', { clue, answer: 'x' }, tools()), /Pick a clue/);
     assert.throws(() => game.act(begin(), 'z', { clue: 0, answer: 'x' }, tools()), /watching/);
   });
+
+  it('ends with the words each player needed help with, and the ones nobody got', () => {
+    const state = begin();
+    const words = (id) => game.view(state, id).study[id].map((w) => w.word);
+    const [x, y, z] = state.clues;
+    assert.throws(() => game.act(state, 'a', { clue: 0, answer: 'ぬ'.repeat(x.letters.length) }, tools()), /Not quite/);
+    game.act(state, 'b', { clue: 1, hint: 'square' }, tools());
+    assert.equal(game.view(state, 'a').study, null);
+    Object.assign(z, { word: '猫', letters: [...z.letters] }); // far too easy for b
+    for (const [i, clue] of state.clues.entries()) if (clue !== z) game.act(state, 'a', { clue: i, answer: clue.kana }, tools());
+    Object.assign(z, { done: false }); // others may have filled it in
+    state.over = false;
+    delete state.study;
+    for (const id of ['a', 'b']) if (!state.over) game.act(state, id, { end: true }, tools());
+    assert.deepEqual([words('a').sort(), words('b').sort()], [[x.word, '猫'].sort(), [y.word]]);
+    assert.ok(game.view(state, null).study.a[0].often);
+  });
 });

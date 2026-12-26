@@ -3,6 +3,7 @@ import { avatarSvg } from '/avatars.js';
 import { romaji, romajiToKana, toHiragana } from '/kana.js';
 import { LEVELS, needsRomaji } from '/levels.js';
 import { play, soundButton } from '/sound.js';
+import { wordsToLearn } from '/study.js';
 import { button, el, fill, picture, stylesheet } from '/ui.js';
 
 const COLORS = ['#a9cdff', '#ffc2ab', '#a8e6bf', '#ffe48a']; // by seat: whose words they are
@@ -33,9 +34,10 @@ export function mount(root, { act }) {
   const hints = el('div', { className: 'cw-hints' }, more, square);
   const lists = el('div', { className: 'cw-lists' });
   const giveUp = button('', () => send({ end: !now.view.votes.includes(now.you) }));
+  const learning = wordsToLearn();
   const table = el('div', { className: 'cw', hidden: true },
     el('div', { className: 'cw-top' }, who, soundButton('cw-small')), status,
-    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', { className: 'cw-side' }, lists, giveUp)));
+    el('div', { className: 'cw-main' }, el('div', { className: 'cw-left' }, el('div', { className: 'cw-now' }, about, form, problem, hints), board), el('div', { className: 'cw-side' }, lists, giveUp)), learning.box);
   fill(root, table);
   stylesheet('/games/crossword/page/style.css').then(() => { table.hidden = false; });
 
@@ -141,6 +143,7 @@ export function mount(root, { act }) {
     const hinted = view.hints ? `, with ${view.hints} ${view.hints === 1 ? 'hint' : 'hints'}` : '';
     status.textContent = playing ? `${done} of ${view.clues.length} words${hinted}` : view.shownAll ? `You got ${done} of ${view.clues.length} together. Here are the rest.`
       : `Finished together! ${view.clues.length} words in ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}${hinted}.`;
+    learning.show({ study: view.study, you: now.you, name: (id) => (id === now.you ? 'You' : name(id)) });
     drawBoard();
     drawClue();
     drawLists();

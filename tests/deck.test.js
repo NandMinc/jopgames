@@ -7,7 +7,10 @@ import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
 import { romaji } from '../site/kana.js';
-import { MOST_SENT, searchFor, tidy, unique, upgrade, withDecks, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
+import { cardLevel, rate, suited } from '../server/difficulty.js';
+import { pieces, reader } from '../scripts/frequency.js';
+import { howCommon } from '../site/frequency.js';
+import { MOST_SENT, describe as describeRating, searchFor, tidy, unique, upgrade, withDecks, wordFrom, wordsFromText, wordsToSend } from '../site/deck.js';
 
 const dictionary = openDictionary(process.env.DICTIONARY ?? fileURLToPath(new URL('../dictionary.db', import.meta.url)));
 after(() => dictionary.close());
@@ -74,6 +77,46 @@ describe('decks in a lobby', () => {
     rooms.start(code, 'ann');
     assert.deepEqual(Object.values(got).map((d) => d.length), [0, 1]);
     rooms.stop();
+  });
+});
+
+describe('how hard a deck is', () => {
+  const ids = dictionary.match([['猫', 'ねこ'], ['水', 'みず'], ['図書館', ''], ['矛盾', ''], ['檸檬', ''], ['濠太剌利', '']]);
+  const words = (level) => dictionary.byIds(suited(level, ids, dictionary)).map((w) => w.word);
+  it('goes by our own lists first, then by how often a word is written', () => {
+    assert.deepEqual([{ word: '卵', rank: 90_000 }, { word: 'x', rank: 500 }, { word: 'x', rank: 5000 }, { word: 'x', rank: 15_000 }, { word: 'x', rank: 50_000 }, { word: 'x', rank: null, common: false }, { word: 'x', rank: null, common: true }].map(cardLevel), [2, 2, 3, 4, 5, 5, 3]);
+    const { level, counts } = rate(ids, dictionary);
+    assert.ok(level >= 2 && counts[2] >= 3 && counts[5] >= 2);
+    assert.equal(Object.values(counts).reduce((a, b) => a + b), ids.length);
+    assert.deepEqual(rate([], dictionary), { level: null, counts: { 2: 0, 3: 0, 4: 0, 5: 0 } });
+  });
+  it('keeps simple cards out of the hard presets only', () => {
+    for (const level of [1, 2, 3, 6]) assert.equal(words(level).length, ids.length, level);
+    assert.ok(!words(4).includes('猫') && !words(5).includes('猫') && !words(5).includes('矛盾'));
+    assert.ok(words(4).includes('矛盾') && words(5).includes('檸檬') && words(5).includes('濠太剌利'));
+  });
+  it('says so in the deck window', () => {
+    const about = describeRating({ level: 3, counts: { 2: 50, 3: 30, 4: 20, 5: 0 } }, 1000);
+    assert.deepEqual([about.name, about.parts.map((p) => `${p.name} ${p.percent}`), [3, 4, 5, 6].map(about.out)], ['Intermediate', ['Beginner 50', 'Intermediate 30', 'Hard 20'], [0, 500, 800, 0]]);
+    assert.equal(describeRating(rate([], dictionary), 5).name, null);
+  });
+  it('is left out of Hanko’s questions and shown to a lobby only as a rating', () => {
+    const settings = { rounds: 1, seconds: 10, size: 5, goal: 4, headstart: true };
+    const state = hanko.start({ players: ['a', 'b'], settings, levels: { a: 5, b: 2 }, decks: { a: ids, b: ids }, now: 0, random: Math.random, dictionary });
+    assert.deepEqual([state.decks.a, state.decks.b], [suited(5, ids, dictionary), ids]);
+    let time = 0;
+    const rooms = makeRooms({ games: new Map([['hanko', hanko]]), tools: { dictionary }, now: () => time });
+    assert.deepEqual(rooms.rate({ words: [['猫', 'ねこ']] }), { level: 2, counts: { 2: 1, 3: 0, 4: 0, 5: 0 } });
+    assert.throws(() => rooms.rate({ words: [] }), { status: 429 });
+    time = 5000;
+    assert.throws(() => rooms.rate({ words: 'x' }), /can’t be used/);
+    rooms.stop();
+  });
+  it('counts verbs in all their forms, and says how common a word is', () => {
+    assert.deepEqual([pieces('食べる', ['v1']), pieces('高い', ['adj-i']), pieces('猫', ['n'])], [['食べる', '食べ'], ['高い', '高く', '高かっ', '高けれ'], ['猫']]);
+    const f = reader([{ format: 'cB', version: 1 }, [], ...Array(99).fill([]), ['食べ', '映画', '館'], ...Array(99).fill([]), ['食べる']]);
+    assert.ok(Math.abs(f('食べる', ['v1']).f - 0.11) < 1e-9 && f('映画館').guess && f('映画館').f < 0.01 && f('ない館').f === 0);
+    assert.deepEqual([howCommon({ rank: 203, common: true }).label, howCommon({ rank: 27_588 }).label, howCommon({ rank: null, common: false }).label], ['Very common · #203', 'Uncommon · #27,588', 'Not ranked, probably rare']);
   });
 });
 

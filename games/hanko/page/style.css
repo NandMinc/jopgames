@@ -91,8 +91,7 @@ body:has(.hk) { --page: 74rem; }
 .hk-wins { display: flex; gap: .2rem; margin-bottom: .3rem; } .hk-wins i { width: .8rem; height: .8rem; border: 2px solid var(--i); border-radius: 50%; background: var(--p); } .hk-wins .full { background: var(--c); }
 
 .hk-below:not(:empty) { display: grid; gap: .8rem; padding: 1rem; background: var(--p); border-top: 2px solid var(--i); }
-.hk-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; } .hk-study h3 { font-size: 1.1rem; color: var(--c); overflow-wrap: anywhere; } .hk-study ul { list-style: none; margin: .4rem 0 0; padding: 0; }
-.hk-study li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-top: 1px solid #23181533; } .hk-study li > span { font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .hk-study li small { display: block; } .hk .hk-hear { flex: none; width: 2.4rem; min-height: 2.4rem; padding: 0; }
+.hk .study h3 { color: var(--c); }
 
 @container (max-width: 52rem) {
   .hk-main { grid-template-columns: minmax(0, 38rem); padding: .7rem; gap: .7rem; }

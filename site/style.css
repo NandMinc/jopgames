@@ -41,6 +41,11 @@ details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding
 .presets .off { cursor: default; } .presets .off strong { color: var(--muted); } .presets .off:hover { background: none; } .help li { margin: .5rem 0; } .setup .problem:empty { display: none; }
 .setting.mine { padding: .7rem 1rem; background: var(--soft); border-radius: .7rem; } .mine strong, .mine small { display: block; line-height: 1.35; } .setting input:disabled { opacity: .5; cursor: default; }
 .add { margin-top: 1.4rem; padding: 1rem; background: var(--soft); border-radius: .7rem; } .add h3 { margin-top: 0; } .add p { margin: .3rem 0; }
+.decks.presets.card-decks { max-height: min(24rem, 55vh); }
+/* How hard your cards are */
+.rated { padding: .7rem 1rem 0; } .rated:empty { display: none; } .rated-bar { display: flex; gap: 2px; height: .7rem; margin: .4rem 0; border-radius: .35rem; overflow: hidden; } .rated-bar i { flex: 1 1 0; background: var(--step); }
+.rated ul { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .9rem; } .rated li::before { content: ''; display: inline-block; width: .7rem; height: .7rem; margin-right: .4rem; border-radius: .2rem; background: var(--step); }
+.step2 { --step: #35c98f; } .step3 { --step: #3aa0f0; } .step4 { --step: #f2b01e; } .step5 { --step: #ee6a5b; }
 button.text-link { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; }
 
 /* Every drop-down. Browsers without base-select show their own,  */
@@ -100,6 +105,12 @@ body:has(.exit:not([hidden])) #main { padding-bottom: 0; } body:has(.exit:not([h
   .top:has(.exit:not([hidden])) { flex-wrap: nowrap; } .top:has(.exit:not([hidden])) .me { order: 1; flex: 1 1 0; } .top:has(.exit:not([hidden])) .me #name { flex: 0 1 13rem; }
   .top .exit { order: 2; min-height: 3.6rem; border-radius: 1.1rem; }
 }
+
+/* Words to learn after a game. Each game gives it a background, and its own colors and buttons */
+.study[hidden] { display: none; } .study { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; } .study h2, .study h3, .study p { margin: 0; }
+.study-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; } .study h3 { font-size: 1.1rem; overflow-wrap: anywhere; } .study ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+.study li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-top: 1px solid color-mix(in srgb, currentColor 20%, transparent); } .study li > span { font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .study li small { display: block; color: inherit; } .study .often { font-weight: 700; opacity: .75; }
+.study .hear { flex: none; width: 2.4rem; min-height: 2.4rem; padding: 0; border-color: currentColor; }
 
 /* A game's missed words, for Anki */
 .to-anki { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; } .to-anki[hidden], .to-anki [hidden] { display: none; } .to-anki label { display: flex; align-items: center; gap: .5rem; font-weight: 600; }

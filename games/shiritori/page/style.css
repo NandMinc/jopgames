@@ -28,6 +28,7 @@
 .sh-ground { padding: 1.25rem; background: var(--grass); }
 .sh form { display: flex; flex-wrap: wrap; gap: .6rem; margin-bottom: .75rem; } .sh form input { flex: 1 1 14rem; min-width: 0; font-size: 1.3rem; padding: .5rem 1.3rem; } .sh .sh-say { background: var(--i); color: #fff; } .sh .sh-say:hover { background: #24407a; } .sh form button:disabled { opacity: .55; }
 .sh-problem { font-weight: 700; } .sh-problem:not(:empty) { display: inline-block; margin-bottom: .75rem; padding: .35rem 1rem; background: #fff; color: var(--red); border-radius: 1.2rem; }
+.sh .study { padding: 1rem 1.1rem; margin-bottom: .75rem; background: #fff; border-radius: .6rem; } .sh .to-anki button, .sh .hear { border-color: var(--i); }
 .sh-chain { display: grid; gap: .45rem; max-height: 22rem; overflow-y: auto; border-radius: .6rem; } .done .sh-chain { max-height: 16rem; }
 .sh-chain li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; padding: .55rem 1.1rem; background: #fff; border-radius: .6rem; } .sh-chain .mine { background: #fff6d6; } .sh-chain .lost { background: #ffe5de; } .sh-chain b { color: #45567a; font-size: .9rem; } .sh-chain small { flex-basis: 100%; color: #45567a; } .sh-word { font-size: 1.35rem; } .sh-star { color: #8a5a00; font-size: .85rem; font-weight: 700; }
 

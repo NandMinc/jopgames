@@ -32,6 +32,7 @@ export function createApp({ rooms, games, solo = false }) {
         const body = await readJson(request, pathname.endsWith('/deck') ? 300_000 : 4096);
         if (!secret) throw problem('Your browser needs to allow cookies for this site.', 403);
         if (pathname === '/api/rooms') return json(rooms.create(secret, body));
+        if (pathname === '/api/deck') return json(rooms.rate(body));
         const [, code, action] = /^\/api\/rooms\/([A-Za-z]{5})\/([a-z]+)$/.exec(pathname) ?? [];
         if (!ACTIONS.includes(action)) throw problem('Not found.', 404);
         return json(rooms[action](code, secret, body) ?? {});

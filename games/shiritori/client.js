@@ -1,6 +1,7 @@
 // The shiritori table: words are links that overlap, and the last link is the kana to start with next.
 import { lastKana } from '/kana.js';
 import { play, soundButton } from '/sound.js';
+import { wordsToLearn } from '/study.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 
 const WHY = { time: 'ran out of time', pass: 'gave up a life', left: 'left the game', n: 'ended in ん' };
@@ -19,11 +20,12 @@ export function mount(root, { act }) {
   const form = el('form', { onsubmit: (e) => { e.preventDefault(); if (!myTurn) problem.textContent = 'Wait for your turn. You can type ahead.'; else if (input.value.trim()) send({ word: input.value }); } },
     input, el('button', { className: 'sh-say', textContent: 'Say it' }), pass);
   const chain = el('ol', { className: 'sh-chain', ariaLabel: 'Words so far' });
+  const learning = wordsToLearn();
   const table = el('div', { className: 'sh', hidden: true },
     el('div', { className: 'sh-top' }, players, soundButton('sh-small')),
     el('div', { className: 'sh-now' }, status, bar),
     el('div', { className: 'sh-links' }, body, kana),
-    el('div', { className: 'sh-ground' }, form, problem, chain));
+    el('div', { className: 'sh-ground' }, form, problem, learning.box, chain));
   fill(root, table);
   stylesheet('/games/shiritori/page/style.css').then(() => { table.hidden = false; if (myTurn) input.focus(); });
 
@@ -79,6 +81,7 @@ export function mount(root, { act }) {
       kana.textContent = playing ? view.kana : '終';
       status.textContent = !playing ? `${view.winner ? `${view.winner === you ? 'You win' : `${names[view.winner] ?? 'Someone'} wins`}` : 'Game over'} after ${view.count} ${view.count === 1 ? 'word' : 'words'}!`
         : myTurn ? `Your turn: a word starting with ${view.kana}` : `${names[view.turn] ?? 'Someone'}’s turn`;
+      learning.show({ study: view.study, you, name: (id) => (id === you ? 'You' : names[id] ?? 'Someone'), none: 'No lives lost.' });
       whole = (view.seconds || 1) * 1000;
       ends = playing && left !== null ? performance.now() + left : null;
       bar.hidden = !playing || !view.seconds;

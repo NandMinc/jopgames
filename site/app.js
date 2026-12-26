@@ -1,4 +1,5 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
+import { LEVELS } from './levels.js';
 import { deckBar, deckInUse, deckKey, deckLabel, savedLevel, wordsToSend } from './deck.js';
 import { api, button, el, fill, picture, symbol } from './ui.js';
 
@@ -310,7 +311,7 @@ async function room(code) {
     const invite = el('section', { className: now.playing && now.you ? 'invite in-game' : 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       face(p.avatar),
-      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`].filter(Boolean).join(' · ') })),
+      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`, p.rated && `rated ${LEVELS[p.rated - 1].name}`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', leaveLobby);
 

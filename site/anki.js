@@ -76,6 +76,10 @@ async function around(sentence, term, markers, look) {
   };
 }
 
+/** The deck the player chose for words they miss, or '' to leave it to Yomitan, or our own deck. */
+export const cardDeck = () => localStorage.getItem('ankiDeck') ?? '';
+export const setCardDeck = (name) => (name ? localStorage.setItem('ankiDeck', name) : localStorage.removeItem('ankiDeck'));
+
 async function yomitanCard(format, { word, kana, english }, look) {
   const markers = [...new Set(Object.values(format.fields).flatMap(({ value }) => [...value.matchAll(MARKER)].map((m) => m[1])))];
   const { fields: entries } = await look('ankiFields', { text: word, type: 'term', markers: ['expression', 'reading', 'glossary'], includeMedia: false });
@@ -102,8 +106,9 @@ async function yomitanCard(format, { word, kana, english }, look) {
 }
 
 const OURS = 'jopgames';
-async function ourDeck(ask) {
-  await ask('createDeck', { deck: OURS });
+/** Our note type, and our deck unless the cards go to another. */
+async function ourOwn(ask, deck) {
+  if (!deck) await ask('createDeck', { deck: OURS });
   if ((await ask('modelNames')).includes(OURS)) return;
   await ask('createModel', {
     modelName: OURS, inOrderFields: ['Word', 'Reading', 'Meaning'],
@@ -112,18 +117,20 @@ async function ourDeck(ask) {
   });
 }
 
-/** Adds words ({ word, kana, english }) to Anki, leaving out ones it already has. Says which were added, and which it had. */
-export async function addWords(words, { ask = anki, look = yomitan, progress = () => {} } = {}) {
+/** Adds words ({ word, kana, english }) to Anki, in `deck` if one is given, leaving out ones it already has. Says which were added, and which it had. */
+export async function addWords(words, { deck = '', ask = anki, look = yomitan, progress = () => {} } = {}) {
   await allow(ask);
+  if (deck && !(await ask('deckNames')).includes(deck)) throw new Error(`Anki has no deck called “${deck}” now. Choose another at the top of the page: Change, then Words I miss.`);
   const format = await look('ankiCardFormats', {}, 4000).then((all) => all.find((f) => f.type === 'term'), () => null);
-  if (!format) await ourDeck(ask);
+  if (!format) await ourOwn(ask, deck);
   const has = async (term) => (await ask('findNotes', { query: `"*:${term}"` })).length > 0; // a whole field, on any kind of note
   const done = { added: [], had: [] };
   for (const [i, w] of words.entries()) {
     progress(i + 1, words.length);
     if (await has(w.word)) { done.had.push(w); continue; }
     const { term, note, media } = format ? await yomitanCard(format, w, look)
-      : { term: w.word, note: { deckName: OURS, modelName: OURS, fields: { Word: escape(w.word), Reading: escape(w.kana), Meaning: escape(w.english) }, tags: ['jopgames'] }, media: [] };
+      : { term: w.word, note: { deckName: deck || OURS, modelName: OURS, fields: { Word: escape(w.word), Reading: escape(w.kana), Meaning: escape(w.english) }, tags: ['jopgames'] }, media: [] };
+    if (deck) note.deckName = deck;
     if (term !== w.word && await has(term)) { done.had.push(w); continue; }
     for (const { ankiFilename, content } of media) await ask('storeMediaFile', { filename: ankiFilename, data: content });
     try { await ask('addNote', { note }); done.added.push(w); } catch (error) { if (!/duplicate/i.test(error.message)) throw error; done.had.push(w); }
@@ -156,11 +163,12 @@ export function wordsToAnki() {
     draw();
     says.textContent = 'Connecting to Anki…';
     let failed = false;
+    const deck = cardDeck();
     try {
-      const { added, had } = await addWords(todo, { progress: (at, of) => { says.textContent = `Adding ${at} of ${of}…`; } });
+      const { added, had } = await addWords(todo, { deck, progress: (at, of) => { says.textContent = `Adding ${at} of ${of}…`; } });
       for (const w of added) settled.set(w.word, 'added');
       for (const w of had) settled.set(w.word, 'had');
-      says.textContent = [added.length && `Added ${added.length} to Anki.`, had.length && `You already had ${added.length ? had.length : had.length === 1 ? 'it' : `all ${had.length}`}.`].filter(Boolean).join(' ');
+      says.textContent = [added.length && `Added ${added.length} to ${deck || 'Anki'}.`, had.length && `You already had ${added.length ? had.length : had.length === 1 ? 'it' : `all ${had.length}`}.`].filter(Boolean).join(' ');
     } catch (error) {
       failed = true;
       fill(says, error.unreachable ? 'Can’t reach Anki. Is it open? ' : `${error.message} `, error.unreachable && button('More help', help, 'text-link'));

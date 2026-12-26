@@ -1,10 +1,10 @@
 // Your deck: one of the presets in levels.js, with your own Anki cards mixed in if you add any.
 // Your cards are read by this page and kept in this browser: no account, and nothing is stored on the server.
 // A lobby is sent only words and readings, and forgets them when it closes.
-import { ANKI_HELP, allow, anki } from './anki.js';
-import { button, el, fill } from './ui.js';
+import { ANKI_HELP, allow, anki, cardDeck, setCardDeck } from './anki.js';
+import { api, button, el, fill } from './ui.js';
 import { isKana } from './kana.js';
-import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel } from './levels.js';
+import { DECK_LEVEL, DEFAULT_LEVEL, LEAST_DECK, LEVELS, isLevel, tooEasy } from './levels.js';
 
 const KEY = 'deck';
 export const MOST_SENT = 2000; // server/rooms.js has the same limit
@@ -160,6 +160,26 @@ function deckPicker(labels, ticked, verb, act) {
 
 const HELP = [...ANKI_HELP, 'Some browsers, like Safari, block this. Try Chrome or Edge, or use a file.'];
 
+let rating = null; // { at, asked }: the last answer, and when the deck it's about was saved
+/** Asks the server how hard your cards are, once for each time they change. */
+function rateDeck(deck) {
+  if (rating?.at !== deck.at) {
+    const mine = { at: deck.at, asked: api('/api/deck', { words: wordsToSend(deck) }) };
+    mine.asked.catch(() => { if (rating === mine) rating = null; }); // so it's asked again next time
+    rating = mine;
+  }
+  return rating.asked;
+}
+/** What to say about a rating: its name, the share of cards at each step, and how many of `total` cards a preset leaves out. */
+export function describe({ level, counts }, total) {
+  const rated = Object.values(counts).reduce((a, b) => a + b, 0);
+  return {
+    name: level && LEVELS[level - 1].name,
+    parts: Object.entries(counts).filter(([, n]) => n).map(([step, n]) => ({ step: Number(step), name: LEVELS[step - 1].name, percent: Math.max(1, Math.round((n / rated) * 100)) })),
+    out: (preset) => (rated ? Math.round((Object.entries(counts).filter(([step]) => tooEasy(Number(step), preset)).reduce((sum, [, n]) => sum + n, 0) / rated) * total) : 0),
+  };
+}
+
 function setup(tell, note) {
   const body = el('div');
   const problem = el('p', { className: 'problem', role: 'alert' });
@@ -195,8 +215,10 @@ function setup(tell, note) {
     const pasted = () => { const words = wordsFromText(list.value); return words.length ? unique([...(savedDeck()?.decks.find((d) => d.from === 'list')?.words ?? []), ...words]) : []; };
     const clear = button('Clear', remove);
     clear.disabled = !deck;
+    const hard = el('div', { className: 'rated' });
+    const goes = cardDeck();
     fill(body, el('h2', { textContent: 'Your deck' }),
-      el('div', { className: 'setting mine' }, el('label', { htmlFor: 'deck-on' }, el('strong', { textContent: 'My Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.decks.length === 1 ? deck.decks[0].name : `${deck.decks.length} decks`}` : 'No cards yet. Add some below' })), onOff),
+      el('div', { className: 'setting mine' }, el('label', { htmlFor: 'deck-on' }, el('strong', { textContent: 'My Anki deck' }), el('small', { textContent: deck ? `${count(deck.words.length)} from ${deck.decks.length === 1 ? deck.decks[0].name : `${deck.decks.length} decks`}` : 'No cards yet. Add some below' })), onOff), hard,
       el('h3', { textContent: 'Presets' }),
       el('div', { className: 'decks presets', role: 'radiogroup', ariaLabel: 'Presets' }, preset(DECK_LEVEL, 'None', none, !canPlayAlone()), LEVELS.slice(0, DECK_LEVEL - 1).map(({ name, about }, i) => preset(i + 1, name, about))),
       el('section', { className: 'add' }, el('h3', { textContent: 'Add my cards' }),
@@ -207,7 +229,40 @@ function setup(tell, note) {
           el('div', { className: 'row' }, el('label', { htmlFor: 'deck-file' }, 'File'), file),
           el('label', { htmlFor: 'deck-list' }, 'Or paste words, one on each line'), list,
           el('div', { className: 'row' }, button('Add these words', () => add([{ name: 'My list', from: 'list', words: pasted() }]))))),
+      el('section', { className: 'add' }, el('h3', { textContent: 'Words I miss' }),
+        el('p', { className: 'quiet', textContent: 'After any game, you can add the words you missed to Anki. They go to:' }),
+        el('div', { className: 'row' }, el('strong', { className: 'grow', textContent: goes || 'Automatic' }), button('Choose deck', () => chooseCardDeck()))),
       el('div', { className: 'row' }, button('Done', () => dialog.close(), 'primary')));
+    if (deck) showRating(deck, hard);
+  }
+
+  /** How hard your cards are, and which presets leave some out. The window doesn't wait for it. */
+  async function showRating(deck, box) {
+    let about;
+    try { about = describe(await rateDeck(deck), deck.words.length); } catch { return; } // it's only extra
+    if (!about.name || !box.isConnected) return;
+    fill(box, el('strong', { textContent: `Difficulty: ${about.name}` }),
+      el('div', { className: 'rated-bar', ariaHidden: 'true' }, about.parts.map(({ step, percent }) => { const part = el('i', { className: `step${step}` }); part.style.flexGrow = percent; return part; })),
+      el('ul', {}, about.parts.map(({ step, name, percent }) => el('li', { className: `step${step}`, textContent: `${name} ${percent}%` }))));
+    if (!deck.on) return;
+    for (const input of body.querySelectorAll('[name=preset]')) {
+      const out = about.out(Number(input.value));
+      if (out) input.nextSibling.append(el('small', { textContent: `Leaves out about ${count(out)} of yours that ${out === 1 ? 'is' : 'are'} too easy` }));
+    }
+  }
+
+  /** Which Anki deck missed words go to. */
+  async function chooseCardDeck() {
+    working('Connecting to Anki…', 'Look for a question from your browser, then one from Anki. Anki’s may be behind this window.');
+    try {
+      const names = await connect();
+      const now = names.includes(cardDeck()) ? cardDeck() : '';
+      const option = (name, title, about) => el('label', {}, el('input', { type: 'radio', name: 'card-deck', value: name, checked: name === now }), el('span', {}, el('strong', { textContent: title }), about && el('small', { textContent: about })));
+      const list = el('div', { className: 'decks presets card-decks', role: 'radiogroup', ariaLabel: 'Decks' }, option('', 'Automatic', 'The deck you set in Yomitan, or one called jopgames'), names.map((name) => option(name, name)));
+      fill(body, el('h2', { textContent: 'Where should words you miss go?' }), list, el('div', { className: 'row' },
+        button('Use this deck', () => { setCardDeck(list.querySelector(':checked').value); main(); }, 'primary'), button('Back', () => main())));
+      list.querySelector(':checked').focus();
+    } catch (e) { failed(e, chooseCardDeck); }
   }
 
   function remove() {
@@ -241,16 +296,16 @@ function setup(tell, note) {
       picker.focus();
     } catch (e) { failed(e); }
   }
-  function failed(error) {
+  function failed(error, retry = choose) {
     main();
-    fill(problem, error.unreachable ? 'Can’t reach Anki. Is it open? ' : `${error.message} `, button('More help', troubleshoot, 'text-link'));
+    fill(problem, error.unreachable ? 'Can’t reach Anki. Is it open? ' : `${error.message} `, button('More help', () => troubleshoot(retry), 'text-link'));
     dialog.scrollTop = 0;
   }
-  function troubleshoot() {
+  function troubleshoot(retry) {
     problem.textContent = '';
-    const again = button('Try again', choose, 'primary');
+    const again = button('Try again', retry, 'primary');
     fill(body, el('h2', { textContent: 'Can’t reach Anki?' }), el('ol', { className: 'help' }, HELP.map((textContent) => el('li', { textContent }))),
-      el('div', { className: 'row' }, again, button('Use a file instead', () => { main({ files: true }); body.querySelector('details').scrollIntoView({ block: 'nearest' }); }), button('Back', () => main())));
+      el('div', { className: 'row' }, again, retry === choose && button('Use a file instead', () => { main({ files: true }); body.querySelector('details').scrollIntoView({ block: 'nearest' }); }), button('Back', () => main())));
     again.focus();
   }
 

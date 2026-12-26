@@ -59,8 +59,21 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-25: Missed words go to Anki from the player's own page, through AnkiConnect, with nothing to set up (Matt). If Yomitan's API is on, cards are what
   Yomitan would make, as in anki-inbox; otherwise they're plain, in a deck called jopgames. A word Anki has in any field is left out. A kana word
   that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
+- 2026-12-26: Your own cards are rated by difficulty, and ones more than one step easier than your preset sit out, so Kanji Mans never asks 猫 (Matt).
+  A word in Hanko's lists has their level. Any other goes by how often it's written: Beginner to rank 3,000, Intermediate to 8,000, Hard to 20,000. Those
+  numbers come from the lists' own middle ranks (N5 1,700, N4 2,700, N3 3,300, N2 8,500, N1 8,100, obscure 29,000), which also show that frequency can't
+  tell N2 from N1. With None as the preset, everything is asked. A deck's rating is its middle card's.
+- 2026-12-26: Frequency is from wordfreq, pinned to a commit and built into `dictionary.db`. Why: it may be redistributed, and it doesn't change. It splits words
+  as a tokenizer does, so `scripts/frequency.js` adds up a verb's forms and guesses compounds like 映画館. A rank is for the spelling: 檸檬 is rare, レモン isn't.
+  Rejected: Jiten's lists, a better match for anime and novels, because the site refuses automated downloads.
+- 2026-12-26: Players can choose the Anki deck for missed words (Matt). It's kept in the browser. Automatic is still Yomitan's deck, or one called jopgames.
+- 2026-12-26: Every game ends with words to learn, in one shared list (Matt). What counts: in Shiritori the word you could have said when you lost a life; in the
+  crossword what you got wrong or asked about, and what nobody got; in the drawing game what you didn't guess, and what you drew unless it's on your cards
+  or far too easy. Not every word that came up: with "Add automatically" on, that would flood people's decks with words they know.
 
 ## Credits
+Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
+Ngrams (books.google.com/ngrams), Wikipedia, OpenSubtitles (opensubtitles.org) and SUBTLEX, see its NOTICE.md.
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
 Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).

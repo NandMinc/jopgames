@@ -11,5 +11,11 @@ it('finds words by any form, and suggests common nouns', { skip: !existsSync(pat
   assert.ok(dictionary.find('ネコ').some((w) => w.word === '猫' && w.noun));
   assert.ok(dictionary.find('食べる').every((w) => !w.noun));
   for (const kana of 'るぬぱぎゆ') assert.ok(dictionary.starting(kana).length > 5, kana);
+  const rank = (word) => dictionary.often(word).rank;
+  assert.ok(rank('食べる') < rank('引っ越す') && rank('引っ越す') < rank('檸檬'));
+  assert.ok(rank('猫') < 1500 && rank('映画館') > rank('映画')); // 映画館 is guessed from its parts
+  assert.equal(rank('みず'), rank('水'));
+  assert.ok(rank('コーヒー') < 5000 && rank('しにがみ')); // JMdict has them only as 珈琲 and 死神
+  assert.deepEqual([dictionary.often('濠太剌利'), dictionary.often('ぬぬぬ')], [{ rank: null, common: false }, { rank: null, common: false }]);
   dictionary.close();
 });
