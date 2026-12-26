@@ -1,6 +1,7 @@
 // Questions: picks a word, makes wrong answers that give nothing away, and marks what someone types.
 import { isKana, normalize, romaji, toHiragana } from '../../site/kana.js';
 import { needsRomaji } from '../../site/levels.js';
+import { sortWord } from './themes.js';
 import { ALSO, LIST } from './words.js';
 
 /**
@@ -26,6 +27,19 @@ export const WORDS = Object.entries(LIST).flatMap(([theme, levels]) => Object.en
   const [word, reading, english, note] = line.split('|');
   return { theme, level: Number(level), word, kana: reading || word, english, note, ...shape(word, reading, english) };
 }))).map((word, id) => ({ ...word, id }));
+
+const placed = new Map(WORDS.filter((w) => w.word !== w.kana).map((w) => [w.word, w.theme]));
+/** The theme a dictionary row belongs to. We sorted the words in our own lists by hand. */
+export const themeOf = (row) => placed.get(row.word) ?? sortWord(row);
+
+const sorted = new WeakMap(); // each dictionary's ids to their themes, as a deck is looked through for every question
+/** Someone's cards by theme, from their ids: { food: [ids], … }. */
+export function byTheme(ids, dictionary) {
+  if (!sorted.has(dictionary)) sorted.set(dictionary, new Map());
+  const themes = sorted.get(dictionary);
+  for (const row of dictionary.byIds(ids.filter((id) => !themes.has(id)))) themes.set(row.id, themeOf(row));
+  return { ...Object.fromEntries(Object.keys(LIST).map((theme) => [theme, []])), ...Object.groupBy(ids.filter((id) => themes.has(id)), (id) => themes.get(id)) };
+}
 
 const upTo = (n, random) => Math.floor(random() * n);
 export const shuffle = (list, random) => list.map((x) => [random(), x]).sort((a, b) => a[0] - b[0]).map(([, x]) => x);
@@ -59,10 +73,11 @@ export function pickWord(theme, levels, used, random, seen = new Set()) {
 }
 
 /** A word from someone's own deck, from its dictionary row. The meaning is cut short, to keep the answer short. */
-export function deckWord({ id, word, reading, meaning }) {
+export function deckWord(row) {
+  const { id, word, reading, meaning } = row;
   const kana = toHiragana(word) === toHiragana(reading) ? word : reading;
   const english = meaning.split(/; (?![^(]*\))/)[0].split(/, (?![^(]*\))/).slice(0, 2).join(', '); // not inside brackets
-  return { id: `deck${id}`, theme: 'deck', level: 3, word, kana, english, note: null, ...shape(word, kana === word ? '' : kana, english) };
+  return { id: `deck${id}`, theme: themeOf(row), level: 3, word, kana, english, note: null, ...shape(word, kana === word ? '' : kana, english) };
 }
 
 /** Up to `most` words for one player: their preset (words from WORDS), with their own cards (`own`) as half of it if they have enough. */
@@ -88,12 +103,14 @@ function meanings(word, random) {
   return { ask: 'mean', right: options.findIndex((o) => o.right), options: options.map(({ text }) => ({ text })) };
 }
 
-/** An attack is harder, and typed by everyone who can read. Otherwise half the questions are the player's own cards, each once. `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
+/** An attack is harder, and typed by everyone who can read. Otherwise half the questions are the player's own cards for that theme, each once. `ask` is mean (choose the English), word (choose the Japanese) or type (write the reading). */
 export function makeQuestion({ theme, level, attack, used, seen = new Set(), random, dictionary, deck = [] }) {
   const { words, choose, deck: own } = LEVELS[level];
-  const fresh = own || attack || !deck.length ? [] : deck.filter((id) => !used.includes(`deck${id}`));
+  const unused = (ids) => ids.filter((id) => !used.includes(`deck${id}`));
+  const fresh = deck.length && (own || !attack) ? unused(byTheme(deck, dictionary)[theme]) : [];
   if (own || (fresh.length && random() < 0.5)) {
-    const word = deckQuestion({ deck: own ? deck : fresh, used, seen, random, dictionary });
+    const word = deckQuestion({ deck: fresh.length ? fresh : deck, // only cards, and none left in this theme: any other will do
+       used, seen, random, dictionary });
     return { word: word.id, own: word, ...(choose ? meanings(word, random) : { ask: 'type', options: [], right: null }) };
   }
   const word = pickWord(theme, (attack && harder(level)) || words, used, random, seen);

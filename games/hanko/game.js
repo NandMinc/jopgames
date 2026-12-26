@@ -172,7 +172,7 @@ function showQuestion(state) {
     english: how === 'type' && LEVELS[state.levels[by]].choose ? w.english : null,
   };
   return {
-    n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
+    n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, card: word in state.deckWords, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
     ...(done && { ok, answer, late, right, earned: earned ?? false, defender, again: Boolean(taker) && state.armed, solution: learned(state, word) }),
   };
 }
@@ -187,7 +187,7 @@ export default {
     'You can challenge a rival’s stamp. You get one word from a harder deck, and type how it’s read (Gaijin still choose). With Kanji Mans, or only your Anki deck, there’s nothing harder, so you get less time instead.',
     'Get it right and the owner has one chance to defend, with a word from their own deck. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
     'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
-    'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Only cards at that deck’s level or harder are used. They come up about half the time. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
+    'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Only cards at that deck’s level or harder are used. They come up about half the time, sorted into the board’s themes. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
   ],
   players: [2, 4],
   levels: true,

@@ -1579,7 +1579,6 @@ export const LIST = {
 男|おとこ|man
 女|おんな|woman
 大人|おとな|adult
-名前|なまえ|name
 両親|りょうしん|parents
 若い|わかい|young
 痛い|いたい|painful
@@ -1734,7 +1733,6 @@ export const LIST = {
 飽きる|あきる|to get bored of
 関心|かんしん|concern, interest
 知恵|ちえ|wisdom
-知識|ちしき|knowledge
 利口|りこう|clever
 面倒|めんどう|a hassle
 穏やか|おだやか|gentle, calm
@@ -1851,7 +1849,6 @@ export const LIST = {
 尊い|たっとい|precious
 軽蔑|けいべつ|contempt
 侮辱|ぶじょく|insult
-偏見|へんけん|prejudice
 同情|どうじょう|sympathy
 冷酷|れいこく|cruel, cold-hearted
 残酷|ざんこく|cruelty
@@ -1937,6 +1934,209 @@ export const LIST = {
 儚い|はかない|fleeting
 逞しい|たくましい|strong, robust
 麗しい|うるわしい|lovely`,
+  },
+  idea: {
+    1: `
+ニュース||news
+ルール||rule
+アイデア||idea
+チャンス||chance
+イメージ||mental image
+タイプ||type
+スピード||speed
+サイズ||size
+レベル||level
+パーセント||percent
+ストーリー||story
+タイトル||title
+テーマ||theme
+システム||system
+サービス||service
+プラン||plan
+メッセージ||message
+ヒント||hint
+スケジュール||schedule
+リスト||list
+グループ||group
+ビジネス||business
+バランス||balance
+エネルギー||energy
+トラブル||trouble
+データ||data
+パスワード||password
+ジャンル||genre
+マナー||manners
+`,
+    2: `
+今日|きょう|today
+明日|あした|tomorrow
+昨日|きのう|yesterday
+今|いま|now
+時間|じかん|time
+名前|なまえ|name
+言葉|ことば|word
+意味|いみ|meaning
+問題|もんだい|problem
+番号|ばんごう|number
+仕事|しごと|work
+質問|しつもん|question
+英語|えいご|English (language)
+日本語|にほんご|Japanese (language)
+半分|はんぶん|half
+毎日|まいにち|every day
+来年|らいねん|next year
+去年|きょねん|last year
+午前|ごぜん|a.m.
+午後|ごご|p.m.
+誕生日|たんじょうび|birthday
+全部|ぜんぶ|all
+色|いろ|colour
+今週|こんしゅう|this week
+`,
+    3: `
+理由|りゆう|reason
+経済|けいざい|economy
+政治|せいじ|politics
+法律|ほうりつ|law
+歴史|れきし|history
+文化|ぶんか|culture
+約束|やくそく|promise
+規則|きそく|rules, regulations
+意見|いけん|opinion
+計画|けいかく|plan
+原因|げんいん|cause
+場合|ばあい|case, situation
+予定|よてい|schedule, plans
+将来|しょうらい|future (of a person)
+最近|さいきん|recently
+昔|むかし|long ago
+値段|ねだん|price
+文学|ぶんがく|literature
+科学|かがく|science
+数学|すうがく|mathematics
+発音|はつおん|pronunciation
+都合|つごう|circumstances, convenience
+割合|わりあい|ratio
+番組|ばんぐみ|TV programme
+`,
+    4: `
+社会|しゃかい|society
+情報|じょうほう|information
+技術|ぎじゅつ|technology
+目的|もくてき|purpose
+結果|けっか|result
+価値|かち|value
+方法|ほうほう|method
+可能性|かのうせい|possibility
+権利|けんり|a right
+平和|へいわ|peace
+自由|じゆう|freedom
+常識|じょうしき|common sense
+伝統|でんとう|tradition
+知識|ちしき|knowledge
+条件|じょうけん|condition, terms
+制度|せいど|system, institution
+影響|えいきょう|influence
+能力|のうりょく|ability
+過去|かこ|the past
+未来|みらい|the future
+現実|げんじつ|reality
+真実|しんじつ|truth
+秘密|ひみつ|secret
+機会|きかい|opportunity
+税金|ぜいきん|tax
+運命|うんめい|fate
+`,
+    5: `
+統計|とうけい|statistics
+基準|きじゅん|standard
+矛盾|むじゅん|contradiction
+憲法|けんぽう|constitution
+貿易|ぼうえき|foreign trade
+概念|がいねん|concept
+義務|ぎむ|duty
+需要|じゅよう|demand (economics)
+供給|きょうきゅう|supply
+要素|ようそ|element, factor
+仮定|かてい|assumption
+比例|ひれい|proportion
+迷信|めいしん|superstition
+哲学|てつがく|philosophy
+慣習|かんしゅう|custom
+範囲|はんい|range
+単位|たんい|unit
+距離|きょり|distance
+面積|めんせき|surface area
+赤字|あかじ|deficit
+黒字|くろじ|surplus
+論理|ろんり|logic
+抽象|ちゅうしょう|abstraction
+利害|りがい|interests, gains and losses
+`,
+    6: `
+秩序|ちつじょ|order (not chaos)
+偏見|へんけん|prejudice
+前提|ぜんてい|premise
+根拠|こんきょ|grounds, basis
+倫理|りんり|ethics
+利潤|りじゅん|profit
+弊害|へいがい|harmful effect
+本質|ほんしつ|essence
+規範|きはん|norm, model
+均衡|きんこう|equilibrium
+趣旨|しゅし|gist, aim
+措置|そち|measure, step
+動向|どうこう|trend
+負債|ふさい|debt
+訴訟|そしょう|lawsuit
+権威|けんい|authority
+格差|かくさ|disparity
+摩擦|まさつ|friction
+兆し|きざし|sign, omen
+由来|ゆらい|origin
+盲点|もうてん|blind spot
+仕組み|しくみ|mechanism
+過疎|かそ|depopulation
+架空|かくう|fictional
+因果|いんが|cause and effect
+概略|がいりゃく|outline
+`,
+    7: `
+齟齬|そご|discrepancy
+軋轢|あつれき|friction between people
+矛先|ほこさき|target of an attack|spear + tip
+蘊蓄|うんちく|great stock of knowledge
+諺|ことわざ|proverb
+語彙|ごい|vocabulary
+範疇|はんちゅう|category
+桎梏|しっこく|shackles, bonds
+陥穽|かんせい|pitfall
+僥倖|ぎょうこう|stroke of luck
+黎明|れいめい|dawn of an age
+刹那|せつな|an instant
+終焉|しゅうえん|demise
+禁忌|きんき|taboo
+杞憂|きゆう|needless worry
+蛇足|だそく|unneeded extra|snake + legs
+瑕疵|かし|flaw, defect
+濫觴|らんしょう|beginnings, source
+嚆矢|こうし|first of its kind
+示唆|しさ|suggestion, hint
+隠喩|いんゆ|metaphor
+寓話|ぐうわ|fable
+逸話|いつわ|anecdote
+揶揄|やゆ|ridicule
+顛末|てんまつ|the whole story
+萌芽|ほうが|first signs|sprouting + bud
+曖昧|あいまい|ambiguous
+相殺|そうさい|offsetting
+進捗|しんちょく|progress
+贋作|がんさく|forgery
+乖離|かいり|divergence
+俯瞰|ふかん|bird’s-eye view
+蓋然性|がいぜんせい|probability
+未曾有|みぞう|unprecedented
+`,
   },
 };
 
