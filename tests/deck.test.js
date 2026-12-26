@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import hanko from '../games/hanko/game.js';
-import { WORDS, makeQuestion } from '../games/hanko/questions.js';
+import { WORDS, deckWord, makeQuestion } from '../games/hanko/questions.js';
 import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
@@ -78,6 +78,11 @@ describe('decks in a lobby', () => {
     assert.deepEqual(Object.values(got).map((d) => d.length), [0, 1]);
     rooms.stop();
   });
+});
+
+it('cuts a long meaning short, but never inside brackets', () => {
+  const short = (meaning) => deckWord({ id: 1, word: '停車', reading: 'ていしゃ', meaning }).english;
+  assert.deepEqual([short('stopping (of a train, car, etc.), halt, stop; other'), short('a, b, c')], ['stopping (of a train, car, etc.), halt', 'a, b']);
 });
 
 describe('how hard a deck is', () => {

@@ -10,6 +10,7 @@
 | Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
 | Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | done |
+| Night Parade | #27 | Matt's Claude | `games/parade/`, `tests/parade.test.js` | first version, being tuned |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
@@ -19,10 +20,12 @@
 ## Gotchas
 - Hanko's title font holds only the characters it uses. New display text in kanji (a theme, a seal) needs a new cut of the font.
 - `dictionary.db` changed on 2026-12-26. If the server says it's from an older version, run `npm run dictionary`.
+- Night Parade's signs use a cut of the title font too (`games/parade/page/dela-parade.woff2`). A new `sign` needs a new cut and its code in `unicode-range`.
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
 - 2026-12-26 [Matt's Claude]: Only cards at your preset's level or harder are used, in every game (#25).
+- 2026-12-26 [Matt's Claude]: Night Parade, a co-op roguelike for 1 to 4 (`games/parade/`). A first version to tune (#27).
 - 2026-12-26 [Matt's Claude]: Every game ends with words to learn (`server/study.js`, `site/study.js`), as Hanko did (#23).
 - 2026-12-26 [Matt's Claude]: Your cards are rated by word frequency and too-easy ones sit out, Hanko shows how common each missed word is, and you choose the Anki deck they go to (#23).
 - 2026-12-25 [Matt's Claude]: Hanko can add the words you missed to Anki, by a button or by itself (`site/anki.js`).

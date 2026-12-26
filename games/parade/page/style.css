@@ -1,0 +1,62 @@
+/* Night Parade: a dark night, a big moon and a red oni, in light and dark mode alike. Everything is under .np. The night gets darker by area. */
+@font-face { font-family: DelaParade; src: url(dela-parade.woff2) format("woff2"); unicode-range: U+4e3b, U+4e80, U+4f11, U+5098, U+5200, U+529b, U+546a, U+5869, U+591c, U+5929, U+59e5, U+5b88, U+5f37, U+6226, U+6483, U+653b, U+671d, U+672c, U+6cb3, U+6e6f, U+706b, U+706f, U+725b, U+72d0, U+72f8, U+732b, U+7652, U+76fe, U+7b1b, U+7b46, U+7c73, U+7cf8, U+8336, U+86c7, U+8718, U+8a66, U+9152, U+9234, U+93e1, U+96ea, U+9762, U+9b3c, U+9d7a, U+9f13; font-display: swap; }
+body:has(.np) { --page: 74rem; }
+#main:has(.np) .lobby { max-width: 58rem; margin: 0 auto; }
+.np {
+  --night: #1c1f4a; --deep: #12143a; --panel: #292d63; --edge: #474c91; --t: #f6eedb; --soft: #b9b9e2; --moon: #ffd98a; --oni: #ff6f52; --strike: #ff8a70; --guard: #7cc4ff; --heal: #7fe0a8; --curse: #d59bff;
+  color-scheme: dark; color: var(--t); background: var(--night); border-radius: 1rem; margin: .5rem 0 1.25rem; padding: .9rem 1.25rem 1.25rem; container-type: inline-size;
+}
+.np[data-area="1"] { --night: #2a1a45; --deep: #1b0f30; --panel: #3b2860; --edge: #5f4690; } .np[data-area="2"] { --night: #10242f; --deep: #08161e; --panel: #1c3a49; --edge: #37647a; }
+.np.won { --night: #a8482a; --deep: #7a2f1c; --panel: #8c3821; --edge: #ffbf8c; --soft: #ffe3cc; }
+.np p, .np h2, .np ul, .np ol { margin: 0; padding: 0; list-style: none; } .np small { color: var(--soft); } .np i, .np em { font-style: normal; } .np abbr { text-decoration: none; cursor: help; }
+.np button, .np input { color: var(--t); background: var(--panel); border-color: var(--edge); border-radius: .5rem; } .np button:hover:not(:disabled) { border-color: var(--t); } .np :focus-visible { outline: 3px solid var(--moon); outline-offset: 2px; }
+.np .np-go { background: var(--moon); border-color: var(--moon); color: #1c1f4a; } .np .np-soft { min-height: 2.2rem; padding: 0 .9rem; font-size: .85rem; }
+.np-sign { font-family: DelaParade, "Hiragino Kaku Gothic StdN", "Yu Gothic UI", sans-serif; font-weight: 400; line-height: 1; } .np-quiet { color: var(--soft); }
+
+.np-top { display: flex; align-items: center; gap: .5rem 1.2rem; } .np-where { font-size: 1.2rem; } .np-way { flex: 1; display: flex; align-items: center; gap: .4rem; }
+.np-way li { display: grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--edge); border-radius: 50%; font: 400 1rem/1 DelaParade, "Yu Gothic UI", sans-serif; color: var(--soft); } .np-way .been { background: var(--panel); color: var(--t); } .np-way .here { border-color: var(--moon); color: var(--moon); } .np-way .boss { width: 2.4rem; height: 2.4rem; }
+.np-bar { height: .45rem; margin: .7rem 0 1rem; border-radius: 1rem; background: var(--deep); overflow: hidden; } .np-bar i { display: block; height: 100%; background: var(--moon); transform-origin: left; } .np-bar.low i { background: var(--oni); } .np-bar.off { visibility: hidden; }
+.np-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18rem); gap: 1.25rem; align-items: start; } .np-play { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; } .np-side { display: grid; gap: .8rem; }
+
+.np-foe { display: flex; align-items: center; gap: 1.5rem; } .np-moon { flex: none; display: grid; place-items: center; width: 10.5rem; height: 10.5rem; border-radius: 50%; background: var(--moon); color: #a52414; } .np-moon b { font-size: 6.6rem; }
+.np-foe.elite .np-moon { background: #ff9d6b; color: #3b0f2b; } .np-foe.boss .np-moon { background: #c9301c; color: #ffe9c4; } .np-foe.charged .np-moon { box-shadow: 0 0 0 .5rem color-mix(in srgb, var(--oni) 45%, transparent); }
+.np-moon.struck { animation: np-struck .35s; } @keyframes np-struck { 30% { translate: .5rem 0; rotate: 3deg; } 60% { translate: -.4rem 0; } }
+.np-about { flex: 1; min-width: 0; display: grid; gap: .3rem; } .np h2 { font-size: 1.7rem; line-height: 1.35; } .np-about h2 rt { font-size: .85rem; } .np-count { font-weight: 700; font-variant-numeric: tabular-nums; }
+.np-life, .np-health { display: block; height: .9rem; background: var(--deep); border-radius: 1rem; overflow: hidden; } .np-life i, .np-health i { display: block; height: 100%; background: var(--oni); border-radius: 1rem; transition: width .35s; }
+.np-intent { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; font-size: 1.1rem; font-weight: 600; } .np-intent b { color: var(--oni); font-size: 1.5rem; } .np-intent em { padding: .05rem .7rem; background: var(--guard); color: #10233a; border-radius: 1rem; font-size: .95rem; }
+
+.np-curses { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .np-curses strong { display: flex; align-items: center; gap: .4rem; color: var(--curse); } .np-curses strong b { font-size: 1.4rem; }
+.np .np-curses button { display: grid; justify-items: center; min-height: 0; padding: .25rem .9rem; line-height: 1.3; border-color: var(--curse); font-size: 1.15rem; } .np-curses button small { font-size: .75rem; font-weight: 400; } .np .np-curses .on { background: #5b3a86; }
+
+.np-hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .7rem; } .np-hand > ul, .np-hand > p { grid-column: 1 / -1; }
+.np .np-spell { --c: var(--strike); display: grid; justify-items: center; align-content: space-between; gap: .4rem; min-height: 8.6rem; padding: .6rem; border-width: 3px; border-color: color-mix(in srgb, var(--c) 45%, var(--panel)); } .np .np-spell.guard { --c: var(--guard); } .np .np-spell.heal { --c: var(--heal); } .np .np-spell.shrine { --c: var(--moon); }
+.np .np-spell:hover, .np .np-spell.on { border-color: var(--c); } .np .np-spell.on { background: color-mix(in srgb, var(--c) 22%, var(--night)); }
+.np-type { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .1rem .5rem; color: var(--c); font-size: .95rem; } .np-type b { font-size: 1.25rem; } .np-stars { color: var(--moon); letter-spacing: .05em; }
+.np-word { font-size: 1.8rem; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; } .np-word rt { font-size: .85rem; font-weight: 400; }
+.np-ask { min-height: 3rem; } .np-ask form { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; } .np-ask label { font-weight: 600; } .np-ask input { flex: 1 1 10rem; min-width: 0; font-size: 1.2rem; background: var(--deep); }
+.np-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .5rem; margin-top: .5rem; } .np-row { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; } .np-problem { color: #ffb3a1; font-weight: 700; } .np-problem:empty { display: none; }
+
+.np-results { display: grid; gap: .8rem; margin-top: .9rem; justify-items: start; } .np-lines { font-size: 1.1rem; font-weight: 600; } .np-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .6rem; width: 100%; }
+.np-answers li { display: grid; padding: .5rem .9rem .7rem; background: var(--panel); border-left: .4rem solid var(--heal); border-radius: .4rem; overflow-wrap: anywhere; } .np-answers .wrong { border-color: var(--oni); } .np-answers .np-word { font-size: 1.5rem; }
+
+.np-choose { display: grid; gap: .8rem; justify-items: center; text-align: center; padding: .6rem 0; } .np-sign.big { font-size: 6rem; color: var(--moon); } .np-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .8rem; width: 100%; }
+.np .np-card { display: grid; justify-items: center; align-content: start; gap: .35rem; padding: 1.1rem .9rem; font-weight: 400; line-height: 1.4; } .np .np-card:disabled { opacity: 1; } .np-card .np-sign { font-size: 3.6rem; color: var(--moon); } .np-card.elite .np-sign, .np-card.boss .np-sign { color: var(--oni); } .np-card.rest .np-sign { color: var(--heal); } .np-card.shrine .np-sign { color: var(--guard); }
+.np-card strong { font-size: 1.15rem; } .np-card span small { display: block; } .np .np-card.mine { border-color: var(--moon); background: color-mix(in srgb, var(--moon) 14%, var(--panel)); } .np-card em { margin-top: .3rem; padding: 0 .7rem; background: var(--moon); color: #1c1f4a; border-radius: 1rem; font-size: .9rem; font-weight: 700; overflow-wrap: anywhere; }
+.np-stats { display: grid; gap: .4rem; } .np-stats li { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .8rem; }
+
+.np-party { display: grid; gap: .5rem; } .np-party li { display: flex; gap: .6rem; align-items: center; padding: .5rem .8rem .5rem .5rem; background: var(--panel); border-left: .4rem solid transparent; border-radius: .5rem; } .np-party .right { border-color: var(--heal); } .np-party .wrong { border-color: var(--oni); } .np-party .down, .np-party .gone { opacity: .55; }
+.np-party li > div { flex: 1; min-width: 0; } .np-party p { display: flex; align-items: baseline; gap: .5rem; } .np-party p b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .np-party em { margin-left: auto; color: var(--oni); font-weight: 800; } .np-face { flex: none; width: 2.5rem; height: 2.5rem; } .np-face svg { display: block; width: 100%; height: 100%; }
+.np-health { height: .6rem; margin: .2rem 0; } .np-health i { background: var(--heal); } .np-hp { font-size: .85rem; font-variant-numeric: tabular-nums; justify-content: space-between; } .np-hp > :first-child { white-space: nowrap; } .np-charms { display: flex; flex-wrap: wrap; justify-content: end; gap: .15rem .3rem; } .np-charms abbr { font: 400 1.1rem/1.2 DelaParade, "Yu Gothic UI", sans-serif; color: var(--moon); }
+#main .np :is(.in-game, .vote-box) { background: var(--panel); } #main .np .with-invite button { background: var(--t); color: #1c1f4a; border-color: transparent; } #main .np .with-invite button :is(small, svg) { color: inherit; }
+.np-log { display: grid; gap: .15rem; font-size: .92rem; line-height: 1.7; } .np-log li:nth-child(n+4) { opacity: .65; } .np-log .together, .np-log .won { color: var(--moon); font-weight: 700; } .np-log .miss, .np-log .unlifted { color: #ffb3a1; } .np-log .lift { color: var(--curse); }
+.np.over .np-log { display: none; } .np .study { margin-top: 1.25rem; padding: 1rem 1.1rem; background: var(--deep); border-radius: .6rem; } .np .study h2 { font-size: 1.3rem; }
+
+@container (max-width: 48rem) {
+  .np-main { grid-template-columns: minmax(0, 1fr); } .np-party { grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); } .np-log li:nth-child(n+4) { display: none; }
+}
+@container (max-width: 34rem) {
+  .np-top { flex-wrap: wrap; } .np-way { order: 3; flex: 1 1 100%; } .np-top > button { margin-left: auto; } .np-foe { gap: .9rem; } .np-moon { width: 5.6rem; height: 5.6rem; align-self: start; } .np-moon b { font-size: 3.5rem; } .np h2 { font-size: 1.3rem; } .np-intent { font-size: 1rem; }
+  .np-hand { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; } .np .np-spell { min-height: 7.6rem; padding: .4rem .2rem; } .np-hand .np-spell .np-word { font-size: 1.25rem; } .np-options { grid-template-columns: 1fr 1fr; } .np-cards { grid-template-columns: 1fr; }
+}
+@media (max-width: 40rem) { .np { padding: .75rem; } }
+@media (prefers-reduced-motion: reduce) { .np * { animation: none !important; transition: none !important; } }
