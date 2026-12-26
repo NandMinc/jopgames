@@ -80,7 +80,9 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   - Numbers, from bots that get 60, 75 and 90% right on the default length: alone they win about 10, 45 and 90% of runs, together about 5, 55 and 90%. People plan better than
     the bots do. `MIGHT` and `AREAS` in `yokai.js` are the ones to turn.
 - 2026-12-26: Only your own cards at your preset's step or harder are used (Matt), not one step easier as well, as it was at first. So Kanji Mans takes only cards rated
-  Kanji Mans, though its own words include N1. If that leaves few, the preset's words fill in. Words to learn still allow one step easier.
+  Kanji Mans. If that leaves few, the preset's words fill in. Words to learn still allow one step easier.
+- 2026-12-26: Kanji Mans is only the obscure list now, without N1 (Matt: words like 自信 and 天国 were far too simple). A card that's rare but made of easy words, like 天気予報, is rated as
+  its hardest part, as the frequency list ranks compounds low or leaves them out. Words in kana alone are never Kanji Mans.
 
 ## Credits
 Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books

@@ -24,6 +24,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Kanji Mans asks only obscure words, and compounds of easy words are rated easy (#29).
 - 2026-12-26 [Matt's Claude]: Only cards at your preset's level or harder are used, in every game (#25).
 - 2026-12-26 [Matt's Claude]: Night Parade, a co-op roguelike for 1 to 4 (`games/parade/`). A first version to tune (#27).
 - 2026-12-26 [Matt's Claude]: Every game ends with words to learn (`server/study.js`, `site/study.js`), as Hanko did (#23).

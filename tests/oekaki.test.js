@@ -57,7 +57,7 @@ describe('oekaki', () => {
       assert.equal(new Set(seen).size, seen.length);
     }
     const state = begin({ ids: ['a', 'b'], levels: { a: 2, b: 5 } });
-    const level = { a: [2, 3], b: [6, 7] }[state.owner];
+    const level = { a: [2, 3], b: [7] }[state.owner];
     assert.ok(state.options.every((o) => level.includes(WORDS.find((w) => w.word === o.word).level)));
   });
 
