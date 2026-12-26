@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { after, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import hanko from '../games/hanko/game.js';
-import { WORDS, deckWord, makeQuestion } from '../games/hanko/questions.js';
+import { LEVELS as QUESTIONS, WORDS, deckWord, makeQuestion } from '../games/hanko/questions.js';
 import shiritori from '../games/shiritori/game.js';
 import { openDictionary } from '../server/dictionary.js';
 import { LIMITS, makeRooms } from '../server/rooms.js';
@@ -100,6 +100,15 @@ describe('how hard a deck is', () => {
     for (const level of [3, 4, 5]) assert.ok(dictionary.byIds(suited(level, ids, dictionary)).every((w) => cardLevel(w) >= level), level);
     assert.ok(!words(3).includes('猫') && !words(4).includes('矛盾'));
     assert.ok(words(3).includes('矛盾') && words(5).includes('檸檬') && words(5).includes('濠太剌利'));
+  });
+  it('sees through rare words made of easy ones, and never asks a Kanji Mans for kana', () => {
+    const kept = (...list) => { const found = dictionary.match(list.map((w) => [w, ''])); assert.equal(found.length, list.length); return suited(5, found, dictionary).length; };
+    assert.equal(kept('電子レンジ', '横断歩道', '九つ', '天気予報', '親子丼', 'シクラメン'), 0);
+    assert.equal(kept('五月雨', '顰蹙', '齟齬', '忖度', '軋轢'), 5);
+  });
+  it('gives Kanji Mans only obscure words of ours', () => {
+    const ours = WORDS.filter((w) => QUESTIONS[5].words.includes(w.level)).map((w) => w.word);
+    assert.ok(ours.length > 200 && !['自信', '天国', '制服', '楽しむ'].some((w) => ours.includes(w)));
   });
   it('says so in the deck window', () => {
     const about = describeRating({ level: 3, counts: { 2: 50, 3: 30, 4: 20, 5: 0 } }, 1000);

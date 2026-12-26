@@ -57,7 +57,7 @@ describe('hanko words', () => {
         if (level === 1) assert.equal(q.ask, 'mean'); // they can't pick between Japanese words
       }
     }
-    for (const [level, words] of [[3, [4, 5]], [4, [6]], [5, [6, 7]]]) assert.ok(make(level).ask === 'type' && words.includes(WORDS[make(level).word].level), level);
+    for (const [level, words] of [[3, [4, 5]], [4, [6]], [5, [7]]]) assert.ok(make(level).ask === 'type' && words.includes(WORDS[make(level).word].level), level);
     for (const [level, words] of [[2, 4], [3, 6], [4, 7]]) assert.deepEqual([make(level, true).ask, WORDS[make(level, true).word].level], ['type', words]); // a challenge is a deck up
     assert.deepEqual([1, 2, 3, 4, 5, 6].map(harder), [[2], [4], [6], [7], null, null]);
   });
