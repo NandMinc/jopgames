@@ -82,7 +82,7 @@ async function menu() {
       el('form', { onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
         el('label', { htmlFor: 'code' }, 'Code'), code, el('button', { textContent: 'Join' }))), error, tiles, open);
 
-  const water = sea(avatar, () => savedLevel() === 1);
+  const water = sea(avatar);
   drewMe = water.me;
   document.querySelector('.top').prepend(water.scene);
   document.body.classList.add('home');
@@ -114,7 +114,6 @@ async function menu() {
     left = true;
     clearInterval(again);
     stopTiles();
-    water.stop();
     water.scene.remove();
     drewMe = () => {};
     document.body.classList.remove('home');

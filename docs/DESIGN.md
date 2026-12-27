@@ -61,6 +61,7 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
 - 2026-12-25: The home page moves a little (Matt): a sea in the header with avatars in it, and one tile at a time acting out its game. Lobbies and games keep
   the plain header, so nothing distracts from playing. A logo says which of its parts move, so the site needs no code for a new game. Reduced motion turns it all off.
+- 2026-12-27: The avatars in the header only float (Matt): at first they also greeted you and spoke when clicked, which was too much. Keep that page minimal.
 - 2026-12-26: Your own cards are rated by difficulty, and ones more than one step easier than your preset sit out, so Kanji Mans never asks 猫 (Matt).
   A word in Hanko's lists has their level. Any other goes by how often it's written: Beginner to rank 3,000, Intermediate to 8,000, Hard to 20,000. Those
   numbers come from the lists' own middle ranks (N5 1,700, N4 2,700, N3 3,300, N2 8,500, N1 8,100, obscure 29,000), which also show that frequency can't

@@ -2,14 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { games } from '../games/index.js';
-import { MOVES, greeting } from '../site/home.js';
+import { MOVES } from '../site/home.js';
 
 const css = readFileSync(new URL('../site/style.css', import.meta.url), 'utf8');
-
-test('your avatar greets you by the time of day', () => {
-  const says = (hour) => greeting(hour)[2];
-  assert.deepEqual([4, 5, 10, 11, 17, 18, 23, 0].map(says), ['good evening', 'good morning', 'good morning', 'hello', 'hello', 'good evening', 'good evening', 'good evening']);
-});
 
 test('every logo acts out its game, with moves the site knows', () => {
   for (const id of games.keys()) {
@@ -29,4 +24,11 @@ test('every logo acts out its game, with moves the site knows', () => {
 test('the home page stays still for people who ask for less motion', () => {
   const rule = css.split('\n').find((line) => line.startsWith('@media (prefers-reduced-motion: reduce)') && line.includes('.home'));
   for (const part of ['.home .top *', '.home .top::after', '.tile *', 'animation: none']) assert.ok(rule.includes(part), part);
+});
+
+test('the avatars in the header only float: nothing to read or click', () => {
+  const page = readFileSync(new URL('../site/home.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(page, /[\u3040-\u30ff\u4e00-\u9fff]|onclick|bubble/);
+  assert.match(css, /\.sea \{[^}]*pointer-events: none/);
+  assert.doesNotMatch(css, /pointer-events: auto/);
 });
