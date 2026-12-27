@@ -1,7 +1,7 @@
 :root {
   --bg: light-dark(#fff, #0f1930); --card: light-dark(#fff, #1a2747); --text: light-dark(#14284b, #eef4ff); --muted: light-dark(#55678a, #a9b8d6);
   --line: light-dark(#d5e3f0, #33456f); --sky: light-dark(#6fd3ff, #17508c); --wave: light-dark(#b5e9ff, #2f74b8); --soft: light-dark(#eff7fd, #17223f); --yellow: #ffd02e; --ink: #14284b; --red: light-dark(#c4301f, #ff8f7a); --green: light-dark(#12915c, #4fe0a0);
-  --page: 58rem;
+  --page: 58rem; --deep: light-dark(#4bbdf2, #123f73); --foam: light-dark(#d3f2ff, #3d86c9);
 }
 * { box-sizing: border-box; } [hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.5 system-ui, sans-serif; overflow-x: clip; }
@@ -29,7 +29,6 @@ select:disabled, input:disabled { opacity: 1; color: var(--muted); }
 .tile { display: grid; align-content: start; padding: 0; overflow: hidden; text-align: left; border-radius: 1.25rem; font-weight: 400; transition: translate .15s, box-shadow .15s; } .tile:hover { translate: 0 -4px; box-shadow: 0 10px 24px light-dark(#14284b26, #0008); }
 .tile > span { display: grid; gap: .2rem; padding: 1rem 1.25rem 1.2rem; } .tile strong { font-size: 1.4rem; line-height: 1.2; }
 .logo { display: block; width: 100%; height: auto; } .title { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin: 1rem 0; } .title .logo { width: 13rem; border-radius: 1rem; } .title h1 { margin: 0; } .title > div { flex: 1 1 14rem; }
-@media (prefers-reduced-motion: reduce) { .tile { transition: none; } }
 .list { list-style: none; margin: 0; padding: 0; } .list li { display: flex; gap: .8rem; align-items: center; padding: .55rem .9rem; margin-bottom: .4rem; background: var(--card); border: 2px solid var(--line); border-radius: .7rem; min-height: 3.2rem; }
 .list small { margin-left: .6rem; }
 details { margin: 1rem 0; } summary { cursor: pointer; font-weight: 600; padding: .4rem 0; }
@@ -103,3 +102,32 @@ body:has(.exit:not([hidden])) #main { padding-bottom: 0; } body:has(.exit:not([h
 
 /* A game's missed words, for Anki */
 .to-anki { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; } .to-anki[hidden], .to-anki [hidden] { display: none; } .to-anki label { display: flex; align-items: center; gap: .5rem; font-weight: 600; }
+
+/* The home page (home.js): the header is a sea, with avatars in it between a far wave and the near one */
+.home .top { padding-bottom: 6.6rem; overflow-x: clip; } .home .top > :not(.sea) { position: relative; z-index: 1; } .home .top::after { width: calc(100vw + 5rem); animation: drift 9s linear infinite; }
+@keyframes drift { to { translate: calc(-50% + 2.5rem); } }
+.sea { position: absolute; inset: 0; overflow: clip; pointer-events: none; }
+.far { position: absolute; left: 50%; bottom: .55rem; width: calc(100vw + 7rem); height: 1.9rem; translate: -50%; background: radial-gradient(circle 1.9rem at 50% 100%, var(--deep) 0 42%, var(--foam) 44% 52%, var(--deep) 54% 80%, var(--foam) 82% 92%, var(--deep) 94% 99%, transparent) 50% 100% / 3.5rem 100% repeat-x; animation: drift-back 16s linear infinite; }
+@keyframes drift-back { to { translate: calc(-50% - 3.5rem); } }
+.sun { position: absolute; right: max(1rem, calc(50% - 41rem)); bottom: .4rem; width: 7rem; height: 7rem; border-radius: 50%; background: light-dark(#ff6a55, #f4e6b4); animation: sunrise 1.6s cubic-bezier(.2, .8, .3, 1) backwards; } @keyframes sunrise { from { translate: 0 100%; } }
+.cloud { position: absolute; top: .9rem; left: 0; width: 8rem; height: 1.1rem; border-radius: 1rem; background: light-dark(#ffffff80, #ffffff17); animation: cloud 110s linear infinite; } .cloud::before { content: ""; position: absolute; left: 1.8rem; top: .8rem; width: 8rem; height: 1.1rem; border-radius: 1rem; background: inherit; }
+.cloud:nth-of-type(3) { top: 5.8rem; scale: .7; animation-duration: 150s; animation-delay: -60s; } .cloud:nth-of-type(4) { top: 2.2rem; scale: .85; animation-duration: 130s; animation-delay: -100s; } .cloud:nth-of-type(2) { animation-delay: -30s; }
+@keyframes cloud { from { translate: -12rem; } to { translate: 100vw; } }
+.floaters { position: absolute; bottom: .75rem; left: 50%; width: min(100%, var(--page)); height: 3.6rem; translate: -50%; }
+.floater { position: absolute; bottom: 0; width: 3.6rem; height: 3.6rem; } .bob, .dip, .floater svg { display: block; width: 100%; height: 100%; }
+.bob { transform-origin: 50% 90%; animation: bob var(--time) ease-in-out var(--late) infinite alternate; } @keyframes bob { from { translate: 0 .45rem; rotate: -5deg; } to { translate: 0 -.1rem; rotate: 5deg; } }
+.dip { cursor: pointer; pointer-events: auto; } .dive { animation: dive .9s ease-in-out; } @keyframes dive { 25% { translate: 0 -1.1rem; rotate: 8deg; } 60% { translate: 0 2.4rem; rotate: -6deg; } 80% { translate: 0 -.3rem; } }
+.bubble { position: absolute; z-index: 1; left: calc(100% + .5rem); bottom: 1rem; display: flex; align-items: baseline; gap: .5rem; padding: .25rem .8rem; white-space: nowrap; color: var(--ink); background: #fff; border-radius: 1rem; border-bottom-left-radius: .2rem; transform-origin: 0 100%; animation: speak .3s cubic-bezier(.3, 1.5, .5, 1) backwards; } .bubble small { color: #55678a; } @keyframes speak { from { scale: .3; opacity: 0; } }
+.left .bubble { left: auto; right: calc(100% + .5rem); border-radius: 1rem 1rem .2rem; transform-origin: 100% 100%; }
+.pick h1 small { margin-left: .4rem; font-size: 1rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 40rem) { .home .top { padding-bottom: 5.8rem; } .floater { width: 3.1rem; height: 3.1rem; } .floater:nth-child(n+4) { display: none; } .floater:nth-child(2) { left: 38% !important; } .floater:nth-child(3) { left: 72% !important; } .bubble { flex-direction: column; gap: 0; width: max-content; max-width: min(9.5rem, 36vw); white-space: normal; line-height: 1.25; bottom: .6rem; } .floater:nth-child(3) .bubble { left: auto; right: calc(100% + .5rem); } .sun { width: 5rem; height: 5rem; } }
+
+/* Tiles come in one after the other, then act out their game: the moves a logo's parts can have (docs/ADDING-A-GAME.md) */
+.tiles .tile { animation: arrive .5s cubic-bezier(.2, .8, .3, 1) backwards; } .tile:nth-child(2) { animation-delay: .07s; } .tile:nth-child(3) { animation-delay: .14s; } .tile:nth-child(n+4) { animation-delay: .21s; } @keyframes arrive { from { opacity: 0; translate: 0 1.2rem; } }
+.logo :is(.hop, .stamp, .appear) { transform-box: fill-box; transform-origin: center; }
+.playing .hop { animation: hop .5s ease-out calc(var(--i) * .16s); } @keyframes hop { 40% { translate: 0 -14px; } 75% { translate: 0 2px; } }
+.playing .stamp { animation: stamp .42s cubic-bezier(.5, 0, .8, .6) calc(var(--i) * .22s) backwards; } @keyframes stamp { from { scale: 1.45; opacity: 0; } 65% { scale: .92; opacity: 1; } }
+.playing .appear { animation: appear .3s cubic-bezier(.3, 1.5, .5, 1) calc(var(--i) * .2s) backwards; } @keyframes appear { from { scale: 0; } }
+.playing .draw { stroke-dasharray: 100 200; animation: draw .8s ease-in-out calc(var(--i) * .7s) backwards; } @keyframes draw { from { stroke-dashoffset: 100; opacity: 0; } 1% { opacity: 1; } }
+.playing .blink { animation: blink .7s steps(1) 3; } @keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root:not([data-motion]) :is(.home .top, .home .top *, .home .top::after, .tile, .tile *) { animation: none; transition: none; } :root:not([data-motion]) .home .top::after { animation: none; } }

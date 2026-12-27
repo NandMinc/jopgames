@@ -1,5 +1,6 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
 import { deckBar, deckInUse, deckKey, deckLabel, savedLevel, wordsToSend } from './deck.js';
+import { liveTiles, sea } from './home.js';
 import { api, button, el, fill, picture, symbol } from './ui.js';
 
 const main = document.querySelector('#main');
@@ -8,6 +9,7 @@ let games = [];
 let solo = false; // npm run solo: test players join in
 let leavePage = () => {};
 let deckNote = () => ''; // in a game: that the deck you just chose isn't in it yet
+let drewMe = () => {}; // the home page shows your avatar too
 let changedMe = () => {}; // the lobby you're in hears about a new name, avatar or deck
 
 // Your avatar, name and deck, at the top of every page
@@ -27,7 +29,7 @@ function avatarPicker() {
   const menu = el('div', { id: 'avatars', popover: 'auto', role: 'dialog', ariaLabel: 'Your avatar' });
   const opener = el('button', { type: 'button', className: 'avatar', ariaLabel: 'Choose your avatar', title: 'Choose your avatar' });
   opener.popoverTargetElement = menu;
-  const choose = (change) => { avatar = { ...avatar, ...change }; localStorage.avatar = JSON.stringify(avatar); draw(); changedMe(); };
+  const choose = (change) => { avatar = { ...avatar, ...change }; localStorage.avatar = JSON.stringify(avatar); draw(); drewMe(avatar); changedMe(); };
   const models = MODELS.map(([label], model) => el('button', { type: 'button', ariaLabel: label, title: label, onclick: () => choose({ model }) }));
   const colors = COLORS.map(([label, main], color) => {
     const it = el('button', { type: 'button', ariaLabel: label, title: label, onclick: () => choose({ color }) });
@@ -74,20 +76,29 @@ async function menu() {
   const join = (code) => enter(() => api(`/api/rooms/${code}/join`, { name: name.value }));
   const code = el('input', { id: 'code', maxLength: 5, size: 7, autocomplete: 'off', spellcheck: false, placeholder: 'ABCDE' });
   fill(main,
-    el('div', { className: 'pick' }, el('h1', { textContent: 'Pick a game' }),
+    el('div', { className: 'pick' }, el('h1', {}, 'Pick a game ', el('small', { lang: 'ja', textContent: 'どれで遊ぶ？' })),
       el('form', { onsubmit: (e) => { e.preventDefault(); if (/^[A-Za-z]{5}$/.test(code.value.trim())) join(code.value.trim()); else error.textContent = 'A lobby code is 5 letters.'; } },
         el('label', { htmlFor: 'code' }, 'Code'), code, el('button', { textContent: 'Join' }))), error, tiles, open);
+
+  const water = sea(avatar, () => savedLevel() === 1);
+  drewMe = water.me;
+  document.querySelector('.top').prepend(water.scene);
+  document.body.classList.add('home');
+  let left = false;
+  let stopTiles = () => {};
 
   async function refresh() {
     const answer = await api('/api/menu');
     ({ games, solo } = answer);
-    if (!tiles.children.length) {
+    if (solo) document.documentElement.dataset.motion = 'on'; // to try animations, also where the system has them off
+    if (!tiles.children.length && !left) {
       fill(tiles, games.map((game) => {
         const tile = button('', () => enter(() => api('/api/rooms', { game: game.id, name: name.value })), 'tile');
         fill(tile, logo(game),
           el('span', {}, el('strong', { textContent: game.name }), el('span', { textContent: game.about }), el('small', { textContent: `${game.players[0]} to ${game.players[1]} players` })));
         return tile;
       }));
+      stopTiles = liveTiles(games.map((game, i) => [tiles.children[i], game]));
     }
     const shape = JSON.stringify(answer.rooms);
     if (open.dataset.shape === shape) return;
@@ -97,7 +108,15 @@ async function menu() {
       button(r.playing ? 'Watch and wait' : 'Join', () => join(r.code))))));
   }
   const again = setInterval(() => { if (!document.hidden) refresh().catch(() => {}); }, 5000);
-  leavePage = () => clearInterval(again);
+  leavePage = () => {
+    left = true;
+    clearInterval(again);
+    stopTiles();
+    water.stop();
+    water.scene.remove();
+    drewMe = () => {};
+    document.body.classList.remove('home');
+  };
   try { await refresh(); } catch (e) { error.textContent = e.message; }
 }
 

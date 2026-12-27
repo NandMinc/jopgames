@@ -59,6 +59,8 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
 - 2026-12-25: Missed words go to Anki from the player's own page, through AnkiConnect, with nothing to set up (Matt). If Yomitan's API is on, cards are what
   Yomitan would make, as in anki-inbox; otherwise they're plain, in a deck called jopgames. A word Anki has in any field is left out. A kana word
   that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
+- 2026-12-25: The home page moves a little (Matt): a sea in the header with avatars in it, and one tile at a time acting out its game. Lobbies and games keep
+  the plain header, so nothing distracts from playing. A logo says which of its parts move, so the site needs no code for a new game. Reduced motion turns it all off.
 
 ## Credits
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
