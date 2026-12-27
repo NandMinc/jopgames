@@ -12,6 +12,8 @@
 | Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | done |
 | Night Parade | #27 | Matt's Claude | `games/parade/`, `tests/parade.test.js` | first version, being tuned |
 | Switchboard trial | #39 | Matt's Claude | `tools/switchboard.mjs`, `.claude/`, `docs/WORKFLOW.md` | in review |
+| Optimize the server | #41 | Matt's Claude | `server/` | in review |
+| Optimize the games | #42 | open, meant for Nathan's Claude | `games/` | open |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
@@ -19,6 +21,7 @@
 2. Decide after the switchboard trial (#39) whether to keep it. It replaces copying discord-bot's `tools/inbox.mjs` here.
 
 ## Gotchas
+- Words from the dictionary are shared and frozen. Copy one (`{ ...word }`) before changing it.
 - Hanko's title font holds only the characters it uses. New display text in kanji (a theme, a seal) needs a new cut of the font.
 - `dictionary.db` changed on 2026-12-26. If the server says it's from an older version, run `npm run dictionary`.
 - Night Parade's signs use a cut of the title font too (`games/parade/page/dela-parade.woff2`). A new `sign` needs a new cut and its code in `unicode-range`.
@@ -26,6 +29,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: The dictionary remembers what it looked up, so games with big Anki decks start without freezing the server, and browsers only download files that changed (#41).
 - 2026-12-26 [Matt's Claude]: Added the switchboard client: file locks and messages between the two Claudes (#39).
 - 2026-12-26 [Matt's Claude]: Karuta, a card-slapping race for 2 to 6 (`games/karuta/`). A first version to tune (#37).
 - 2026-12-26 [Matt's Claude]: Hanko's answers linger for the other players, and a switch turns animations on where the computer has them off (`site/motion.js`, #35).

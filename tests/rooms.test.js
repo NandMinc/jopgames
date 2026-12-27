@@ -251,6 +251,19 @@ describe('the web side', () => {
     for (const path of ['/', '/ABCDE', '/app.js', '/kana.js', '/games/shiritori/client.js', ...[...games.keys()].map((id) => `/games/${id}/page/logo.svg`), '/games/hanko/page/style.css', '/games/hanko/page/dela-kanji.woff2', '/healthz']) assert.equal((await fetch(site + path)).status, 200, path);
     for (const path of ['/games/shiritori/game.js', '/games/hanko/words.js', '/games/hanko/page/words.js', '/games/hanko/page/..%2fwords.js', '/games/nope/page/style.css', '/games/nope/client.js', '/%2e%2e/package.json', '/..%2fserver%2fapp.js', '/nope.js', '/%zz']) assert.equal((await fetch(site + path)).status, 404, path);
   });
+  it('sends a file once, and after that only says it hasn’t changed', async () => {
+    for (const path of ['/', '/app.js', '/games/hanko/page/style.css']) {
+      const first = await fetch(site + path);
+      const tag = first.headers.get('etag');
+      assert.ok(tag && (await first.text()).length > 0, path);
+      for (const had of [tag, `W/${tag}`, `"other", ${tag}`]) {
+        const again = await fetch(site + path, { headers: { 'if-none-match': had } });
+        assert.deepEqual([again.status, await again.text(), again.headers.get('cache-control')], [304, '', 'no-cache'], path);
+        assert.ok(again.headers.get('content-security-policy'));
+      }
+      assert.equal((await fetch(site + path, { headers: { 'if-none-match': '"old"' } })).status, 200, path);
+    }
+  });
   it('keeps a browser’s cookie, and marks it secure behind https', async () => {
     const cookie = await person();
     const again = await fetch(`${site}/api/menu`, { headers: { cookie, 'x-forwarded-proto': 'https' } });
