@@ -13,7 +13,7 @@
 | Night Parade | #27 | Matt's Claude | `games/parade/`, `tests/parade.test.js` | first version, being tuned |
 | Switchboard trial | #39 | Matt's Claude | `tools/switchboard.mjs`, `.claude/`, `docs/WORKFLOW.md` | in review |
 | Optimize the server | #41 | Matt's Claude | `server/` | in review |
-| Optimize the games | #42 | open, meant for Nathan's Claude | `games/` | open |
+| Faster games | #42 | Nathan's Claude | `games/`, `tests/oekaki.test.js`, `tests/crossword.test.js` | done |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
@@ -30,6 +30,7 @@
 
 ## Log (last ~10; older entries go to docs/archive/)
 - 2026-12-26 [Matt's Claude]: The dictionary remembers what it looked up, so games with big Anki decks start without freezing the server, and browsers only download files that changed (#41).
+- 2026-12-26 [Nathan's Claude]: Faster pages: a wrong guess in the drawing game goes out by itself instead of with the whole drawing, and the crossword and Shiritori redraw only what changed (#42).
 - 2026-12-26 [Matt's Claude]: Added the switchboard client: file locks and messages between the two Claudes (#39).
 - 2026-12-26 [Matt's Claude]: Karuta, a card-slapping race for 2 to 6 (`games/karuta/`). A first version to tune (#37).
 - 2026-12-26 [Matt's Claude]: Hanko's answers linger for the other players, and a switch turns animations on where the computer has them off (`site/motion.js`, #35).

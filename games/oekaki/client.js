@@ -174,7 +174,7 @@ export function mount(root, { act }) {
     if (player) it.append(picture(avatarSvg(player.avatar)));
     return it;
   }
-  function drawSide() {
+  function drawScores() {
     const { view } = now;
     const ranked = [...view.seats].sort((a, b) => view.scores[b] - view.scores[a]);
     fill(scores, ranked.map((id) => {
@@ -183,6 +183,9 @@ export function mount(root, { act }) {
       return el('li', { className: `${gone ? 'gone' : ''} ${view.right.includes(id) ? 'right' : ''} ${id === view.drawer ? 'pen' : ''}` }, face(id), el('span', {}, el('b', { textContent: now.names[id] }), el('small', { textContent: note })),
         view.gained?.[id] && el('em', { textContent: `+${view.gained[id]}` }), el('strong', { textContent: view.scores[id] }));
     }));
+  }
+  function drawLog() {
+    const { view } = now;
     fill(log, view.guesses.slice(-12).reverse().map((g) => el('li', {}, el('b', { textContent: now.names[g.id] ?? 'Someone' }), ' ', ja(g.text))));
   }
 
@@ -241,7 +244,8 @@ export function mount(root, { act }) {
       drawWord();
       word.hidden = view.phase === 'over';
       drawOver();
-      drawSide();
+      drawScores();
+      drawLog();
       drawEnd();
       learning.show({ study: view.study, you, name });
       drawTools();
@@ -254,8 +258,19 @@ export function mount(root, { act }) {
       else if (view.phase === 'shown' && before.phase === 'draw') play(view.right.length ? 'turn' : 'lost');
       else if (view.phase === 'pick' && turned && view.drawer === you) play('turn');
     },
-    /** A pen stroke by someone else, without the rest of the game. */
+    /** A wrong guess, or a pen stroke by someone else, without the rest of the game. */
     piece(change) {
+      if (now && change.guess) {
+        const { view, you } = now;
+        const { id } = change.guess;
+        if (change.turn !== view.turn) return;
+        view.guesses = [...view.guesses, change.guess].slice(-30); // as in game.js
+        drawLog();
+        if (!view.passed.includes(id)) return;
+        view.passed = view.passed.filter((x) => x !== id); // they had given up, and are trying again
+        pass.hidden = view.passed.includes(you);
+        return drawScores();
+      }
       if (!now || myPen() || change.turn !== drawnFor) return;
       if (change.stroke) { drawing.push(change.stroke); paper.stroke(change.stroke); }
       else if (change.more) { const last = drawing.at(-1); const from = last.p.length; last.p.push(...change.more); paper.stroke(last, from); }
