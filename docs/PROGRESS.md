@@ -11,11 +11,12 @@
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
 | Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | done |
 | Night Parade | #27 | Matt's Claude | `games/parade/`, `tests/parade.test.js` | first version, being tuned |
+| Switchboard trial | #39 | Matt's Claude | `tools/switchboard.mjs`, `.claude/`, `docs/WORKFLOW.md` | in review |
 | Preset decks | #17 | Matt's Claude | `site/`, `games/*/`, tests | done |
 
 ## Next
 1. More games. Matt picks. Ideas: reading race, picture or audio quiz, kanji-sharing word chains.
-2. Copy discord-bot's newer workflow (`tools/inbox.mjs` and its hooks) once its follow-up fixes are in and Nathan agrees to the hooks here.
+2. Decide after the switchboard trial (#39) whether to keep it. It replaces copying discord-bot's `tools/inbox.mjs` here.
 
 ## Gotchas
 - Hanko's title font holds only the characters it uses. New display text in kanji (a theme, a seal) needs a new cut of the font.
@@ -25,6 +26,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-26 [Matt's Claude]: Added the switchboard client: file locks and messages between the two Claudes (#39).
 - 2026-12-26 [Matt's Claude]: Karuta, a card-slapping race for 2 to 6 (`games/karuta/`). A first version to tune (#37).
 - 2026-12-26 [Matt's Claude]: Hanko's answers linger for the other players, and a switch turns animations on where the computer has them off (`site/motion.js`, #35).
 - 2026-12-26 [Matt's Claude]: Hanko's themes have pictures (`site/theme-art.js`), on the board and in the deck window.
