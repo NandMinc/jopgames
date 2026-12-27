@@ -17,5 +17,10 @@ it('finds words by any form, and suggests common nouns', { skip: !existsSync(pat
   assert.equal(rank('みず'), rank('水'));
   assert.ok(rank('コーヒー') < 5000 && rank('しにがみ')); // JMdict has them only as 珈琲 and 死神
   assert.deepEqual([dictionary.often('濠太剌利'), dictionary.often('ぬぬぬ')], [{ rank: null, common: false }, { rank: null, common: false }]);
+  // Answers are remembered and shared, so nobody can change one for the next person
+  const cat = dictionary.find('猫');
+  cat.length = 0;
+  assert.ok(dictionary.find('猫').length > 0);
+  assert.throws(() => { dictionary.find('猫')[0].word = '犬'; }, TypeError);
   dictionary.close();
 });
