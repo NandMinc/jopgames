@@ -10,6 +10,7 @@ function fakeAnki({ has = [], permission = 'granted', duplicate = false } = {}) 
     calls.push([action, params]);
     if (action === 'requestPermission') return { permission };
     if (action === 'findNotes') return has.includes(/^"\*:(.*)"$/.exec(params.query)[1]) ? [1] : [];
+    if (action === 'deckNames') return ['Default', 'My deck'];
     if (action === 'modelNames') return ['Basic'];
     if (action === 'addNote' && duplicate) throw new Error('Anki said: cannot create note because it is a duplicate');
     return 1;
@@ -42,6 +43,16 @@ describe('missed words to Anki', () => {
     await addWords([{ ...WORLD, english: 'world <b>' }], { ask: anki.ask, look: off });
     assert.deepEqual([anki.of('createDeck'), anki.of('createModel')[0].inOrderFields], [[{ deck: 'jopgames' }], ['Word', 'Reading', 'Meaning']]);
     assert.deepEqual(anki.of('addNote')[0].note, { deckName: 'jopgames', modelName: 'jopgames', fields: { Word: '世界', Reading: 'せかい', Meaning: 'world &lt;b&gt;' }, tags: ['jopgames'] });
+  });
+  it('puts them in the deck you chose, with or without Yomitan', async () => {
+    for (const [look, model] of [[off, 'jopgames'], [fakeYomitan([['世界', 'せかい']]), 'Mine']]) {
+      const anki = fakeAnki();
+      await addWords([WORLD], { deck: 'My deck', ask: anki.ask, look });
+      assert.deepEqual([anki.of('addNote')[0].note.deckName, anki.of('addNote')[0].note.modelName, anki.of('createDeck')], ['My deck', model, []]);
+    }
+    const anki = fakeAnki();
+    await assert.rejects(addWords([WORLD], { deck: 'Gone', ask: anki.ask, look: off }), /no deck called “Gone”/);
+    assert.equal(anki.of('addNote').length, 0);
   });
   it('leaves out words Anki has, also under their kanji', async () => {
     const anki = fakeAnki({ has: ['世界'] });

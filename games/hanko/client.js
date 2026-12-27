@@ -1,22 +1,17 @@
 // The hanko table: players, the board, and a panel over the board for questions.
-import { wordsToAnki } from '/anki.js';
 import { romajiToKana } from '/kana.js';
 import { LEVELS } from '/levels.js';
 import { play, soundButton } from '/sound.js';
+import { hear, wordsToLearn } from '/study.js';
+import { themePicture } from '/theme-art.js';
+import { THEMES } from '/themes.js';
 import { button, el, fill, stylesheet } from '/ui.js';
 import { SEALS, face } from './page/faces.js';
+import { linger } from './page/linger.js';
 
-const THEMES = { food: ['食', 'Food'], thing: ['物', 'Things'], place: ['所', 'Places'], life: ['生', 'Nature'], act: ['動', 'Actions'], mind: ['心', 'People'], deck: ['', 'Own card'] };
+const LINGER = 6000; // how long others can read an answer. RIGHT_MS in game.js is the same
 const ja = (textContent, className = '') => el('span', { lang: 'ja', textContent, className });
 const ruby = (word, kana) => (!kana || word === kana ? ja(word) : el('ruby', { lang: 'ja' }, word, el('rt', { textContent: kana })));
-
-function hear(kana) {
-  try {
-    const say = Object.assign(new SpeechSynthesisUtterance(kana), { lang: 'ja-JP', rate: 0.85 });
-    speechSynthesis.cancel();
-    speechSynthesis.speak(say);
-  } catch { /* no voice on this device */ }
-}
 
 export function mount(root, { act }) {
   const roundText = el('span', { className: 'hk-round' });
@@ -30,7 +25,7 @@ export function mount(root, { act }) {
   const players = el('ol', { className: 'hk-players' });
   players.dataset.players = ''; // the lobby puts the invite link under it
   const below = el('section', { className: 'hk-below' });
-  const toAnki = wordsToAnki();
+  const learning = wordsToLearn();
   const table = el('div', { className: 'hk', hidden: true },
     el('header', { className: 'hk-top' }, el('strong', {}, ja('判子'), ' Hanko battle'), roundText, soundButton('hk-small')),
     el('div', { className: 'hk-main' },
@@ -115,7 +110,7 @@ export function mount(root, { act }) {
       if (cell.dataset.key !== key) {
         cell.dataset.key = key;
         const fresh = owner && !first && shownOwn[i] !== owner;
-        fill(cell, ja(kanji, 'hk-kanji'), el('small', { textContent: theme }), owner && el('span', { className: `hk-stamp s${seat(owner)} ${fresh ? 'new' : ''}`, lang: 'ja', textContent: SEALS[seat(owner)] }),
+        fill(cell, el('span', { className: 'hk-art' }, themePicture(view.themes[i])), el('small', {}, ja(kanji, 'hk-kanji'), ` ${theme}`), owner && el('span', { className: `hk-stamp s${seat(owner)} ${fresh ? 'new' : ''}`, lang: 'ja', textContent: SEALS[seat(owner)] }),
           locked && el('span', { className: 'hk-lock', textContent: 'locked' }));
         if (fresh) stampOn(cell, owner, shownOwn[i]);
       }
@@ -173,7 +168,7 @@ export function mount(root, { act }) {
     const at = coord(q.cell);
     const owner = view.own[q.cell];
     const title = q.kind === 'defend' ? `${does(q.by, 'defend', 'defends')} ${at} from ${q.from === you ? 'you' : now.names[q.from]}` : q.kind === 'attack' ? (done || !owner ? `${does(q.by, 'challenged', 'challenged')} ${at}` : `${does(q.by, 'challenge', 'challenges')} ${owner === you ? 'your stamp' : `${now.names[owner]}’s stamp`} at ${at}`) : `${mine ? 'Your word' : `${name(q.by)}’s word`} for ${at}`;
-    const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}` });
+    const tag = el('p', { className: `hk-tag t${seat(q.by)}`, textContent: `${title} · ${THEMES[q.theme][1]}${q.card ? ', own card' : ''}` });
     const s = q.solution;
     const { prompt } = q;
     const big = el('p', { className: `hk-word ${!done && q.ask === 'word' ? 'english' : ''} ${[...(s?.word ?? prompt.word ?? '')].length > 6 ? 'long' : ''}` },
@@ -192,7 +187,7 @@ export function mount(root, { act }) {
       el('p', { className: 'hk-sub' }, el('b', { textContent: s.romaji }), ' means ', el('b', { textContent: s.english }),
         s.also && el('small', {}, 'Also read ', ja(s.also.kana), ` (${s.also.romaji})`), s.note && el('small', { textContent: s.note })),
       q.ask === 'type' ? q.answer && el('p', { className: 'hk-sub' }, `${name(q.by)} typed `, el('b', { className: q.ok ? '' : 'hk-struck', textContent: q.answer })) : options(q, mine, true),
-      el('div', { className: 'hk-row' }, mine && button('Continue', () => send({ next: q.n }), 'hk-go hk-focus'), button('Hear it', () => hear(s.kana))));
+      el('div', { className: 'hk-row' }, mine ? button('Continue', () => send({ next: q.n }), 'hk-go hk-focus') : skip, button('Hear it', () => hear(s.kana))));
   }
 
   function options(q, mine, done) {
@@ -214,6 +209,10 @@ export function mount(root, { act }) {
       el('div', { className: 'hk-row' }, input, el('button', { className: 'hk-go', textContent: 'Answer' })), preview);
   }
 
+  // For everyone else, once whoever answered has carried on
+  const skip = button('Continue', () => reading.release(), 'hk-go');
+  const reading = linger(draw, () => { skip.hidden = false; }, LINGER);
+
   function drawPanel() {
     const { view, you } = now;
     const q = view.question;
@@ -225,6 +224,7 @@ export function mount(root, { act }) {
     board.classList.toggle('covered', Boolean(key));
     board.inert = Boolean(key);
     if (!key) return fill(panel);
+    skip.hidden = true;
     drawQuestion();
     focus();
     panel.classList.remove('in');
@@ -244,17 +244,9 @@ export function mount(root, { act }) {
     belowKey = key;
     if (!key) return fill(below);
     const over = view.phase === 'over';
-    const ids = [...view.seats].sort((a, b) => (b === you) - (a === you));
-    toAnki.show(view.study[you]);
-    fill(below,
-      !over && amIn() && el('div', { className: 'hk-row' }, readyButton()),
-      el('h2', { textContent: over ? 'Words to learn from this match' : 'Words to learn' }), toAnki.box,
-      el('div', { className: 'hk-study' }, ids.map((id) => el('div', { className: `p${seat(id)}` },
-        el('h3', { textContent: name(id) }),
-        over && el('p', { textContent: `${view.stats[id].right} right, ${view.stats[id].wrong} missed, ${view.stats[id].taken} taken from rivals` }),
-        view.study[id].length ? el('ul', {}, view.study[id].map((w) => el('li', {},
-          button('▶', () => hear(w.kana), 'hk-hear'), el('span', {}, ruby(w.word, w.kana), el('small', { textContent: `${w.romaji}: ${w.english}${w.note ? ` (${w.note})` : ''}` }))))) : el('p', { textContent: 'No misses.' })))));
-    for (const b of below.querySelectorAll('.hk-hear')) b.ariaLabel = 'Hear it';
+    learning.show({ study: view.study, you, name, look: (id) => `p${seat(id)}`, title: over ? undefined : 'Words to learn',
+      about: (id) => (over ? `${view.stats[id].right} right, ${view.stats[id].wrong} missed, ${view.stats[id].taken} taken from rivals` : '') });
+    fill(below, !over && amIn() && el('div', { className: 'hk-row' }, readyButton()), learning.box);
     if (at >= 0) below.querySelectorAll('button')[at]?.focus();
   }
 
@@ -307,7 +299,7 @@ export function mount(root, { act }) {
     const key = e.key.toLowerCase();
     const number = /^[1-9]$/.test(key) ? Number(key) : 0;
     if (q) {
-      if (q.by !== you) return;
+      if (q.by !== you) { if (!skip.hidden && key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); reading.release(); } return; }
       if (view.phase === 'ask' && number && number <= q.options.length) answer(number - 1);
       else if (view.phase === 'shown' && (key === ' ' || key === 'enter') && e.target.tagName !== 'BUTTON') { e.preventDefault(); send({ next: q.n }); }
       return;
@@ -324,18 +316,20 @@ export function mount(root, { act }) {
   }
   document.addEventListener('keydown', onKey);
 
+  function draw(next) {
+    now = next;
+    const { view, you } = now;
+    if (view.phase !== 'pick' || view.turn !== you) column = null;
+    drawStatus();
+    drawPlayers();
+    drawPanel();
+    // While a question covers the board, new stamps wait, so they land when you can see them
+    if (!view.question || !cells.length) drawBoard();
+    drawBelow();
+  }
+
   return {
-    update(next) {
-      now = next;
-      const { view, you } = now;
-      if (view.phase !== 'pick' || view.turn !== you) column = null;
-      drawStatus();
-      drawPlayers();
-      drawPanel();
-      // While a question covers the board, new stamps wait, so they land when you can see them
-      if (!view.question || !cells.length) drawBoard();
-      drawBelow();
-    },
-    stop() { clearInterval(tick); document.removeEventListener('keydown', onKey); },
+    update: reading.update,
+    stop() { reading.stop(); clearInterval(tick); document.removeEventListener('keydown', onKey); },
   };
 }

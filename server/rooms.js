@@ -3,12 +3,19 @@
 // A player is one browser, known by a secret cookie. Others only ever see a player's public id.
 import { COLORS, MODELS, isAvatar } from '../site/avatars.js';
 import { DEFAULT_LEVEL, isLevel } from '../site/levels.js';
+import { byTheme } from '../games/hanko/questions.js';
+import { rate } from './difficulty.js';
 import { createHash, randomBytes, randomInt } from 'node:crypto';
 
-export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000, deck: 2000, deckMs: 1000, voteMs: 30_000, voteAgainMs: 2 * 60_000 };
+export const LIMITS = { rooms: 200, pages: 40, backlog: 1024 * 1024, name: 20, awayMs: 45_000, emptyMs: 10 * 60_000, deck: 2000, deckMs: 1000, rateMs: 100, voteMs: 30_000, voteAgainMs: 2 * 60_000 };
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ'; // no I, L or O
 
 export const problem = (message, status = 400) => Object.assign(new Error(message), { status, expected: true });
+/** Words from a page, as [word, reading] pairs. */
+function checkWords(words) {
+  const text = (x) => typeof x === 'string' && x.length <= 40;
+  if (!Array.isArray(words) || words.length > LIMITS.deck || !words.every((w) => Array.isArray(w) && text(w[0]) && text(w[1]))) throw problem('That deck can’t be used.');
+}
 const hash = (secret) => createHash('sha256').update(secret).digest('hex');
 
 export function cleanName(name) {
@@ -32,6 +39,7 @@ function checkSettings(game, before, changes) {
 
 export function makeRooms({ games, tools, now = Date.now, random = Math.random, solo = false, botMs = 1200 }) {
   const rooms = new Map();
+  let ratedAt = -Infinity;
   const toolbox = () => ({ ...tools, now: now(), random });
   const playing = (room) => room.state !== null && !room.state.over;
   const online = (room, player) => player.bot || [...room.pages].some((page) => page.player === player.secret);
@@ -135,7 +143,7 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     return {
       code: room.code, game: room.game.id, settings: room.settings, listed: room.listed, host: room.host, you: you?.id ?? null, playing: playing(room),
       nth: room.nth, seated: Boolean(you && room.seated.includes(you.id)), vote: showVote(room, you), voted: room.voted,
-      players: room.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: online(room, p), deck: p.deck.length, level: p.level })), names: room.names,
+      players: room.players.map((p) => ({ id: p.id, name: p.name, avatar: p.avatar, online: online(room, p), deck: p.deck.length, rated: p.rated ?? null, level: p.level })), names: room.names,
       view: room.state && room.game.view(room.state, you?.id ?? null),
       // Time left, not a time of day: people's clocks differ
       left: room.state?.deadline ? Math.max(0, room.state.deadline - now()) : null,
@@ -268,13 +276,23 @@ export function makeRooms({ games, tools, now = Date.now, random = Math.random, 
     /** A player's own words, as [word, reading] pairs. Kept as dictionary ids, so nothing they typed is ever shown to others. */
     deck(code, secret, { words }) {
       const { room, player } = mine(code, secret);
-      const text = (x) => typeof x === 'string' && x.length <= 40;
-      if (!Array.isArray(words) || words.length > LIMITS.deck || !words.every((w) => Array.isArray(w) && text(w[0]) && text(w[1]))) throw problem('That deck can’t be used.');
+      checkWords(words);
       if (now() - player.deckAt < LIMITS.deckMs) throw problem('Wait a moment, then try again.', 429);
       player.deckAt = now();
       player.deck = words.length ? tools.dictionary.match(words) : [];
+      player.rated = rate(player.deck, tools.dictionary).level;
       changed(room);
       return { used: player.deck.length };
+    },
+
+    /** How hard someone's cards are, and how many are in each of Hanko's themes with some of them, for the deck window, which also opens outside a lobby. Nothing is kept. */
+    rate({ words }) {
+      checkWords(words);
+      if (now() - ratedAt < LIMITS.rateMs) throw problem('Wait a moment, then try again.', 429);
+      ratedAt = now();
+      const ids = tools.dictionary.match(words);
+      const themes = Object.entries(byTheme(ids, tools.dictionary)).map(([theme, of]) => [theme, { cards: of.length, some: tools.dictionary.byIds(of.slice(0, 40)).map((w) => w.word) }]);
+      return { ...rate(ids, tools.dictionary), themes: Object.fromEntries(themes) };
     },
 
     start(code, secret) {

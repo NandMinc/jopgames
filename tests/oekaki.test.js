@@ -57,7 +57,7 @@ describe('oekaki', () => {
       assert.equal(new Set(seen).size, seen.length);
     }
     const state = begin({ ids: ['a', 'b'], levels: { a: 2, b: 5 } });
-    const level = { a: [2, 3], b: [6, 7] }[state.owner];
+    const level = { a: [2, 3], b: [7] }[state.owner];
     assert.ok(state.options.every((o) => level.includes(WORDS.find((w) => w.word === o.word).level)));
   });
 
@@ -117,6 +117,24 @@ describe('oekaki', () => {
     assert.ok(!hidden(b) && !hidden(null));
   });
 
+  it('ends with the words each player didn’t get, and new ones they drew', () => {
+    const state = drawing(SAKANA, { levels: { a: 5, b: 5, c: 5 } });
+    const { drawer } = state;
+    const [a, b] = others(state);
+    game.act(state, a, { guess: 'sakana' }, tools());
+    game.act(state, b, { pass: true }, tools());
+    assert.deepEqual([a, b, drawer].map((id) => state.study[id].map((w) => w.word)), [[], ['魚'], []]); // far too easy for whoever drew it
+    assert.equal(game.view(state, a).study, null);
+    game.timeUp(state, tools());
+    state.options[0] = { word: '檸檬', kana: 'れもん', english: 'lemon', note: null };
+    const second = state.drawer;
+    game.act(state, second, { pick: 0 }, tools());
+    game.leave(state, second, tools()); // nobody had a fair go at it
+    assert.deepEqual([others(state).some((id) => state.study[id].some((w) => w.word === '檸檬')), state.study[second].some((w) => w.word === '檸檬')], [false, true]);
+    game.leave(state, others(state).find((id) => !state.gone.includes(id)), tools());
+    assert.ok(state.over && game.view(state, null).study[b].some((w) => w.word === '魚' && w.often.rank));
+  });
+
   it('draws, and refuses what isn’t a drawing', () => {
     const state = drawing();
     const { drawer } = state;
@@ -169,5 +187,23 @@ describe('oekaki', () => {
     listen(code, 'cat');
     assert.equal(pages.cat.at(-1).view.drawing.length, 1);
     rooms.stop();
+  });
+
+  it('sends a wrong guess by itself too, and takes back giving up', () => {
+    const state = drawing(SAKANA);
+    const [a, b] = others(state);
+    game.act(state, state.drawer, LINE, tools());
+    game.act(state, a, { pass: true }, tools());
+    const before = game.view(state, b);
+    const change = game.act(state, a, { guess: ' いぬ ' }, tools());
+    assert.deepEqual(change, { turn: 0, guess: { id: a, text: 'いぬ' } });
+    // What the page does with it (client.js) has to come to the same as a whole new view
+    const after = game.view(state, b);
+    assert.deepEqual({ ...before, guesses: [...before.guesses, change.guess], passed: before.passed.filter((id) => id !== change.guess.id) }, after);
+    // A right one, a nearly right one and giving up still work as before
+    assert.throws(() => game.act(state, a, { guess: 'fish' }, tools()), /in Japanese/);
+    assert.equal(game.act(state, b, { pass: true }, tools()), undefined);
+    assert.equal(game.act(state, a, { guess: 'さかな' }, tools()), undefined);
+    assert.equal(state.phase, 'shown');
   });
 });

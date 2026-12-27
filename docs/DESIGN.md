@@ -61,9 +61,46 @@ One place on Nathan's server for Japanese games to play with friends. The lobby 
   that could be several (はし) is told apart by its meaning. If that doesn't settle it, the game's own reading and meaning go on the card instead. "Add automatically" is off until switched on.
 - 2026-12-25: The home page moves a little (Matt): a sea in the header with avatars in it, and one tile at a time acting out its game. Lobbies and games keep
   the plain header, so nothing distracts from playing. A logo says which of its parts move, so the site needs no code for a new game. Reduced motion turns it all off.
+- 2026-12-26: Your own cards are rated by difficulty, and ones more than one step easier than your preset sit out, so Kanji Mans never asks 猫 (Matt).
+  A word in Hanko's lists has their level. Any other goes by how often it's written: Beginner to rank 3,000, Intermediate to 8,000, Hard to 20,000. Those
+  numbers come from the lists' own middle ranks (N5 1,700, N4 2,700, N3 3,300, N2 8,500, N1 8,100, obscure 29,000), which also show that frequency can't
+  tell N2 from N1. With None as the preset, everything is asked. A deck's rating is its middle card's.
+- 2026-12-26: Frequency is from wordfreq, pinned to a commit and built into `dictionary.db`. Why: it may be redistributed, and it doesn't change. It splits words
+  as a tokenizer does, so `scripts/frequency.js` adds up a verb's forms and guesses compounds like 映画館. A rank is for the spelling: 檸檬 is rare, レモン isn't.
+  Rejected: Jiten's lists, a better match for anime and novels, because the site refuses automated downloads.
+- 2026-12-26: Players can choose the Anki deck for missed words (Matt). It's kept in the browser. Automatic is still Yomitan's deck, or one called jopgames.
+- 2026-12-26: Every game ends with words to learn, in one shared list (Matt). What counts: in Shiritori the word you could have said when you lost a life; in the
+  crossword what you got wrong or asked about, and what nobody got; in the drawing game what you didn't guess, and what you drew unless it's on your cards
+  or far too easy. Not every word that came up: with "Add automatically" on, that would flood people's decks with words they know.
+- 2026-12-26: Karuta (かるた, folder `karuta`), a live race to touch the card that's called. Matt asked for "a fun new game", so this is a first version. The server lets out one sound at a time, so no page knows the word early. The words come from everyone's decks, and each player's level decides whether their cards show romaji, kana or neither. No two words in a game share a reading.
+- 2026-12-26: Night Parade (百鬼夜行, folder `parade`), a co-op roguelike. Matt asked for one without a set vision, so this is a first version to tune. The ideas:
+  - Everyone acts at once, so nobody waits, and the yokai's next move is always shown, so there's something to plan together.
+  - A word's stars are its place within its player's own deck, so a Gaijin and a Kanji Mans are worth the same in a party. Rarer words do more: that's the gamble.
+  - A miss comes back as a curse that hurts everyone until anybody answers it. That's the review, and the reason to help each other. The answer is shown once, at
+    the end of the round, and the curse wakes after that.
+  - Guards and heals pick who needs them. Choosing a target too was one step too many on a clock.
+  - Nothing carries over between runs: the server saves nothing.
+  - Numbers, from bots that get 60, 75 and 90% right on the default length: alone they win about 10, 45 and 90% of runs, together about 5, 55 and 90%. People plan better than
+    the bots do. `MIGHT` and `AREAS` in `yokai.js` are the ones to turn.
+- 2026-12-26: Only your own cards at your preset's step or harder are used (Matt), not one step easier as well, as it was at first. So Kanji Mans takes only cards rated
+  Kanji Mans. If that leaves few, the preset's words fill in. Words to learn still allow one step easier.
+- 2026-12-26: Kanji Mans is only the obscure list now, without N1 (Matt: words like 自信 and 天国 were far too simple). A card that's rare but made of easy words, like 天気予報, is rated as
+  its hardest part, as the frequency list ranks compounds low or leaves them out. Words in kana alone are never Kanji Mans.
+- 2026-12-26: Your own cards are sorted into Hanko's themes and come up only on squares that match (Matt). Before, any card could come up anywhere.
+  - A seventh theme, 事 Ideas, as about four in ten dictionary words are abstract and fit none of the others. It has our own words at every level too.
+  - Sorted by English meaning (`games/hanko/themes.js`): WordNet says what kind of thing each English word is, and the last kanji helps (館 is a place). Our own words keep the
+    theme we gave them. It agrees with those about 7 times in 10, and many of the rest could go either way (岬: nature or a place).
+  - The deck window shows how many cards are in each, and some of them. With only your own cards, a square whose theme has run out asks any other card.
+  - Each theme has a small picture, drawn like Hanko's characters, with its kanji in the label (Matt found big kanji alone a bit odd).
+- 2026-12-26: In Hanko an answer stays up for 6 seconds for everyone who didn't give it, even if whoever did carries on (Matt: words went by too fast to read). Each person can
+  move on sooner, and whoever is next gets the time back on their clock.
+- 2026-12-26: Animations still follow the computer's own setting, but a switch by the votes turns them on for this browser (Matt's Windows has them off).
 
 ## Credits
+Word frequencies come from wordfreq by Robyn Speer (github.com/rspeer/wordfreq, data CC BY-SA 4.0), turned into ranks here. For its sources, such as Google Books
+Ngrams (books.google.com/ngrams), Wikipedia, OpenSubtitles (opensubtitles.org) and SUBTLEX, see its NOTICE.md.
 JLPT levels, and some translations, come from Jonathan Waller's lists (tanos.co.uk, CC BY), as edited in stephenmk/yomitan-jlpt-vocab (CC BY-SA 4.0).
-Hanko battle's titles use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
+Hanko battle's titles, Night Parade's signs, and Karuta's name and tile use Dela Gothic One (SIL OFL 1.1, `games/hanko/FONT-LICENSE.txt`), cut down to the characters it needs.
 The other tiles' kana are outlines from Zen Kaku Gothic New (SIL OFL 1.1).
 `dictionary.db` is built from JMdict (© EDRDG, CC BY-SA 4.0) via jmdict-simplified.
+Hanko's sorting of cards uses WordNet 3.0 (© 2006 Princeton University, `games/hanko/WORDNET-LICENSE.txt`), cut down by `tools/theme-words.mjs`.

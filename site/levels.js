@@ -5,12 +5,16 @@ export const LEVELS = [
   { name: 'Beginner', about: 'JLPT N5 to N4' },
   { name: 'Intermediate', about: 'JLPT N3 to N2' },
   { name: 'Hard', about: 'JLPT N1' },
-  { name: 'Kanji Mans', about: 'N1 and obscure kanji' },
+  { name: 'Kanji Mans', about: 'Obscure kanji only' },
   { name: 'My Anki deck', about: 'Your own cards and nothing else' },
 ];
 export const DECK_LEVEL = 6;
 export const LEAST_DECK = 20; // cards it takes to play with only those
 export const DEFAULT_LEVEL = 2;
+/** Whether someone's own card sits out: it's below their preset. `card` is its step, 2 to 5 (server/difficulty.js). */
+export const tooEasy = (card, level) => level !== DECK_LEVEL && card < level;
+/** Whether a word that came up isn't worth learning for them. Looser: one step easier still counts. */
+export const surelyKnown = (card, level) => tooEasy(card, level - 1) && level !== DECK_LEVEL;
 /** Gaijin can't read kana, so games put romaji over it. */
 export const needsRomaji = (level) => level === 1;
 export const isLevel = (level) => Number.isInteger(level) && level >= 1 && level <= LEVELS.length;

@@ -6,7 +6,9 @@
 // state.phase goes pick → draw → shown → pick … until everyone has drawn in every round.
 import { problem as refuse } from '../../server/rooms.js';
 import { isKana, normalize, toHiragana } from '../../site/kana.js';
-import { DEFAULT_LEVEL, LEAST_DECK } from '../../site/levels.js';
+import { DEFAULT_LEVEL, LEAST_DECK, surelyKnown } from '../../site/levels.js';
+import { cardLevel, suited } from '../../server/difficulty.js';
+import { learn } from '../../server/study.js';
 import { LEVELS, WORDS, deckWord, mark, mix, shuffle } from '../hanko/questions.js';
 
 const PICK_MS = 25_000;
@@ -21,7 +23,7 @@ const guessers = (state) => present(state).filter((id) => id !== state.drawer);
 const lettersOf = (word) => [...word.kana.replace(/[\s・]/g, '')];
 
 function pool(level, deck, { random, dictionary }) {
-  const rows = dictionary.byIds(shuffle(deck, random).slice(0, POOL * 2));
+  const rows = dictionary.byIds(shuffle(suited(level, deck, dictionary), random).slice(0, POOL * 2));
   // Nobody can draw しかし. Things, actions and feelings only, unless that leaves too few to play with
   const good = rows.filter((w) => w.noun || /^to /.test(w.meaning) || /い$/.test(w.word));
   const own = (LEVELS[level].deck && good.length < LEAST_DECK ? rows : good).map(deckWord);
@@ -67,12 +69,16 @@ function pick(state, i, { now }) {
   state.times = (count < 2 ? [1] : count < 4 ? [2 / 3, 1] : [1 / 2, 3 / 4, 1]).map((part) => now + part * state.seconds * 1000);
   state.deadline = state.times[0];
 }
-function show(state, why, now) {
+function show(state, why, { now, dictionary }) {
+  const { word, drawer } = state;
+  // Whoever didn't get it learns it, and so does the drawer, unless they have it on a card or it's far too easy for them
+  if (why !== 'left') for (const id of guessers(state)) if (!state.right.includes(id)) learn(state.study[id], word, dictionary);
+  if (!state.known[drawer].includes(word.word) && !surelyKnown(cardLevel({ word: word.word, ...dictionary.often(word.word) }), state.levels[drawer])) learn(state.study[drawer], word, dictionary);
   Object.assign(state, { phase: 'shown', why, deadline: now + SHOWN_MS, times: [] });
   state.history.push({ ...state.word, turn: state.turn, drawer: state.drawer, owner: state.owner, right: state.right.length });
 }
-function checkDone(state, now) {
-  if (guessers(state).every((id) => state.right.includes(id) || state.passed.includes(id))) show(state, state.right.length ? 'right' : 'passed', now);
+function checkDone(state, tools) {
+  if (guessers(state).every((id) => state.right.includes(id) || state.passed.includes(id))) show(state, state.right.length ? 'right' : 'passed', tools);
 }
 const score = (state, id, points) => { state.scores[id] += points; state.gained[id] = (state.gained[id] ?? 0) + points; };
 
@@ -99,7 +105,7 @@ function nearly(word, text, dictionary) {
 
 const whole = (x, most) => Number.isInteger(x) && x >= 0 && x <= most;
 
-/** Returns the change alone, which is all that's sent to everyone (see `act` in docs/ADDING-A-GAME.md). */
+/** Returns the change alone, which is all that's sent to everyone, as a wrong guess does too (see `act` in docs/ADDING-A-GAME.md). */
 function draw(state, move) {
   if (move.undo) { state.points -= (state.drawing.pop()?.p.length ?? 0) / 2; return { turn: state.turn, undo: true }; }
   if (move.clear) { state.drawing = []; state.points = 0; return { turn: state.turn, clear: true }; }
@@ -128,6 +134,7 @@ export default {
     'Everyone else types what it is in Japanese, in kana, romaji or kanji. Guess as often as you like.',
     'The first to get it scores 3, the second 2, and anyone after that 1. The drawer scores 2 once someone gets it, and 1 for each player after.',
     'You see how many kana the word has. One or two of them are filled in as time runs down.',
+    'Words you didn’t get, and new ones you drew, are your words to learn at the end.',
   ],
   players: [2, 8],
   levels: true,
@@ -144,7 +151,7 @@ export default {
     const each = (make) => Object.fromEntries(seats.map((id) => [id, make(id)]));
     const state = {
       seats, turns, turn: -1, gone: [], seconds: settings.seconds, levels: each(level), pools: each((id) => pool(level(id), deck(id), { random, dictionary })),
-      known: each((id) => dictionary.byIds(deck(id)).map((w) => w.word)), used: [], scores: each(() => 0), history: [], winners: [], deadline: null, over: false,
+      known: each((id) => dictionary.byIds(deck(id)).map((w) => w.word)), used: [], study: each(() => []), scores: each(() => 0), history: [], winners: [], deadline: null, over: false,
     };
     nextTurn(state, { now });
     return state;
@@ -172,7 +179,7 @@ export default {
     if (state.phase !== 'draw' || state.right.includes(id)) return;
     if (move.pass) {
       if (!state.passed.includes(id)) state.passed.push(id);
-      return checkDone(state, now);
+      return checkDone(state, { now, dictionary });
     }
     const text = [...String(move.guess ?? '').normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu, '').replace(/\s+/g, ' ').trim()].slice(0, 30).join('');
     if (!text) throw refuse('Type a guess first.');
@@ -182,29 +189,31 @@ export default {
       score(state, id, Math.max(1, 3 - state.right.length));
       score(state, state.drawer, state.right.length ? 1 : 2);
       state.right.push(id);
-      return checkDone(state, now);
+      return checkDone(state, { now, dictionary });
     }
     const hint = nearly(state.word, text, dictionary);
     if (hint) throw refuse(hint);
-    state.guesses = [...state.guesses, { id, text }].slice(-30);
+    const guess = { id, text };
+    state.guesses = [...state.guesses, guess].slice(-30);
+    return { turn: state.turn, guess }; // by itself, as a new view would send everyone the whole drawing again
   },
 
-  timeUp(state, { now, random }) {
+  timeUp(state, { now, random, dictionary }) {
     if (state.phase === 'pick') return pick(state, 0, { now });
     if (state.phase === 'shown') return nextTurn(state, { now });
     state.times.shift();
-    if (!state.times.length) return show(state, state.right.length ? 'right' : 'time', now);
+    if (!state.times.length) return show(state, state.right.length ? 'right' : 'time', { now, dictionary });
     const hidden = lettersOf(state.word).flatMap((_, i) => (state.open.includes(i) ? [] : [i]));
     state.open.push(hidden[Math.floor(random() * hidden.length)]);
     state.deadline = state.times[0];
   },
 
-  leave(state, id, { now }) {
+  leave(state, id, { now, dictionary }) {
     if (!state.seats.includes(id) || state.gone.includes(id)) return;
     state.gone.push(id);
     if (present(state).length < 2) return end(state);
     if (state.phase === 'shown') { if (present(state).every((x) => state.ready.includes(x))) nextTurn(state, { now }); return; }
-    if (state.phase === 'draw') { if (id === state.drawer) show(state, 'left', now); else checkDone(state, now); return; }
+    if (state.phase === 'draw') { if (id === state.drawer) show(state, 'left', { now, dictionary }); else checkDone(state, { now, dictionary }); return; }
     if (id === state.drawer) nextTurn(state, { now });
   },
 
@@ -228,7 +237,7 @@ export default {
       drawing: phase === 'over' ? [] : state.drawing, guesses: state.guesses, right: state.right, passed: state.passed, ready: state.ready, gained: phase === 'shown' ? state.gained : null, why: state.why,
       // Time after the next kana is filled in, so the clock can show all of it
       more: state.times.length ? state.times.at(-1) - state.times[0] : 0, seconds: { pick: PICK_MS / 1000, draw: state.seconds, shown: SHOWN_MS / 1000 }[phase] ?? 0,
-      history: phase === 'over' ? state.history : null, winners: state.winners,
+      history: phase === 'over' ? state.history : null, study: phase === 'over' ? state.study : null, winners: state.winners,
     };
   },
 };

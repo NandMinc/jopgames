@@ -1,6 +1,6 @@
 /* Hanko battle looks like a Japanese matchbox label, in light and dark mode alike. Everything is under .hk. */
 @font-face { font-family: Dela; src: url(dela-latin.woff2) format("woff2"); unicode-range: U+20-7e, U+2019-201d, U+2026; font-display: swap; }
-@font-face { font-family: Dela; src: url(dela-kanji.woff2) format("woff2"); unicode-range: U+5224, U+52d5, U+5b50, U+5fc3, U+6240, U+6708, U+6728, U+6c34, U+706b, U+7269, U+751f, U+98df; font-display: swap; }
+@font-face { font-family: Dela; src: url(dela-kanji.woff2) format("woff2"); unicode-range: U+4e8b, U+5224, U+52d5, U+5b50, U+5fc3, U+6240, U+6708, U+6728, U+6c34, U+706b, U+7269, U+751f, U+98df; font-display: swap; }
 body:has(.hk) { --page: 74rem; }
 #main:has(.hk) .lobby { max-width: 58rem; margin: 0 auto; }
 
@@ -34,8 +34,8 @@ body:has(.hk) { --page: 74rem; }
 .hk-board.six { grid-template-columns: 1.4rem repeat(6, minmax(0, 1fr)); gap: .3rem; } .hk-board.covered { opacity: .1; }
 .hk-board > i { display: grid; place-items: center; font: 400 1rem/1.3 var(--display); }
 .hk .hk-cell { position: relative; display: grid; place-content: center; justify-items: center; aspect-ratio: 1; min-height: 0; padding: 0; font-weight: 700; touch-action: manipulation; }
-.hk-kanji { font: 400 clamp(1.3rem, 6cqi, 2.9rem)/1.05 var(--display); } .hk .hk-cell small { font-size: clamp(.62rem, 1.8cqi, .85rem); line-height: 1.2; }
-.hk-cell.taken .hk-kanji, .hk-cell.taken small { opacity: .16; }
+.hk-art { width: clamp(1.7rem, 7cqi, 3.5rem); } .hk-art svg { display: block; width: 100%; } .hk .hk-cell small { font-size: clamp(.6rem, 1.7cqi, .85rem); line-height: 1.3; white-space: nowrap; } .hk-kanji { font-weight: 800; }
+.hk-cell.taken .hk-art, .hk-cell.taken small { opacity: .16; }
 .hk-board.mine .hk-cell:not(:disabled) { box-shadow: 0 3px 0 var(--i); } .hk-board.mine .hk-cell:not(:disabled):hover { translate: 0 -2px; box-shadow: 0 5px 0 var(--i); } .hk-board.mine .hk-cell:not(:disabled):active { translate: 0 3px; box-shadow: none; }
 .hk .hk-cell.column { background: #fff; outline: 4px solid #fff; }
 .hk .hk-cell.win { background: #fff; outline: 4px solid var(--i); z-index: 1; } .hk-cell.win > .hk-stamp { animation: hk-win .5s ease-in-out 3 alternate; } .hk-cell.win > .hk-stamp.new { animation: hk-print .95s, hk-win .5s ease-in-out 1s 3 alternate; }
@@ -91,8 +91,7 @@ body:has(.hk) { --page: 74rem; }
 .hk-wins { display: flex; gap: .2rem; margin-bottom: .3rem; } .hk-wins i { width: .8rem; height: .8rem; border: 2px solid var(--i); border-radius: 50%; background: var(--p); } .hk-wins .full { background: var(--c); }
 
 .hk-below:not(:empty) { display: grid; gap: .8rem; padding: 1rem; background: var(--p); border-top: 2px solid var(--i); }
-.hk-study { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; } .hk-study h3 { font-size: 1.1rem; color: var(--c); overflow-wrap: anywhere; } .hk-study ul { list-style: none; margin: .4rem 0 0; padding: 0; }
-.hk-study li { display: flex; align-items: center; gap: .6rem; padding: .35rem 0; border-top: 1px solid #23181533; } .hk-study li > span { font-size: 1.25rem; min-width: 0; overflow-wrap: anywhere; } .hk-study li small { display: block; } .hk .hk-hear { flex: none; width: 2.4rem; min-height: 2.4rem; padding: 0; }
+.hk .study h3 { color: var(--c); }
 
 @container (max-width: 52rem) {
   .hk-main { grid-template-columns: minmax(0, 38rem); padding: .7rem; gap: .7rem; }
@@ -104,6 +103,7 @@ body:has(.hk) { --page: 74rem; }
   .hk-panel { padding: .8rem .6rem; } .hk-board { grid-template-columns: 1rem repeat(5, minmax(0, 1fr)); gap: .3rem; } .hk-board.six { grid-template-columns: 1rem repeat(6, minmax(0, 1fr)); }
 }
 @container (max-width: 30rem) {
+  .hk-board.six .hk-kanji { display: none; } .hk .hk-board.six .hk-cell small { font-size: .56rem; }
   .hk-top { padding: .4rem .45rem; gap: .35rem; } .hk .hk-small { padding: 0 .5rem; font-size: .75rem; } .hk-top strong { font-size: .9rem; white-space: nowrap; } .hk-top [lang=ja] { display: none; } .hk-round { font-size: .75rem; } .hk-say { font-size: 1.1rem; } .hk-hint { font-size: .9rem; } .hk .hk-again { padding: .3rem .6rem; font-size: .9rem; }
   .hk-options { gap: .4rem; } .hk .hk-options button { min-height: 3.4rem; padding: .3rem .5rem; gap: .4rem; font-size: 1rem; }
 }
@@ -112,6 +112,6 @@ body:has(.hk) { --page: 74rem; }
 /* Beside the players, the board is as big as the screen is tall, so nobody has to scroll */
 @container (min-width: 52.01rem) {
   .hk-main { grid-template-columns: minmax(0, clamp(24rem, 100dvh - 20rem, 38rem)) minmax(15rem, 26rem); }
-  .hk-kanji { font-size: min(2.9rem, 5.6dvh); } .hk-board.six .hk-kanji { font-size: min(2.6rem, 4.6dvh); }
+  .hk-art { width: min(3.5rem, 6.6dvh); } .hk-board.six .hk-art { width: min(2.8rem, 5.2dvh); }
   .hk-panel { gap: min(.8rem, 1.3dvh); } .hk-word { font-size: min(5.6rem, 9dvh); line-height: 1.25; } .hk-word.long { font-size: min(3.6rem, 6dvh); } .hk-word.english { font-size: min(3rem, 5dvh); }
 }

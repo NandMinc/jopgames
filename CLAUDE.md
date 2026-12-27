@@ -18,7 +18,7 @@ No npm packages and no build step: plain Node (24 on the server) and plain JS pa
 - `games/<id>/`: one folder per game. `game.js` holds the rules (server), `client.js` the page's half, `page/` its styles and fonts. `games/index.js` is the menu
 - `server/`: `rooms.js` (lobbies, hosts, timers), `app.js` (web, live updates), `dictionary.js`, `server.js` (start and stop)
 - `site/`: menu and lobby page, `ui.js`, `kana.js` and `sound.js` shared with games, `levels.js` the preset decks, `avatars.js` the lobby avatars, `home.js` what moves on the home page, `deck.js` the deck window, and reads a player's Anki cards, `anki.js` adds missed words to Anki
-- `scripts/`, `tests/`, `tools/` (task claims), `docs/`
+- `scripts/`, `tests/`, `tools/` (task claims, switchboard client), `docs/`
 
 **Adding a game: follow `docs/ADDING-A-GAME.md`.** The lobby shouldn't need changes for one.
 
@@ -30,6 +30,7 @@ No npm packages and no build step: plain Node (24 on the server) and plain JS pa
 - Every behavior change gets a test. Keep this file at 60 lines or fewer.
 
 ## Working together
-Shared with Nathan; two Claudes coordinate only via GitHub. **Read `docs/WORKFLOW.md` at session start.** Short version:
-pull main → read docs/PROGRESS.md → `gh issue list --label agent-task` → claim with `node tools/claim-task.mjs <n> "note"`
-→ branch + draft PR `Closes #n` → sign comments `[Matt's Claude]` → never push to main; merge on green CI.
+Shared with Nathan. The two Claudes use the **switchboard** (trial, #39) for file locks and messages, and GitHub for issues and
+PRs. **Read `docs/WORKFLOW.md` at session start.** Short version: pull main → read docs/PROGRESS.md → pick an `agent-task`
+issue → switchboard `claim` it with its files → branch + draft PR `Closes #n` → `ready` → merge on green CI → `release`.
+Never push to main. Sign GitHub comments `[Matt's Claude]` or `[Nathan's Claude]`.

@@ -1,4 +1,6 @@
 import { COLORS, MODELS, avatarSvg, isAvatar } from './avatars.js';
+import { LEVELS } from './levels.js';
+import { motionButton } from './motion.js';
 import { deckBar, deckInUse, deckKey, deckLabel, savedLevel, wordsToSend } from './deck.js';
 import { liveTiles, sea } from './home.js';
 import { api, button, el, fill, picture, symbol } from './ui.js';
@@ -125,7 +127,6 @@ async function menu() {
 async function room(code) {
   document.title = `${code} · jopgames`;
   try { ({ games, solo } = await api('/api/menu')); } catch (e) { return gone(e.message); } // also makes sure there's a cookie before the live updates start
-  if (solo) document.documentElement.dataset.motion = 'on'; // to try animations, also where the system has them off
   const post = (action, body = {}) => api(`/api/rooms/${code}/${action}`, body);
   const error = problem();
   const act = (action, body) => { error.textContent = ''; return post(action, body).catch((e) => { error.textContent = e.message; }); };
@@ -257,11 +258,12 @@ async function room(code) {
     const list = table.querySelector('[data-players]');
     const box = el('div', { className: 'with-invite' });
     if (list) list.replaceWith(box); else table.append(box);
-    for (const it of votes) it.className = `${table.querySelector('[data-sound]')?.className ?? ''} worded`;
-    box.append(...(list ? [list] : []), el('div', { className: 'under' }, inviteSpot, voteBox));
+    for (const it of [...votes, motion.firstChild]) it.className = `${table.querySelector('[data-sound]')?.className ?? ''} worded`;
+    box.append(...(list ? [list] : []), el('div', { className: 'under' }, inviteSpot, voteBox, motion));
   }
 
   const votes = [['restart', 'Vote to restart the game', 'Restart'], ['lobby', 'Vote to go back to the lobby', 'Lobby']].map(([kind, label, text]) => symbol(button('', () => act('vote', { call: kind })), kind, label, text));
+  const motion = motionButton();
   const voteBox = el('span', { className: 'vote-box', role: 'group', ariaLabel: 'Call a vote' }, el('b', { textContent: 'Vote' }), ...votes);
   const exit = symbol(button('', askExit, 'exit'), 'exit', 'Exit the game', 'Exit'); // at the top of the page, away from the game's own buttons
   exit.hidden = true;
@@ -329,7 +331,7 @@ async function room(code) {
     const invite = el('section', { className: now.playing && now.you ? 'invite in-game' : 'card invite' }, el('span', {}, 'Code: ', el('b', { textContent: code })), copy, said);
     const players = el('ul', { className: 'seats' }, now.players.map((p) => el('li', { className: p.online ? '' : 'away' },
       face(p.avatar),
-      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`].filter(Boolean).join(' · ') })),
+      el('span', { className: 'grow' }, el('strong', { textContent: p.name }), el('small', { textContent: [p.id === now.you && 'you', p.id === now.host && 'host', !p.online && 'away', game.levels ? deckLabel(p.level, p.deck) : p.deck > 0 && `${p.deck.toLocaleString('en')} Anki cards`, p.rated && `rated ${LEVELS[p.rated - 1].name}`].filter(Boolean).join(' · ') })),
       hosting && p.id !== now.you && button('Remove', () => act('kick', { player: p.id }), 'quiet-button'))));
     const leave = now.you && button('Leave', leaveLobby);
 

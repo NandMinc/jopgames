@@ -5,7 +5,7 @@ import game, { judge } from '../games/shiritori/game.js';
 
 const w = (word, reading, extra = {}) => ({ word, reading, meaning: `m:${word}`, common: true, noun: true, ...extra });
 const WORDS = [w('猫', 'ねこ'), w('子供', 'こども'), w('婚', 'こん'), w('物', 'もの'), w('木', 'き'), w('来る', 'くる', { noun: false }), w('辛い', 'つらい', { noun: false }), w('辛い', 'からい', { noun: false }), w('コーヒー', 'コーヒー')];
-const dictionary = { find: (t) => WORDS.filter((x) => x.word === t || toHiragana(x.reading) === toHiragana(t)), starting: (kana) => WORDS.filter((x) => x.reading.startsWith(kana) && x.noun) };
+const dictionary = { find: (t) => WORDS.filter((x) => x.word === t || toHiragana(x.reading) === toHiragana(t)), often: () => ({ rank: 5, common: true }), starting: (kana) => WORDS.filter((x) => x.reading.startsWith(kana) && x.noun) };
 const settings = { seconds: 10, lives: 2, min: 2, nouns: true, common: false };
 const begin = (kana, extra = {}) => {
   const state = game.start({ players: ['a', 'b', 'c'], settings: { ...settings, ...extra }, now: 0, random: () => 0.5 });
@@ -67,6 +67,15 @@ describe('a game', () => {
     assert.equal(state.order[state.turn], 'b');
     game.leave(state, 'c', tools());
     assert.deepEqual([state.over, state.winner], [true, 'b']);
+  });
+  it('keeps the words people could have said, to learn at the end', () => {
+    const state = begin('ね', { lives: 1 });
+    game.act(state, 'a', { pass: true }, tools());
+    assert.equal(game.view(state, 'a').study, null);
+    game.act(state, 'b', { pass: true }, tools());
+    const { study } = game.view(state, 'a');
+    assert.deepEqual([study.a, study.c], [[{ word: '猫', kana: 'ねこ', romaji: 'neko', english: 'm:猫', note: null, often: { rank: 5, common: true } }], []]);
+    assert.equal(study.b.length, 1);
   });
   it('has no deadline without a time limit', () => assert.equal(begin('こ', { seconds: 0 }).deadline, null));
 });

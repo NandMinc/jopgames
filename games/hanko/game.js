@@ -7,13 +7,14 @@
 // What keeps it fair (docs/DESIGN.md has the numbers): missing a word earns you "Go again", and whoever won starts the next round
 // while someone behind gets a head start stamp.
 import { problem as refuse } from '../../server/rooms.js';
+import { suited } from '../../server/difficulty.js';
 import { romaji } from '../../site/kana.js';
 import { DEFAULT_LEVEL, LEAST_DECK, needsRomaji } from '../../site/levels.js';
 import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, shuffle } from './questions.js';
 import { LIST } from './words.js';
 
 const PICK_MS = 45_000;
-const RIGHT_MS = 4_000; // how long an answer stays up
+const RIGHT_MS = 6_000; // how long an answer stays up. LINGER in client.js is the same
 const WRONG_MS = 9_000; // longer, to learn the word
 const RUSH = 2 / 3; // of the usual time, for a challenge when there are no harder words
 const ROUND_MS = 60_000;
@@ -73,6 +74,7 @@ function toPick(state, id, now) {
 function ask(state, { cell, by, kind, from = null }, { now, random, dictionary }) {
   const { own, ...question } = makeQuestion({ theme: state.themes[cell], level: state.levels[by], attack: kind === 'attack', used: state.used, seen: new Set(state.used.map((id) => wordOf(state, id).word)), deck: state.decks[by], random, dictionary });
   if (own) state.deckWords[own.id] = own;
+  state.often[question.word] ??= dictionary.often(wordOf(state, question.word).word);
   state.used = [...state.used.filter((id) => id !== question.word), question.word];
   state.asked += 1;
   // Typing takes longer than choosing
@@ -93,7 +95,7 @@ function take(state, id) {
 
 function result(state, ok, answer, now) {
   const q = state.question;
-  Object.assign(q, { ok, answer });
+  Object.assign(q, { ok, answer, shownAt: now });
   state.phase = 'shown';
   state.deadline = now + (ok ? RIGHT_MS : WRONG_MS);
   // Who the square goes to, if it changes hands. An attack that's answered right still has to get past the owner
@@ -155,7 +157,7 @@ const allReady = (state) => present(state).every((id) => state.ready.includes(id
 const learned = (state, id) => {
   const w = wordOf(state, id);
   const also = alsoRead(w);
-  return { word: w.word, kana: w.kana, romaji: romaji(w.kana), english: w.english, note: w.note ?? null, also: also && { kana: also, romaji: romaji(also) } };
+  return { word: w.word, kana: w.kana, romaji: romaji(w.kana), english: w.english, note: w.note ?? null, often: state.often[id] ?? null, also: also && { kana: also, romaji: romaji(also) } };
 };
 
 /** The question as everyone sees it. The answer is only there once it's been given. */
@@ -170,7 +172,7 @@ function showQuestion(state) {
     english: how === 'type' && LEVELS[state.levels[by]].choose ? w.english : null,
   };
   return {
-    n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
+    n, cell, by, kind, from, rush: kind === 'attack' && !harder(state.levels[by]) && ms > 0, ask: how, theme: w.theme, card: word in state.deckWords, level: state.levels[by], latin: w.level === 1, prompt, options, ms,
     ...(done && { ok, answer, late, right, earned: earned ?? false, defender, again: Boolean(taker) && state.armed, solution: learned(state, word) }),
   };
 }
@@ -185,7 +187,7 @@ export default {
     'You can challenge a rival’s stamp. You get one word from a harder deck, and type how it’s read (Gaijin still choose). With Kanji Mans, or only your Anki deck, there’s nothing harder, so you get less time instead.',
     'Get it right and the owner has one chance to defend, with a word from their own deck. If they get theirs, the stamp stays. If not, it’s yours. Either way, and also if you miss, that square is locked for the round.',
     'Miss a word and you earn “Go again”. Press it before you pick, and a right answer gives you another turn. You keep it until it works, and can hold one at a time.',
-    'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Those come up about half the time. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
+    'Everyone chooses their own deck at the top of the page, and can add Anki cards to it. Only cards at that deck’s level or harder are used. They come up about half the time, sorted into the board’s themes. The winner starts the next round, but winning costs you a head start stamp, or gives one to whoever is behind.',
   ],
   players: [2, 4],
   levels: true,
@@ -197,12 +199,12 @@ export default {
     { id: 'headstart', label: 'Head start stamps for whoever is behind', default: true },
   ],
 
-  start({ players, settings, levels = {}, decks = {}, now, random }) {
+  start({ players, settings, levels = {}, decks = {}, now, random, dictionary }) {
     const all = (make) => Object.fromEntries(players.map((id) => [id, make()]));
     const deck = (id) => decks[id] ?? [];
     const level = (id) => (!LEVELS[levels[id]] || (LEVELS[levels[id]].deck && deck(id).length < LEAST_DECK) ? DEFAULT_LEVEL : levels[id]);
     const state = {
-      settings, size: settings.size, seats: [...players], gone: [], phase: 'pick', ready: [], levels: Object.fromEntries(players.map((id) => [id, level(id)])), decks: Object.fromEntries(players.map((id) => [id, deck(id)])), deckWords: {}, wins: all(() => 0), head: all(() => 0),
+      settings, size: settings.size, seats: [...players], gone: [], phase: 'pick', ready: [], levels: Object.fromEntries(players.map((id) => [id, level(id)])), decks: Object.fromEntries(players.map((id) => [id, suited(level(id), deck(id), dictionary)])), deckWords: {}, often: {}, wins: all(() => 0), head: all(() => 0),
       stats: all(() => ({ right: 0, wrong: 0, taken: 0 })), study: all(() => []), missed: all(() => []), again: all(() => false), armed: false,
       first: players[Math.floor(random() * players.length)], turn: null, round: 0, themes: [], own: [], locked: [], used: [], asked: 0, question: null, won: null,
       deadline: null, over: false, winner: null,
@@ -224,7 +226,10 @@ export default {
     if ('next' in move) { // only for the question it was pressed on, so a double click can't skip the next one
       if (state.phase !== 'shown' || q.n !== move.next) return;
       if (q.by !== id) throw refuse('Whoever answered presses that.');
-      return carryOn(state, tools);
+      carryOn(state, tools);
+      // The others can still read the answer for a while, so whoever is next doesn't lose that time
+      if (state.deadline && (state.phase === 'pick' || state.phase === 'ask')) state.deadline += Math.max(0, RIGHT_MS - (tools.now - q.shownAt));
+      return;
     }
     if ('answer' in move) {
       if (state.phase !== 'ask' || q.n !== move.n) throw refuse('That question is over.');

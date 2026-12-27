@@ -3,7 +3,7 @@ import { button, symbol } from './ui.js';
 
 let audio = null;
 
-const soundOn = () => (localStorage.sound ?? localStorage.hankoSound) !== 'off';
+export const soundOn = () => (localStorage.sound ?? localStorage.hankoSound) !== 'off';
 
 /** A button that turns sound on and off, for all games in this browser. The lobby puts its vote buttons next to it, with the same class. */
 export function soundButton(className) {

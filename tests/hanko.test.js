@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { openDictionary } from '../server/dictionary.js';
 import { romaji, toHiragana } from '../site/kana.js';
 import game, { lines } from '../games/hanko/game.js';
+import { linger } from '../games/hanko/page/linger.js';
 import { LEVELS, WORDS, alsoRead, harder, makeQuestion, mark, wrongMeanings } from '../games/hanko/questions.js';
 import { ALSO } from '../games/hanko/words.js';
 
@@ -57,7 +58,7 @@ describe('hanko words', () => {
         if (level === 1) assert.equal(q.ask, 'mean'); // they can't pick between Japanese words
       }
     }
-    for (const [level, words] of [[3, [4, 5]], [4, [6]], [5, [6, 7]]]) assert.ok(make(level).ask === 'type' && words.includes(WORDS[make(level).word].level), level);
+    for (const [level, words] of [[3, [4, 5]], [4, [6]], [5, [7]]]) assert.ok(make(level).ask === 'type' && words.includes(WORDS[make(level).word].level), level);
     for (const [level, words] of [[2, 4], [3, 6], [4, 7]]) assert.deepEqual([make(level, true).ask, WORDS[make(level, true).word].level], ['type', words]); // a challenge is a deck up
     assert.deepEqual([1, 2, 3, 4, 5, 6].map(harder), [[2], [4], [6], [7], null, null]);
   });
@@ -244,6 +245,35 @@ describe('hanko battle', () => {
     }
   });
 
+  it('gives whoever is next the time others have to read an answer', () => {
+    const state = begin();
+    game.act(state, 'a', { pick: 0 }, tools(1000));
+    reply(state, true); // at 0
+    game.act(state, 'a', { next: state.question.n }, tools(2000));
+    assert.deepEqual([state.phase, state.deadline], ['pick', 2000 + 45_000 + 4000]);
+  });
+  it('keeps an answer up for those who didn’t give it', () => {
+    let time = 0;
+    let due = null;
+    const drawn = [];
+    const start = () => { drawn.length = 0; time = 0; due = null; return linger((x) => drawn.push([x.view.question?.n ?? x.view.phase, x.left]), () => drawn.push('waiting'), 6000, { clock: () => time, wait: (f, ms) => { due = { f, at: time + ms }; }, cancel: () => { due = null; } }); };
+    const shown = (you, n = 1) => ({ you, left: 6000, view: { phase: 'shown', question: { n, by: 'a' } } });
+    const pick = (you, left = 45_000) => ({ you, left, view: { phase: 'pick', question: null } });
+    let it = start();
+    it.update(shown('b')); time = 1000; it.update(pick('b', 50_000)); time = 2000; it.update(pick('b', 49_000));
+    assert.deepEqual([drawn, due.at], [[[1, 6000], 'waiting'], 6000]);
+    time = 6000; due.f();
+    assert.deepEqual(drawn.at(-1), ['pick', 45_000]); // the clock kept running
+    it = start();
+    it.update(shown('b')); time = 1000; it.update(pick('b')); it.release();
+    assert.deepEqual([drawn.at(-1)[0], due], ['pick', null]); // they'd read it
+    it = start();
+    it.update(shown('a')); it.update(pick('a'));
+    assert.deepEqual(drawn.map(([x]) => x), [1, 'pick']); // whoever answered doesn't wait
+    it = start();
+    it.update(shown('b')); time = 100; it.update(pick('b')); it.stop();
+    assert.equal(due, null);
+  });
   it('time runs out on answers and picks, and typing gets twice as long', () => {
     const state = begin();
     game.act(state, 'a', { pick: 0 }, tools(1000));

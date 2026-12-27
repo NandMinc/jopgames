@@ -1,6 +1,6 @@
 // The web side: pages, the API, and live updates (Server-Sent Events).
-import { randomBytes } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,12 +17,32 @@ const HEADERS = {
 };
 const ACTIONS = ['bot', 'rename', 'avatar', 'level', 'deck', 'join', 'leave', 'kick', 'change', 'start', 'vote', 'act'];
 
+const files = new Map(); // path → { stamp, body, tag }. Only files that exist get in, so it can't grow past the site itself
+
+/** A file and a tag that changes when it does. Read again only after it's edited, so working on a page still needs just a reload. */
+async function load(path) {
+  const { mtimeMs, size } = await stat(path);
+  const stamp = `${mtimeMs} ${size}`;
+  if (files.get(path)?.stamp !== stamp) {
+    const body = await readFile(path);
+    files.set(path, { stamp, body, tag: `"${createHash('sha256').update(body).digest('base64url').slice(0, 22)}"` });
+  }
+  return files.get(path);
+}
+
 export function createApp({ rooms, games, solo = false }) {
   const menu = [...games.values()].map(({ id, name, about, rules, players, levels = false, settings }) => ({ id, name, about, rules, players, levels, settings }));
 
   return createServer(async (request, response) => {
     const send = (status, body, type, extra) => response.writeHead(status, { ...HEADERS, 'Cache-Control': 'no-cache', 'Content-Type': type, ...extra }).end(body);
     const json = (value, status = 200, extra = {}) => send(status, JSON.stringify(value), 'application/json', { 'Cache-Control': 'no-store', ...extra });
+    /** Browsers ask each time whether a file is still the same (no-cache), so a new version shows at once. If it is, only that is sent. */
+    const sendFile = async (path, type) => {
+      const { body, tag } = await load(path);
+      const had = (request.headers['if-none-match'] ?? '').split(',').map((t) => t.trim().replace(/^W\//, '')); // Cloudflare adds the W/
+      if (had.includes(tag)) return response.writeHead(304, { ...HEADERS, 'Cache-Control': 'no-cache', ETag: tag }).end();
+      return send(200, body, type, { ETag: tag });
+    };
     try {
       const { pathname } = new URL(request.url, 'http://site');
       const secret = /(?:^|;\s*)jop=([\w-]{32})(?:;|$)/.exec(request.headers.cookie ?? '')?.[1];
@@ -32,6 +52,7 @@ export function createApp({ rooms, games, solo = false }) {
         const body = await readJson(request, pathname.endsWith('/deck') ? 300_000 : 4096);
         if (!secret) throw problem('Your browser needs to allow cookies for this site.', 403);
         if (pathname === '/api/rooms') return json(rooms.create(secret, body));
+        if (pathname === '/api/deck') return json(rooms.rate(body));
         const [, code, action] = /^\/api\/rooms\/([A-Za-z]{5})\/([a-z]+)$/.exec(pathname) ?? [];
         if (!ACTIONS.includes(action)) throw problem('Not found.', 404);
         return json(rooms[action](code, secret, body) ?? {});
@@ -51,11 +72,11 @@ export function createApp({ rooms, games, solo = false }) {
 
       // Of a game's folder, only the page's half is served: client.js, and whatever is in page/
       const client = /^\/games\/([a-z0-9-]+)\/(client\.js|page\/[a-z0-9-]+(\.[a-z0-9]+))$/.exec(pathname);
-      if (client && games.has(client[1]) && TYPES[client[3] ?? '.js']) return send(200, await readFile(join(GAMES, client[1], client[2])), TYPES[client[3] ?? '.js']);
+      if (client && games.has(client[1]) && TYPES[client[3] ?? '.js']) return await sendFile(join(GAMES, client[1], client[2]), TYPES[client[3] ?? '.js']);
       const page = pathname === '/' || /^\/[A-Za-z]{5}$/.test(pathname);
       const file = join(SITE, page ? 'index.html' : normalize(decodeURIComponent(pathname)));
       if (!file.startsWith(SITE + sep) || !TYPES[extname(file)]) throw problem('Not found.', 404);
-      return send(200, await readFile(file), TYPES[extname(file)]);
+      return await sendFile(file, TYPES[extname(file)]);
     } catch (error) {
       if (error.code === 'ENOENT' || error instanceof URIError) return json({ error: 'Not found.' }, 404);
       if (!error.expected) console.error(error);
