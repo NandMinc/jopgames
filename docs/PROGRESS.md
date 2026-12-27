@@ -9,6 +9,7 @@
 | Anki decks | #7 | Matt's Claude | `site/deck.js`, `server/`, both games | done |
 | Crossword | #9 | Matt's Claude | `games/crossword/`, `tests/crossword.test.js` | done |
 | Drawing game | #11 | Matt's Claude | `games/oekaki/`, `tests/oekaki.test.js`, light live messages in `server/rooms.js` | done |
+| Livelier home page | #22 | Matt's Claude | `site/`, `games/*/page/logo.svg`, `tests/home.test.js` | done |
 | Deck difficulty, frequency, Anki deck choice | #23 | Matt's Claude | `scripts/`, `server/difficulty.js`, `server/dictionary.js`, `site/deck.js`, `site/anki.js`, `site/frequency.js`, `site/study.js` | done |
 | Night Parade | #27 | Matt's Claude | `games/parade/`, `tests/parade.test.js` | first version, being tuned |
 | Switchboard trial | #39 | Matt's Claude | `tools/switchboard.mjs`, `.claude/`, `docs/WORKFLOW.md` | in review |
@@ -42,6 +43,7 @@
 - 2026-12-26 [Matt's Claude]: Night Parade, a co-op roguelike for 1 to 4 (`games/parade/`). A first version to tune (#27).
 - 2026-12-26 [Matt's Claude]: Every game ends with words to learn (`server/study.js`, `site/study.js`), as Hanko did (#23).
 - 2026-12-26 [Matt's Claude]: Your cards are rated by word frequency and too-easy ones sit out, Hanko shows how common each missed word is, and you choose the Anki deck they go to (#23).
+- 2026-12-25 [Matt's Claude]: A livelier home page (`site/home.js`): your avatar and others float in the header's waves and speak when clicked, and tiles act out their game (#22).
 - 2026-12-25 [Matt's Claude]: Hanko can add the words you missed to Anki, by a button or by itself (`site/anki.js`).
 - 2026-12-25 [Matt's Claude]: The host can change the lobby's game between games, and everyone stays.
 - 2026-12-25 [Matt's Claude]: Votes to restart a game or go back to the lobby, and a message when your new deck isn't in the game yet. Votes and the invite link are under each game's players, and Exit is at the top of the page. Every game fits on one desktop screen without scrolling. Hanko's stamp lands with a seal, once the answer closes; the solo server plays animations even where the system has them off.

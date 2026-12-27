@@ -39,6 +39,8 @@ export function mount(root, { act }) {            // called when a game starts; 
 `page/logo.svg` is required: the game's picture on the menu and in its lobby, 320 × 150 and filled to the edges. Give it its own color and idea,
 so games are easy to tell apart. Keep it graphic: flat shapes and real type, no mascots or cartoons, showing the idea of the game. Draw any characters as
 paths, taken from an open font: a picture can't use the site's fonts. The game's table should look like it.
+To make it act out the game on the home page, give parts a class: `hop`, `stamp`, `appear`, `draw` (a line, with `pathLength="100"`) or `blink`. They play in
+the order they're drawn. A part with its own `transform` needs a `<g>` around it for the class. No `<style>` or `style=`: the site's security rules block them.
 
 `/ui.js` has `stylesheet(href)` to load your styles and `picture(svg)` for drawings; `/sound.js` has `play(name)` and `soundButton()`. Put that in the table's top corner. The lobby's vote buttons are styled like it. Every game ends with words to learn: keep a list for each player with `learn()` from `server/study.js`, send them in `view` once it's over, and show them with `wordsToLearn()` from `/study.js`, which also adds them to Anki. Give `.study` a background. Mark your list of players with `dataset.players = ''`, and the lobby puts the invite link and the votes under it. Make the table fit a 1440 × 800 window without scrolling; on a phone it may scroll.
 
