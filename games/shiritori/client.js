@@ -34,6 +34,7 @@ export function mount(root, { act }) {
   let ends = null;
   let whole = 1;
   let shown = null; // the newest entry on screen
+  let lines = []; // what each line of the list says, newest first
   let ticked = 0;
   let wasPlaying = null;
   async function send(move) {
@@ -58,6 +59,17 @@ export function mount(root, { act }) {
     if (!entry.why) return el('li', { className: entry.by === you ? 'mine' : '' }, el('b', { textContent: who }), said(entry));
     return el('li', { className: 'lost' }, el('b', { textContent: `${who} ${WHY[entry.why]}${entry.out && entry.why !== 'left' ? ' and is out' : ''}` }), entry.word && said(entry),
       entry.example && el('small', {}, 'Could have said: ', el('span', { lang: 'ja', textContent: `${entry.example.word}${entry.example.word === entry.example.reading ? '' : ` (${entry.example.reading})`}` }), `, ${entry.example.meaning}`, entry.example.deck && el('span', { className: 'sh-star', textContent: ' ★ from their deck' })));
+  }
+
+  /** Every word so far, newest first. Lines already there stay, as there can be 60 of them. */
+  function drawChain(view, names, you) {
+    const entries = view.chain.toReversed();
+    const next = entries.map((entry) => JSON.stringify([entry, names[entry.by], entry.by === you]));
+    let added = 0;
+    while (added < next.length && !next.slice(added).every((x, i) => x === lines[i])) added++;
+    while (chain.children.length > next.length - added) chain.lastChild.remove(); // too old to show, or all of them if someone changed their name
+    chain.prepend(...entries.slice(0, added).map((entry) => line(entry, names, you)));
+    lines = next;
   }
 
   /** The newest words as links. Colors go by a word's place in the game, so they don't flip as it grows. */
@@ -93,7 +105,7 @@ export function mount(root, { act }) {
       const fresh = shown !== null && newest !== shown; // not when you've only just opened the page
       if (newest !== shown) {
         drawBody(view, fresh && !last?.why);
-        fill(chain, view.chain.toReversed().map((entry) => line(entry, names, you)));
+        drawChain(view, names, you);
         if (fresh && last?.why) play('lost');
         else if (fresh && last) play('word', view.count);
       }

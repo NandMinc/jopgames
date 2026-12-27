@@ -188,4 +188,22 @@ describe('oekaki', () => {
     assert.equal(pages.cat.at(-1).view.drawing.length, 1);
     rooms.stop();
   });
+
+  it('sends a wrong guess by itself too, and takes back giving up', () => {
+    const state = drawing(SAKANA);
+    const [a, b] = others(state);
+    game.act(state, state.drawer, LINE, tools());
+    game.act(state, a, { pass: true }, tools());
+    const before = game.view(state, b);
+    const change = game.act(state, a, { guess: ' いぬ ' }, tools());
+    assert.deepEqual(change, { turn: 0, guess: { id: a, text: 'いぬ' } });
+    // What the page does with it (client.js) has to come to the same as a whole new view
+    const after = game.view(state, b);
+    assert.deepEqual({ ...before, guesses: [...before.guesses, change.guess], passed: before.passed.filter((id) => id !== change.guess.id) }, after);
+    // A right one, a nearly right one and giving up still work as before
+    assert.throws(() => game.act(state, a, { guess: 'fish' }, tools()), /in Japanese/);
+    assert.equal(game.act(state, b, { pass: true }, tools()), undefined);
+    assert.equal(game.act(state, a, { guess: 'さかな' }, tools()), undefined);
+    assert.equal(state.phase, 'shown');
+  });
 });

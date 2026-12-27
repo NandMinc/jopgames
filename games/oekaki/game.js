@@ -105,7 +105,7 @@ function nearly(word, text, dictionary) {
 
 const whole = (x, most) => Number.isInteger(x) && x >= 0 && x <= most;
 
-/** Returns the change alone, which is all that's sent to everyone (see `act` in docs/ADDING-A-GAME.md). */
+/** Returns the change alone, which is all that's sent to everyone, as a wrong guess does too (see `act` in docs/ADDING-A-GAME.md). */
 function draw(state, move) {
   if (move.undo) { state.points -= (state.drawing.pop()?.p.length ?? 0) / 2; return { turn: state.turn, undo: true }; }
   if (move.clear) { state.drawing = []; state.points = 0; return { turn: state.turn, clear: true }; }
@@ -193,7 +193,9 @@ export default {
     }
     const hint = nearly(state.word, text, dictionary);
     if (hint) throw refuse(hint);
-    state.guesses = [...state.guesses, { id, text }].slice(-30);
+    const guess = { id, text };
+    state.guesses = [...state.guesses, guess].slice(-30);
+    return { turn: state.turn, guess }; // by itself, as a new view would send everyone the whole drawing again
   },
 
   timeUp(state, { now, random, dictionary }) {

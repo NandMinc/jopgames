@@ -18,6 +18,11 @@ export function mount(root, { act }) {
   let typed = [];
   let sending = false;
   let doneBefore = null;
+  // What's on the page, as { key, node }. Only what changed is made again: this runs for every key you type and every clue a friend looks at
+  let squares = [];
+  let entries = [];
+  let whoKey = '';
+  let cluesAt = null; // each square's clues, by their place in view.clues. A grid keeps its shape
 
   const who = el('ul', { className: 'cw-who' });
   who.dataset.players = ''; // the lobby puts the invite link under it
@@ -83,31 +88,44 @@ export function mount(root, { act }) {
     drawBoard();
   }
 
+  /** `old` if its key is still right, or a new one put in its place. */
+  function keep(old, key, make) {
+    if (old?.key === key) return old;
+    const node = make();
+    old?.node.replaceWith(node);
+    return { key, node };
+  }
+
   function drawBoard() {
     const { view } = now;
     board.style.setProperty('--wide', view.width);
     board.style.setProperty('--tall', view.shown.length / view.width);
     const mine = view.clues[at];
-    const numbers = new Map(view.clues.map((c) => [c.cells[0], c.n]));
+    cluesAt ??= view.shown.map((_, cell) => view.clues.flatMap((c, i) => (c.cells.includes(cell) ? [i] : [])));
     const others = Object.entries(view.looking).filter(([id]) => id !== now.you);
-    fill(board, view.shown.map((letter, cell) => {
-      const clues = view.clues.filter((c) => c.cells.includes(cell));
-      if (!clues.length) return el('div');
+    const drawn = view.shown.map((letter, cell) => {
+      const clues = cluesAt[cell].map((i) => view.clues[i]);
+      if (!clues.length) return keep(squares[cell], '', () => el('div'));
       const i = mine && now.playing ? mine.cells.indexOf(cell) : -1;
       const ghost = !letter && i >= 0 ? typed[i] : null;
-      const near = others.filter(([, clue]) => view.clues[clue].cells.includes(cell));
-      const it = el('button', { type: 'button', tabIndex: -1, className: `${i >= 0 ? 'on' : ''} ${ghost ? 'ghost' : ''} ${near.length ? 'near' : ''}`, ariaLabel: `${clues.map(label).join(', ')}: ${letter ?? 'empty'}`, onclick: () => pickSquare(cell) },
-        numbers.has(cell) && el('small', { textContent: numbers.get(cell) }), (letter ?? ghost) && inSquare(letter ?? ghost));
-      it.style.gridArea = `${Math.floor(cell / view.width) + 1} / ${(cell % view.width) + 1}`;
-      const from = color(clues[0].owner);
-      const to = color(clues.at(-1).owner);
-      if (letter) it.style.setProperty('--fill', `linear-gradient(135deg, ${from} 50%, ${to} 50%)`);
-      if (near.length) tint(it, color(near[0][0]));
+      const near = others.filter(([, clue]) => cluesAt[cell].includes(clue));
       const first = near.find(([, clue]) => view.clues[clue].cells[0] === cell);
       const player = first && now.players.find((p) => p.id === first[0]);
-      if (player) { const face = el('i', { title: name(player.id) }); face.append(picture(avatarSvg(player.avatar))); it.append(face); }
-      return it;
-    }));
+      return keep(squares[cell], JSON.stringify([letter, ghost, i >= 0, near[0]?.[0], player && [name(player.id), player.avatar]]), () => {
+        const number = clues.find((c) => c.cells[0] === cell)?.n;
+        const it = el('button', { type: 'button', tabIndex: -1, className: `${i >= 0 ? 'on' : ''} ${ghost ? 'ghost' : ''} ${near.length ? 'near' : ''}`, ariaLabel: `${clues.map(label).join(', ')}: ${letter ?? 'empty'}`, onclick: () => pickSquare(cell) },
+          number && el('small', { textContent: number }), (letter ?? ghost) && inSquare(letter ?? ghost));
+        it.style.gridArea = `${Math.floor(cell / view.width) + 1} / ${(cell % view.width) + 1}`;
+        const from = color(clues[0].owner);
+        const to = color(clues.at(-1).owner);
+        if (letter) it.style.setProperty('--fill', `linear-gradient(135deg, ${from} 50%, ${to} 50%)`);
+        if (near.length) tint(it, color(near[0][0]));
+        if (player) { const face = el('i', { title: name(player.id) }); face.append(picture(avatarSvg(player.avatar))); it.append(face); }
+        return it;
+      });
+    });
+    if (!squares.length) fill(board, drawn.map(({ node }) => node));
+    squares = drawn;
   }
 
   function drawClue() {
@@ -125,19 +143,32 @@ export function mount(root, { act }) {
 
   function drawLists() {
     const { view } = now;
-    fill(lists, [true, false].map((across) => el('section', {}, el('h3', { textContent: across ? 'Across' : 'Down' }), el('ol', {}, view.clues.map((clue, i) => clue.across === across && el('li', {},
-      tint(el('button', { type: 'button', className: `${i === at && now.playing ? 'on' : ''} ${clue.done ? 'done' : ''}`, onclick: () => choose(i) },
-        el('b', { textContent: clue.n }), el('span', {}, clue.read ? ja(clue.word) : clue.english, clue.kana && el('small', {}, clue.word !== clue.kana && !clue.read && ja(`${clue.word} `), say(clue.kana), clue.read && ` ${clue.english}`))), color(clue.owner))))))));
+    const drawn = view.clues.map((clue, i) => {
+      const on = i === at && now.playing;
+      return keep(entries[i], JSON.stringify([on, clue.done, clue.word, clue.kana, clue.english]), () => el('li', {},
+        tint(el('button', { type: 'button', className: `${on ? 'on' : ''} ${clue.done ? 'done' : ''}`, onclick: () => choose(i) },
+          el('b', { textContent: clue.n }), el('span', {}, clue.read ? ja(clue.word) : clue.english, clue.kana && el('small', {}, clue.word !== clue.kana && !clue.read && ja(`${clue.word} `), say(clue.kana), clue.read && ` ${clue.english}`))), color(clue.owner))));
+    });
+    if (!entries.length) fill(lists, [true, false].map((across) => el('section', {}, el('h3', { textContent: across ? 'Across' : 'Down' }), el('ol', {}, drawn.filter((_, i) => view.clues[i].across === across).map(({ node }) => node)))));
+    entries = drawn;
   }
 
-  function draw() {
-    const { view, playing } = now;
+  function drawWho() {
+    const { view } = now;
+    const key = JSON.stringify(view.seats.map((id) => [name(id), view.gone.includes(id), now.players.find((p) => p.id === id)?.avatar]));
+    if (key === whoKey) return;
+    whoKey = key;
     fill(who, view.seats.map((id) => {
       const player = now.players.find((p) => p.id === id);
       const face = el('i');
       if (player) face.append(picture(avatarSvg(player.avatar)));
       return tint(el('li', { className: view.gone.includes(id) ? 'gone' : '' }, face, el('span', {}, el('b', { textContent: name(id) }), el('small', { textContent: view.gone.includes(id) ? 'left' : LEVELS[view.levels[id] - 1].name }))), color(id));
     }));
+  }
+
+  function draw() {
+    const { view, playing } = now;
+    drawWho();
     const done = view.clues.filter((c) => c.done).length;
     const seconds = Math.round((view.took ?? 0) / 1000);
     const hinted = view.hints ? `, with ${view.hints} ${view.hints === 1 ? 'hint' : 'hints'}` : '';
