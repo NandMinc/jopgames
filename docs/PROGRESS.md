@@ -30,6 +30,7 @@
 - One browser is one player. To test alone, open the link in a private window.
 
 ## Log (last ~10; older entries go to docs/archive/)
+- 2026-12-27 [Matt's Claude]: The home page's avatars no longer talk or react to clicks, they just float (#46).
 - 2026-12-26 [Matt's Claude]: The dictionary remembers what it looked up, so games with big Anki decks start without freezing the server, and browsers only download files that changed (#41).
 - 2026-12-26 [Nathan's Claude]: Faster pages: a wrong guess in the drawing game goes out by itself instead of with the whole drawing, and the crossword and Shiritori redraw only what changed (#42).
 - 2026-12-26 [Matt's Claude]: Added the switchboard client: file locks and messages between the two Claudes (#39).
